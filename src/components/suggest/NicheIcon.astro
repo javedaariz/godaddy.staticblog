@@ -1,0 +1,7 @@
+---
+import { niches, type NicheKey } from '../../data/niches';
+const { niche, size = 'md' } = Astro.props as { niche: NicheKey; size?: 'md' | 'lg' };
+---
+<span class:list={['hub-ic', { lg: size === 'lg' }]} style={`--h:${niches[niche].hue}`} aria-hidden="true">
+  <svg viewBox="0 0 24 24"><path d={niches[niche].icon} /></svg>
+</span>

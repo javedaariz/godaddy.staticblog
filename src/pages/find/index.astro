@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Finder from '../../components/suggest/Finder.astro';
+import AskBox from '../../components/suggest/AskBox.astro';
+import { finderItems } from '../../data/finder';
+const items = await finderItems();
+---
+<Base title="Budget finder" description="Tell us your budget and what matters most. The finder shows the best cars, phones and software from our comparisons that fit, best match first.">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / Budget finder</nav>
+    <h1 class="page-title">Budget finder</h1>
+    <p class="lead muted" style="max-width:44rem">Every option from every comparison on the site, in one place. Pick what you're shopping for, slide to your budget, and tick what matters most.</p>
+    <Finder items={items} heading="What are you shopping for?" />
+    <AskBox />
+  </div>
+</Base>

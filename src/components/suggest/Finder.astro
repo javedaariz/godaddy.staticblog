@@ -1,0 +1,129 @@
+---
+// Budget finder: pick a niche, a maximum budget and what matters most.
+// Works without JavaScript (shows everything); with JS it filters instantly and keeps the URL shareable.
+import { niches, nicheKeys, formatPrice, type NicheKey } from '../../data/niches';
+import type { FinderItem } from '../../data/finder';
+interface Props { items: FinderItem[]; fixed?: NicheKey; heading?: string }
+const { items, fixed, heading = 'Find the best option for your budget' } = Astro.props;
+const start: NicheKey = fixed ?? 'mobiles';
+const sorted = [...items].sort((a, b) => b.score - a.score);
+const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
+---
+<section class="finder" data-finder data-fixed={fixed ?? ''} data-start={start} aria-labelledby="finder-h">
+  <div class="finder-head">
+    <h2 id="finder-h">{heading}</h2>
+    <p class="muted">Set your budget and what matters most. We'll show the options from our comparisons that fit, best match first.</p>
+  </div>
+  <form class="finder-form" onsubmit="return false">
+    {!fixed && (
+      <fieldset class="seg">
+        <legend>I'm looking for</legend>
+        {nicheKeys.map((k) => (
+          <label style={`--h:${niches[k].hue}`}><input type="radio" name="niche" value={k} checked={k === start} /><span>{niches[k].short}</span></label>
+        ))}
+      </fieldset>
+    )}
+    <div class="budget">
+      <label for={`budget-${fixed ?? 'all'}`}>My budget is up to <output data-out>{formatPrice(niches[start].budget.max, niches[start].priceUnit)}</output></label>
+      <input id={`budget-${fixed ?? 'all'}`} type="range" name="budget" min={niches[start].budget.min} max={niches[start].budget.max} step={niches[start].budget.step} value={niches[start].budget.max} />
+      <div class="brackets" data-brackets>
+        {niches[start].brackets.map((b) => <button type="button" data-b={b}>{formatPrice(b, niches[start].priceUnit)}</button>)}
+      </div>
+    </div>
+    <fieldset class="prio">
+      <legend>What matters most? <span class="muted">(optional)</span></legend>
+      <div data-prios>
+        {Object.entries(niches[start].priorities).map(([k, v]) => <label><input type="checkbox" name="p" value={k} /><span>{v}</span></label>)}
+      </div>
+    </fieldset>
+    <label class="sort">Sort by
+      <select name="sort"><option value="score">Best match</option><option value="price">Cheapest first</option></select>
+    </label>
+  </form>
+  <p class="finder-count" aria-live="polite" data-count></p>
+  <ol class="results" data-results>
+    {sorted.map((it) => (
+      <li data-niche={it.niche} data-price={it.price} data-score={it.score} data-tags={it.tags.join(' ')} style={`--h:${niches[it.niche].hue}`}>
+        <a href={it.url}>
+          <span class="r-main">
+            <strong>{it.name}</strong>
+            {it.pick && <span class="pick-label">{it.pick}</span>}
+            <span class="muted small">{it.bestFor}</span>
+            <span class="muted xsmall">From: {it.from}</span>
+          </span>
+          <span class="r-side">
+            <span class="price">{formatPrice(it.price, niches[it.niche].priceUnit)}</span>
+            <span class="small"><b>{it.score.toFixed(1)}</b>/10</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="finder-empty" data-empty hidden>Nothing fits yet. Try a higher budget or fewer priorities, or <a href="/ask/">ask us for a suggestion</a> and we'll research it.</p>
+  <script type="application/json" data-cfg set:html={JSON.stringify(cfg)} />
+</section>
+
+<script>
+  const fmt = (n: number, unit: string) => (n === 0 ? 'Free' : '£' + n.toLocaleString('en-GB') + unit);
+  document.querySelectorAll<HTMLElement>('[data-finder]').forEach((root) => {
+    const cfg = JSON.parse(root.querySelector('[data-cfg]')!.textContent!);
+    const form = root.querySelector('form')!;
+    const range = form.querySelector<HTMLInputElement>('input[type=range]')!;
+    const out = root.querySelector('[data-out]')!;
+    const list = root.querySelector<HTMLOListElement>('[data-results]')!;
+    const items = [...list.children] as HTMLLIElement[];
+    const count = root.querySelector('[data-count]')!;
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+    const fixed = root.dataset.fixed;
+    const params = new URLSearchParams(location.search);
+    let niche = fixed || params.get('niche') || root.dataset.start!;
+    if (!cfg[niche]) niche = root.dataset.start!;
+
+    const buildNiche = (keepBudget?: string | null, keepPrios: string[] = []) => {
+      const c = cfg[niche];
+      range.min = c.budget.min; range.max = c.budget.max; range.step = c.budget.step;
+      range.value = keepBudget ?? String(c.budget.max);
+      root.querySelector('[data-brackets]')!.innerHTML = c.brackets.map((b: number) => `<button type="button" data-b="${b}">${fmt(b, c.unit)}</button>`).join('');
+      root.querySelector('[data-prios]')!.innerHTML = Object.entries(c.priorities)
+        .map(([k, v]) => `<label><input type="checkbox" name="p" value="${k}" ${keepPrios.includes(k) ? 'checked' : ''}/><span>${v}</span></label>`).join('');
+      const radio = form.querySelector<HTMLInputElement>(`input[name=niche][value="${niche}"]`);
+      if (radio) radio.checked = true;
+    };
+
+    const apply = () => {
+      const c = cfg[niche];
+      const max = Number(range.value);
+      const prios = [...form.querySelectorAll<HTMLInputElement>('input[name=p]:checked')].map((i) => i.value);
+      const sort = (form.querySelector('select') as HTMLSelectElement).value;
+      out.textContent = fmt(max, c.unit);
+      root.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.b) === max)));
+      const shown = items.filter((li) => {
+        const tags = (li.dataset.tags || '').split(' ');
+        const ok = li.dataset.niche === niche && Number(li.dataset.price) <= max && prios.every((p) => tags.includes(p));
+        li.hidden = !ok;
+        return ok;
+      });
+      shown.sort((a, b) => (sort === 'price' ? Number(a.dataset.price) - Number(b.dataset.price) : Number(b.dataset.score) - Number(a.dataset.score)));
+      shown.forEach((li) => list.appendChild(li));
+      count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'option fits' : 'options fit'} your budget` : '';
+      empty.hidden = shown.length > 0;
+      if (!fixed) {
+        const q = new URLSearchParams({ niche, budget: range.value });
+        if (prios.length) q.set('p', prios.join(','));
+        history.replaceState(null, '', `${location.pathname}?${q}`);
+      }
+    };
+
+    buildNiche(params.get('budget') || null, (params.get('p') || '').split(','));
+    form.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name === 'niche') { niche = t.value; buildNiche(); }
+      apply();
+    });
+    root.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-b]');
+      if (b) { range.value = b.dataset.b!; apply(); }
+    });
+    apply();
+  });
+</script>

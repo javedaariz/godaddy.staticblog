@@ -1,5 +1,6 @@
 ---
 import { site, categories, categoryKeys } from '../data/site';
+import { niches, nicheKeys } from '../data/niches';
 const year = new Date().getFullYear();
 const social = Object.entries(site.social).filter(([, v]) => v);
 ---
@@ -11,12 +12,18 @@ const social = Object.entries(site.social).filter(([, v]) => v);
         <p>{site.tagline}. Dated, sourced and answer-first.</p>
       </div>
       <div>
-        <h4>Topics</h4>
+        <h4>Suggestions</h4>
+        {nicheKeys.map((k) => <a href={`/${k}/`}>{niches[k].title}</a>)}
+        <a href="/find/">Budget finder</a>
+        <a href="/ask/">Ask for a suggestion</a>
+      </div>
+      <div>
+        <h4>Guides</h4>
         {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
       </div>
       <div>
         <h4>Site</h4>
-        <a href="/blog/">All articles</a>
+        <a href="/blog/">All guides</a>
         <a href="/tools/">Free tools</a>
         <a href="/about/">About</a>
         <a href="/editorial-policy/">Editorial policy</a>

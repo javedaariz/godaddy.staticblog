@@ -1,0 +1,124 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render, getCollection } from 'astro:content';
+import Base from './Base.astro';
+import Picks from '../components/suggest/Picks.astro';
+import CompareTable from '../components/suggest/CompareTable.astro';
+import ProductCard from '../components/suggest/ProductCard.astro';
+import Faq from '../components/suggest/Faq.astro';
+import AskBox from '../components/suggest/AskBox.astro';
+import SuggestionCard from '../components/suggest/SuggestionCard.astro';
+import NicheIcon from '../components/suggest/NicheIcon.astro';
+import { site } from '../data/site';
+import { niches, formatPrice } from '../data/niches';
+
+interface Props { s: CollectionEntry<'suggestions'> }
+const { s } = Astro.props;
+const { Content } = await render(s);
+const d = s.data;
+const n = niches[d.niche];
+const url = `${site.url}/${d.niche}/${s.id}/`;
+const fmt = (x: Date) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const ranked = [...d.products].sort((a, b) => b.score - a.score);
+const pickFor = (id: string) => d.picks.filter((p) => p.product === id).map((p) => p.label).join(' · ') || undefined;
+const related = (await getCollection('suggestions', (x) => !x.data.draft && x.data.niche === d.niche && x.id !== s.id)).slice(0, 3);
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.title,
+    description: d.description,
+    datePublished: d.pubDate.toISOString(),
+    dateModified: d.updatedDate.toISOString(),
+    inLanguage: 'en-GB',
+    mainEntityOfPage: url,
+    author: { '@type': 'Person', name: site.author.name, url: `${site.url}/about/` },
+    publisher: { '@type': 'Organization', name: site.name, url: site.url },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: d.title,
+    itemListElement: ranked.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: `${url}#${p.id}` })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: site.url + '/' },
+      { '@type': 'ListItem', position: 2, name: n.title, item: `${site.url}/${d.niche}/` },
+      { '@type': 'ListItem', position: 3, name: d.title, item: url },
+    ],
+  },
+  ...(d.faqs.length
+    ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
+    : []),
+];
+---
+<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld}>
+  <div class="wrap suggestion" style={`--h:${n.hue}`}>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href={`/${d.niche}/`}>{n.title}</a></nav>
+
+    <header class="s-head">
+      <div class="s-head-top"><NicheIcon niche={d.niche} /><span class="badge">{n.title} · {d.budget.label}</span></div>
+      <p class="asked"><span>The question</span>“{d.question}”</p>
+      <h1>{d.title}</h1>
+      <p class="byline">
+        <span>By <strong>{site.author.name}</strong></span>
+        <span>Updated <time datetime={d.updatedDate.toISOString()}>{fmt(d.updatedDate)}</time></span>
+        <span>Prices checked <time datetime={d.pricesChecked.toISOString()}>{fmt(d.pricesChecked)}</time></span>
+        <span>{d.products.length} options compared</span>
+      </p>
+    </header>
+
+    <div class="answer"><b class="label">Our suggestion</b><p>{d.summary}</p></div>
+
+    <div class="criteria"><span class="muted small">What we weighed:</span>{d.criteria.map((c) => <span class="chip">{c}</span>)}</div>
+
+    <Picks s={s} />
+
+    {d.affiliate && <p class="notice"><strong>Disclosure:</strong> some links on this page are affiliate links. We may earn a commission if you buy, at no extra cost to you. It never changes what we suggest.</p>}
+    {d.handsOn === 'no' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and expert reviews. We have not tested these ourselves. {n.notice}</p>}
+    {d.handsOn === 'yes' && n.notice && <p class="notice">{n.notice}</p>}
+
+    <section aria-labelledby="compare-h">
+      <h2 id="compare-h">Side-by-side comparison</h2>
+      <CompareTable s={s} />
+      <p class="muted small">Fit score: how well each option answers this question, out of 10. Prices from {formatPrice(Math.min(...d.products.map((p) => p.price)), n.priceUnit)}, checked {fmt(d.pricesChecked)}.</p>
+    </section>
+
+    <section aria-labelledby="pc-h">
+      <h2 id="pc-h">Pros and cons of each</h2>
+      <div class="products">
+        {ranked.map((p, i) => <ProductCard p={p} niche={d.niche} rank={i + 1} pick={pickFor(p.id)} />)}
+      </div>
+    </section>
+
+    <article class="prose"><Content /></article>
+
+    <Faq faqs={d.faqs} />
+
+    {d.sources.length > 0 && (
+      <section class="sources" aria-labelledby="src-h">
+        <h2 id="src-h" style="font-size:1.15rem">Sources</h2>
+        <ul>{d.sources.map((x) => <li><a href={x.url} rel="noopener">{x.title}</a></li>)}</ul>
+      </section>
+    )}
+
+    <section class="authorbox" aria-label="About the author">
+      <span class="avatar" aria-hidden="true">{site.author.name[0]}</span>
+      <div><strong>{site.author.name}</strong> · {site.author.role}<p>{site.author.bio} <a href="/editorial-policy/">How we research suggestions</a>.</p></div>
+    </section>
+
+    <AskBox niche={d.niche} />
+  </div>
+
+  {related.length > 0 && (
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head"><h2>More {n.title.toLowerCase()} suggestions</h2><a href={`/${d.niche}/`}>All {n.title.toLowerCase()} →</a></div>
+        <div class="grid">{related.map((x) => <SuggestionCard s={x} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>

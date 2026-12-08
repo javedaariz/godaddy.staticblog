@@ -1,0 +1,9 @@
+---
+const { faqs } = Astro.props as { faqs: { q: string; a: string }[] };
+---
+{faqs.length > 0 && (
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions people ask</h2>
+    {faqs.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+  </section>
+)}

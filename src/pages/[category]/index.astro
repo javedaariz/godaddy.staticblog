@@ -4,14 +4,20 @@ import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
 import HubIcon from '../../components/HubIcon.astro';
 import Newsletter from '../../components/Newsletter.astro';
+import NicheHub from '../../components/suggest/NicheHub.astro';
 import { categories, categoryKeys, site, type CategoryKey } from '../../data/site';
+import { nicheKeys, type NicheKey } from '../../data/niches';
 
 export function getStaticPaths() {
-  return categoryKeys.map((category) => ({ params: { category } }));
+  return [
+    ...categoryKeys.map((category) => ({ params: { category }, props: { kind: 'guide' } })),
+    ...nicheKeys.map((category) => ({ params: { category }, props: { kind: 'niche' } })),
+  ];
 }
+const { kind } = Astro.props as { kind: 'guide' | 'niche' };
 const category = Astro.params.category as CategoryKey;
-const c = categories[category];
-const posts = (await getCollection('posts', (p) => !p.data.draft && p.data.category === category)).sort(
+const c = categories[category] ?? { title: '', description: '', hue: 0 };
+const posts = kind === 'niche' ? [] : (await getCollection('posts', (p) => !p.data.draft && p.data.category === category)).sort(
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const planned: Partial<Record<CategoryKey, string[]>> = {
@@ -29,6 +35,7 @@ const ld = {
   inLanguage: 'en-GB',
 };
 ---
+{kind === 'niche' ? <NicheHub niche={category as unknown as NicheKey} /> : (
 <Base title={c.title} description={c.description} noindex={posts.length === 0} jsonLd={[ld]}>
   <div class="wrap page" style={`max-width:none;--h:${c.hue}`}>
     <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:0"><a href="/">Home</a> / {c.title}</nav>
@@ -50,3 +57,4 @@ const ld = {
   </div>
   <section class="block"><div class="wrap"><Newsletter /></div></section>
 </Base>
+)}
