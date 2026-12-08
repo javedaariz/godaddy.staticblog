@@ -1,0 +1,22 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { niches, formatPrice } from '../../data/niches';
+import Score from './Score.astro';
+const { s } = Astro.props as { s: CollectionEntry<'suggestions'> };
+const n = niches[s.data.niche];
+---
+<section class="picks" aria-labelledby="picks-h">
+  <h2 id="picks-h" class="sr">Our picks</h2>
+  {s.data.picks.map((pick, i) => {
+    const p = s.data.products.find((x) => x.id === pick.product)!;
+    return (
+      <a class:list={['pick', { first: i === 0 }]} href={`#${p.id}`}>
+        <span class="pick-label">{pick.label}</span>
+        <strong>{p.name}</strong>
+        <span class="price">{formatPrice(p.price, n.priceUnit)}</span>
+        <span class="muted small">{p.bestFor}</span>
+        <Score value={p.score} />
+      </a>
+    );
+  })}
+</section>

@@ -5,10 +5,10 @@ import PostCard from '../../components/PostCard.astro';
 import { categories, categoryKeys } from '../../data/site';
 const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
 ---
-<Base title="All articles" description="Every Suggestions Blog article on UK freelancer tax, money, AI, remote work, health and learning, newest first.">
+<Base title="Guides" description="Every Suggestions Blog guide on UK freelancer tax, money, AI, remote work, health and learning, newest first.">
   <div class="wrap page" style="max-width:none">
-    <h1>All articles</h1>
-    <p class="muted">Newest updates first. Each one shows when it was published and last checked.</p>
+    <h1>Guides</h1>
+    <p class="muted">Plain-English explainers, newest updates first. Looking for what to buy? See our <a href="/cars/">car</a>, <a href="/mobiles/">mobile</a> and <a href="/software/">software</a> suggestions.</p>
     <div class="chips" aria-label="Topics">
       {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
     </div>

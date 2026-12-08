@@ -1,19 +1,22 @@
 export const site = {
   name: 'Suggestions Blog',
-  tagline: 'Clear UK guides for freelancers and remote workers',
+  tagline: 'Honest suggestions for what to buy and use, for your budget',
   url: 'https://www.suggestionsblog.co.uk',
   description:
-    'Plain-English UK guides on freelancer tax, Making Tax Digital, savings, AI tools and remote work. Every article is dated, sourced and starts with the answer.',
+    'Not sure what to buy? Side-by-side UK suggestions for cars, phones and software, with prices, pros, cons and a clear pick for your budget. Plus plain-English money and work guides.',
   // EDIT: shown on every article. Do not add credentials you do not hold.
   author: {
     name: 'Javed',
     role: 'Editor and writer',
-    bio: 'Javed writes Suggestions Blog. He researches each topic from official UK sources such as GOV.UK and explains it in plain English. He is not a regulated financial adviser, accountant or medical professional.',
+    bio: 'Javed writes Suggestions Blog. He researches each topic from official UK sources, manufacturer data and expert reviews, and explains it in plain English. He is not a regulated financial adviser, accountant or medical professional.',
   },
   // EDIT: add your email-list provider form action to switch the sign-up on.
   // Example (Buttondown): https://buttondown.com/api/emails/embed-subscribe/YOUR-NAME
   newsletterAction: import.meta.env.PUBLIC_NEWSLETTER_ACTION ?? '',
   contactEmail: import.meta.env.PUBLIC_CONTACT_EMAIL ?? '',
+  // EDIT: form service URL for the "Ask for a suggestion" form (Formspree, Basin, Getform...).
+  // If empty, the form opens the reader's email app addressed to contactEmail instead.
+  askAction: import.meta.env.PUBLIC_ASK_ACTION ?? '',
   // EDIT: add your profile URLs. Empty ones are hidden.
   social: { x: '', linkedin: '', youtube: '', pinterest: '' } as Record<string, string>,
   pinterestVerify: 'e4525099fb465cac17cda4419420ba63',
@@ -79,9 +82,9 @@ export const categories: Record<
 export const categoryKeys = Object.keys(categories) as CategoryKey[];
 
 export const nav = [
-  { href: '/freelancer-finance/', label: 'Freelancer Finance' },
-  { href: '/money/', label: 'Money' },
-  { href: '/tech-ai/', label: 'Tech & AI' },
-  { href: '/remote-work/', label: 'Remote Work' },
-  { href: '/blog/', label: 'All articles' },
+  { href: '/cars/', label: 'Cars' },
+  { href: '/mobiles/', label: 'Mobiles' },
+  { href: '/software/', label: 'Software' },
+  { href: '/find/', label: 'Budget finder' },
+  { href: '/blog/', label: 'Guides' },
 ];

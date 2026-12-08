@@ -2,62 +2,107 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
-import HubIcon from '../components/HubIcon.astro';
 import Newsletter from '../components/Newsletter.astro';
+import NicheIcon from '../components/suggest/NicheIcon.astro';
+import SuggestionCard from '../components/suggest/SuggestionCard.astro';
+import Score from '../components/suggest/Score.astro';
+import AskBox from '../components/suggest/AskBox.astro';
 import { categories, categoryKeys, site } from '../data/site';
+import { niches, nicheKeys, formatPrice } from '../data/niches';
 
-const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
-const featured = posts.find((p) => p.data.featured) ?? posts[0];
-const latest = posts.filter((p) => p.id !== featured.id).slice(0, 6);
-const counts = Object.fromEntries(categoryKeys.map((k) => [k, posts.filter((p) => p.data.category === k).length]));
+const suggestions = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
+const featured = suggestions.find((s) => s.data.featured) ?? suggestions[0];
+const fn = niches[featured.data.niche];
+const fPicks = featured.data.picks.slice(0, 3).map((k) => ({ label: k.label, p: featured.data.products.find((x) => x.id === k.product)! }));
+const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate).slice(0, 3);
+const counts = Object.fromEntries(nicheKeys.map((k) => [k, suggestions.filter((s) => s.data.niche === k).length]));
 ---
 <Base title={site.name} description={site.description}>
   <section class="hero">
-    <div class="wrap">
-      <p class="eyebrow">UK-first · Updated after every Budget</p>
-      <h1>Clear UK guides for freelancers and remote workers</h1>
-      <p class="lead">Tax deadlines, savings rules, AI workflows and your rights at work. Every article is dated, sourced and starts with the answer.</p>
-      <div class="row">
-        <a class="btn" href={`/${featured.data.category}/${featured.id}/`}>Start with Making Tax Digital</a>
-        <a class="btn ghost" href="/blog/">Browse all articles</a>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">UK suggestions · Updated with real prices</p>
+        <h1>Not sure what to buy? Get a straight suggestion.</h1>
+        <p class="lead">Tell us your budget and what matters to you. We compare the options side by side, list the pros and cons, and tell you which one to pick.</p>
+        <form class="quick" action="/find/" method="get" aria-label="Quick budget finder">
+          <label>
+            <span>I need</span>
+            <select name="niche">{nicheKeys.map((k) => <option value={k}>{k === 'cars' ? 'a car' : k === 'mobiles' ? 'a phone' : 'software'}</option>)}</select>
+          </label>
+          <label>
+            <span>for up to</span>
+            <span class="pound"><input name="budget" type="number" inputmode="numeric" min="0" placeholder="500" aria-label="Budget in pounds" /></span>
+          </label>
+          <button class="btn" type="submit">Show me</button>
+        </form>
+        <ul class="trust">
+          <li>Prices checked and dated</li>
+          <li>Pros and cons for every option</li>
+          <li><a href="/editorial-policy/">No paid placements</a></li>
+        </ul>
       </div>
-      <ul class="trust">
-        <li>Sourced from GOV.UK and official bodies</li>
-        <li>Published and last-updated dates on every page</li>
-        <li><a href="/editorial-policy/">How we check facts</a></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="block" style="padding-top:0">
-    <div class="wrap">
-      <article class="feature" style={`--h:${categories[featured.data.category].hue}`}>
-        <span class="badge">Start here · {categories[featured.data.category].title}</span>
-        <h3><a href={`/${featured.data.category}/${featured.id}/`}>{featured.data.title}</a></h3>
-        <p>{featured.data.summary}</p>
-      </article>
+      <a class="hero-card" href={`/${featured.data.niche}/${featured.id}/`} style={`--h:${fn.hue}`}>
+        <span class="badge">{fn.title} · {featured.data.budget.label}</span>
+        <p class="q">“{featured.data.question}”</p>
+        <ol>
+          {fPicks.map(({ label, p }) => (
+            <li><span><small>{label}</small><strong>{p.name}</strong></span><span class="r"><span class="price">{formatPrice(p.price, fn.priceUnit)}</span><Score value={p.score} /></span></li>
+          ))}
+        </ol>
+        <span class="more">See the full comparison →</span>
+      </a>
     </div>
   </section>
 
   <section class="block">
     <div class="wrap">
-      <div class="section-head"><h2>Latest updates</h2><a href="/blog/">All articles →</a></div>
-      <div class="grid">{latest.map((p) => <PostCard post={p} />)}</div>
-    </div>
-  </section>
-
-  <section class="block">
-    <div class="wrap">
-      <div class="section-head"><h2>Browse by topic</h2></div>
-      <div class="grid">
-        {categoryKeys.map((k) => (
-          <article class="card" style={`--h:${categories[k].hue}`}>
-            <HubIcon cat={k} />
-            <h3><a href={`/${k}/`}>{categories[k].title}</a></h3>
-            <p>{categories[k].blurb}</p>
-            <div class="meta">{counts[k]} {counts[k] === 1 ? 'article' : 'articles'}{counts[k] === 0 ? ' · coming soon' : ''}</div>
+      <div class="section-head"><h2>What are you choosing?</h2><a href="/find/">Budget finder →</a></div>
+      <div class="niches">
+        {nicheKeys.map((k) => (
+          <article class="card niche-card" style={`--h:${niches[k].hue}`}>
+            <NicheIcon niche={k} />
+            <h3><a href={`/${k}/`}>{niches[k].title}</a></h3>
+            <p>{niches[k].blurb}</p>
+            <div class="meta">{counts[k]} {counts[k] === 1 ? 'comparison' : 'comparisons'} · {niches[k].planned.length} more planned</div>
           </article>
         ))}
+        <article class="card niche-card more-card">
+          <span class="hub-ic" style="--h:40" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
+          <h3><a href="/ask/">Something else?</a></h3>
+          <p>Laptops, broadband, TVs, apps… Ask and we'll add new categories based on what readers need.</p>
+          <div class="meta">Ask for a suggestion</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block how">
+    <div class="wrap">
+      <div class="section-head"><h2>How every suggestion works</h2></div>
+      <ol class="how-steps">
+        <li><b>1</b><h3>Start with your question</h3><p>Each page answers one real question, like "best phone under £500", in the first paragraph.</p></li>
+        <li><b>2</b><h3>Compare side by side</h3><p>A table of prices and key specs, with a fit score for that question.</p></li>
+        <li><b>3</b><h3>Weigh the pros and cons</h3><p>Honest trade-offs for every option, not just the winner.</p></li>
+        <li><b>4</b><h3>Get a clear pick</h3><p>Best overall, best value and best for specific needs, so you can decide.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head"><h2>Latest suggestions</h2></div>
+      <div class="grid">{suggestions.slice(0, 6).map((s) => <SuggestionCard s={s} />)}</div>
+    </div>
+  </section>
+
+  <section class="block"><div class="wrap"><AskBox /></div></section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head"><h2>Money and work guides</h2><a href="/blog/">All guides →</a></div>
+      <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
+      <div class="chips" style="margin-top:1.4rem">
+        {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
       </div>
     </div>
   </section>

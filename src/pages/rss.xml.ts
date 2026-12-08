@@ -4,17 +4,14 @@ import type { APIContext } from 'astro';
 import { site } from '../data/site';
 
 export async function GET(context: APIContext) {
-  const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
+  const posts = (await getCollection('posts', (p) => !p.data.draft)).map((p) => ({ title: p.data.title, description: p.data.summary, pubDate: p.data.updatedDate, link: `/${p.data.category}/${p.id}/` }));
+  const suggestions = (await getCollection('suggestions', (s) => !s.data.draft)).map((s) => ({ title: s.data.title, description: s.data.summary, pubDate: s.data.updatedDate, link: `/${s.data.niche}/${s.id}/` }));
+  const items = [...posts, ...suggestions].sort((a, b) => +b.pubDate - +a.pubDate);
   return rss({
     title: site.name,
     description: site.description,
     site: context.site!,
-    items: posts.map((p) => ({
-      title: p.data.title,
-      description: p.data.summary,
-      pubDate: p.data.updatedDate,
-      link: `/${p.data.category}/${p.id}/`,
-    })),
+    items,
     customData: '<language>en-gb</language>',
   });
 }

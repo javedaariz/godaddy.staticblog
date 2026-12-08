@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { niches, formatPrice } from '../../data/niches';
+const { s } = Astro.props as { s: CollectionEntry<'suggestions'> };
+const n = niches[s.data.niche];
+const top = s.data.products.find((p) => p.id === s.data.picks[0].product)!;
+const prices = s.data.products.map((p) => p.price);
+---
+<article class="card s-card" style={`--h:${n.hue}`}>
+  <span class="badge">{n.title} · {s.data.budget.label}</span>
+  <h3><a href={`/${s.data.niche}/${s.id}/`}>{s.data.title}</a></h3>
+  <p class="q">“{s.data.question}”</p>
+  <div class="s-top">
+    <span class="muted">{s.data.picks[0].label}</span>
+    <strong>{top.name}</strong>
+    <span class="price">{formatPrice(top.price, n.priceUnit)}</span>
+  </div>
+  <div class="meta">{s.data.products.length} options compared · {formatPrice(Math.min(...prices), n.priceUnit)} to {formatPrice(Math.max(...prices), n.priceUnit)}</div>
+</article>

@@ -1,0 +1,64 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { niches, nicheKeys } from '../../data/niches';
+const action = site.askAction;
+const email = site.contactEmail;
+const live = Boolean(action || email);
+const answered = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => +b.data.pubDate - +a.data.pubDate).slice(0, 6);
+---
+<Base title="Ask for a suggestion" description="Not sure what to buy? Tell us your budget and what matters to you. We turn the most-asked questions into new side-by-side comparisons.">
+  <div class="wrap ask">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / Ask</nav>
+    <div class="ask-grid">
+      <div>
+        <h1 class="page-title">Ask for a suggestion</h1>
+        <p class="lead muted">Tell us what you're trying to choose, your budget and what matters most. We can't reply to everyone, but the most-asked questions become new comparisons on the site.</p>
+        <ol class="steps">
+          <li><b>You ask.</b> "Best phone under £300 with a good camera?"</li>
+          <li><b>We research.</b> Prices, specs and expert reviews, from UK sources.</li>
+          <li><b>We publish.</b> A shortlist with pros, cons and a clear pick.</li>
+        </ol>
+      </div>
+      <form class:list={['ask-form', { 'dev-only': !live }]} method="post" action={action || undefined} data-mailto={!action && email ? email : undefined}>
+        <label>What are you choosing?
+          <select name="niche" id="ask-niche">
+            {nicheKeys.map((k) => <option value={k}>{niches[k].title}</option>)}
+            <option value="other">Something else</option>
+          </select>
+        </label>
+        <label>Your budget<input name="budget" placeholder="e.g. £300, or £20 a month" /></label>
+        <label>Your question<textarea name="question" required rows="4" placeholder="e.g. Which phone under £300 has the best camera and battery?"></textarea></label>
+        <label>What matters most to you?<input name="priorities" placeholder="e.g. camera, long updates, small size" /></label>
+        <label>Email <span class="muted">(optional, if you'd like to hear when it's answered)</span><input type="email" name="email" autocomplete="email" /></label>
+        <button class="btn" type="submit">Send my question</button>
+        <small class="muted">We use your email only to tell you when your question is answered. See the <a href="/privacy/">privacy policy</a>.</small>
+        {!live && <small>SET-UP NEEDED: set PUBLIC_ASK_ACTION (a form service URL such as Formspree) or PUBLIC_CONTACT_EMAIL to switch this form on.</small>}
+      </form>
+    </div>
+
+    {answered.length > 0 && (
+      <section class="block">
+        <div class="section-head"><h2>Recently answered</h2></div>
+        <ul class="answered">
+          {answered.map((s) => <li><a href={`/${s.data.niche}/${s.id}/`}><span class="q">“{s.data.question}”</span><span class="muted small">{s.data.title} →</span></a></li>)}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>
+
+<script>
+  const nf = new URLSearchParams(location.search).get('niche');
+  const sel = document.getElementById('ask-niche') as HTMLSelectElement | null;
+  if (nf && sel && [...sel.options].some((o) => o.value === nf)) sel.value = nf;
+  const form = document.querySelector<HTMLFormElement>('form[data-mailto]');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const body = [...d.entries()].map(([k, v]) => `${k}: ${v}`).join('\n');
+    location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent('Suggestion request: ' + d.get('niche'))}&body=${encodeURIComponent(body)}`;
+  });
+  document.querySelector<HTMLFormElement>('form.dev-only')?.addEventListener('submit', (e) => e.preventDefault());
+</script>

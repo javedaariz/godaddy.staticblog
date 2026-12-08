@@ -1,0 +1,10 @@
+---
+const { niche } = Astro.props as { niche?: string };
+---
+<aside class="askbox">
+  <div>
+    <h2>Can't see your question?</h2>
+    <p>Tell us your budget and what matters to you. We answer the most-asked questions with a new comparison like this one.</p>
+  </div>
+  <a class="btn" href={niche ? `/ask/?niche=${niche}` : '/ask/'}>Ask for a suggestion</a>
+</aside>
