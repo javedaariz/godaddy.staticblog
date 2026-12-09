@@ -14,8 +14,58 @@ export const reviewCriteria: Criterion[] = [
   { key: 'support', label: 'Customer support', weight: 10, what: 'Support channels and hours on the plan reviewed, and what happened when we used them.' },
 ];
 
-/** Category-specific methodologies override the default. Empty until a category needs one. */
-export const categoryCriteria: Record<string, Criterion[]> = {};
+/** Review categories. Each uses its own methodology below, or the default. */
+export const reviewCategories = ['accounting', 'invoicing', 'booking', 'ai-tools', 'automation', 'developer-tools', 'other'] as const;
+export type ReviewCategory = (typeof reviewCategories)[number];
+
+export const categoryLabels: Record<ReviewCategory, string> = {
+  accounting: 'Accounting software',
+  invoicing: 'Invoicing software',
+  booking: 'Booking software',
+  'ai-tools': 'AI tools',
+  automation: 'Automation platforms',
+  'developer-tools': 'Developer tools',
+  other: 'Other business software',
+};
+
+/** Category-specific methodologies override the default. */
+export const categoryCriteria: Partial<Record<ReviewCategory, Criterion[]>> = {
+  accounting: [
+    { key: 'features', label: 'Bookkeeping and compliance', weight: 30, what: 'Invoicing, bank feeds, receipts, VAT returns and Making Tax Digital for Income Tax on the plan reviewed.' },
+    { key: 'value', label: 'Value for money', weight: 25, what: 'First-year and ongoing cost for the stated business, including VAT and add-ons.' },
+    { key: 'ease', label: 'Ease of use', weight: 15, what: 'Time and steps for the core tasks in our trial script.' },
+    { key: 'security', label: 'Security and privacy', weight: 15, what: 'Two-factor sign-in, data location, data processing terms and full data export.' },
+    { key: 'integrations', label: 'Integrations', weight: 10, what: 'UK bank feeds, payments, payroll and accountant access.' },
+    { key: 'support', label: 'Customer support', weight: 5, what: 'UK support hours and channels on the plan reviewed.' },
+  ],
+  'ai-tools': [
+    { key: 'quality', label: 'Output quality', weight: 25, what: 'Accuracy and usefulness on our fixed set of business tasks, checked by a person.' },
+    { key: 'privacy', label: 'Privacy and data use', weight: 25, what: 'Whether inputs train models, retention, data location, business terms and admin controls.' },
+    { key: 'value', label: 'Value for money', weight: 20, what: 'Cost per user for the plan a small team would need, and usage limits.' },
+    { key: 'ease', label: 'Ease of use', weight: 10, what: 'How quickly a non-specialist gets a usable result.' },
+    { key: 'integrations', label: 'Integrations', weight: 10, what: 'Connections to email, documents and chat tools, and API availability.' },
+    { key: 'support', label: 'Support and reliability', weight: 10, what: 'Status history, support channels and documentation.' },
+  ],
+  automation: [
+    { key: 'capability', label: 'Workflow capability', weight: 25, what: 'Triggers, conditions, loops, error handling and data transformation.' },
+    { key: 'value', label: 'Value for money', weight: 20, what: 'Cost at realistic task or run volumes, including overage.' },
+    { key: 'reliability', label: 'Reliability and monitoring', weight: 15, what: 'Retries, logs, alerting and run history.' },
+    { key: 'security', label: 'Security and privacy', weight: 15, what: 'Credential storage, data location, access control and audit logs.' },
+    { key: 'integrations', label: 'Integrations', weight: 15, what: 'Coverage of common UK business apps and generic HTTP/webhook support.' },
+    { key: 'ease', label: 'Ease of use', weight: 10, what: 'Time to build our reference workflows.' },
+  ],
+  'developer-tools': [
+    { key: 'capability', label: 'Capability', weight: 25, what: 'How well it does the core job on our reference project.' },
+    { key: 'dx', label: 'Developer experience', weight: 20, what: 'Setup time, documentation, error messages and local workflow.' },
+    { key: 'value', label: 'Value for money', weight: 15, what: 'Cost at small-team scale and the free tier limits.' },
+    { key: 'security', label: 'Security', weight: 15, what: 'Access control, secrets handling, audit and compliance documentation.' },
+    { key: 'ecosystem', label: 'Ecosystem and integrations', weight: 15, what: 'CI/CD, IDE and cloud integrations; lock-in and export.' },
+    { key: 'support', label: 'Docs and support', weight: 10, what: 'Quality of docs, community and paid support.' },
+  ],
+};
+
+/** The methodology a review in this category is scored against. */
+export const criteriaFor = (category: string): Criterion[] => categoryCriteria[category as ReviewCategory] ?? reviewCriteria;
 
 /** Software Finder ranking weights for plans that pass every mandatory requirement. */
 export const finderWeights: Criterion[] = [

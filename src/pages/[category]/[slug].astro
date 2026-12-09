@@ -1,11 +1,12 @@
 ---
+import { live } from '../../lib/content';
 import { getCollection } from 'astro:content';
 import Post from '../../layouts/Post.astro';
 import Suggestion from '../../layouts/Suggestion.astro';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', (p) => !p.data.draft);
-  const suggestions = await getCollection('suggestions', (s) => !s.data.draft);
+  const posts = await getCollection('posts', live);
+  const suggestions = await getCollection('suggestions', live);
   return [
     ...posts.map((post) => ({ params: { category: post.data.category, slug: post.id }, props: { post } })),
     ...suggestions.map((s) => ({ params: { category: s.data.niche, slug: s.id }, props: { s } })),

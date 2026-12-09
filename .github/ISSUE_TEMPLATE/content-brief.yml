@@ -1,0 +1,36 @@
+name: Content brief
+description: Track one article, comparison or review from brief to published.
+title: "[Content] "
+labels: ["content", "stage:brief"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Move the issue through the stages by swapping its `stage:` label: brief → draft → review → fact-check → ready. Keep the page's `status` field in step.
+        Templates: `docs/content-templates/`. Briefs: `editorial/briefs/`.
+  - type: input
+    id: brief
+    attributes: { label: Brief file, placeholder: editorial/briefs/xero-vs-quickbooks-uk.md }
+  - type: dropdown
+    id: type
+    attributes:
+      label: Page type
+      options: [review, comparison, best-of, alternatives, pricing-guide, tutorial, case-study, developer-tutorial, architecture-guide, guide, tool-landing]
+    validations: { required: true }
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: Planned evidence level
+      options: [hands-on, partial, research]
+    validations: { required: true }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before publishing
+      options:
+        - label: Every price, limit and feature claim has a source and a checked date
+        - label: Unknowns are shown as "not confirmed", nothing guessed
+        - label: Evidence level is stated on the page and matches what was actually done
+        - label: No "best" claim that the scoring and evidence do not support
+        - label: Affiliate links only for approved programmes, with disclosure
+        - label: Fact check done by someone other than the writer, or a second pass a day later

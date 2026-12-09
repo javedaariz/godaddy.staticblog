@@ -16,5 +16,6 @@ jobs:
       - run: npm run check  # astro + TypeScript type check
       - run: npm test       # unit tests: pricing, finder, outbound links, enquiry, redirects
       - run: npm run build   # also runs the internal link and SEO checks
+      - run: npm run -s report:freshness   # informational: shows in the job summary, never fails
       - uses: actions/upload-artifact@v7
         with: { name: site-preview, path: dist, retention-days: 7 }

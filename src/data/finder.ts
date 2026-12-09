@@ -1,3 +1,4 @@
+import { live } from '../lib/content';
 import { getCollection } from 'astro:content';
 import { niches, type NicheKey } from './niches';
 
@@ -15,7 +16,7 @@ export interface FinderItem {
 
 /** Every product from every published suggestion, flattened for the budget finder. */
 export async function finderItems(only?: NicheKey): Promise<FinderItem[]> {
-  const all = await getCollection('suggestions', (s) => !s.data.draft && (!only || s.data.niche === only));
+  const all = await getCollection('suggestions', (s) => live(s) && (!only || s.data.niche === only));
   return all.flatMap((s) =>
     s.data.products.filter((p) => p.price !== null && p.score !== undefined).map((p) => ({
       name: p.name,

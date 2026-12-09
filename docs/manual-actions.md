@@ -21,8 +21,10 @@ Things only you can do. Tick them off as they are done.
 
 - [ ] Enable Dependabot alerts and security updates (Settings > Code security).
 - [ ] Enable secret scanning push protection.
-- [ ] Branch protection on `main`: require the "Check" workflow and your review before merge.
+- [ ] **Branch protection on `main`** (Settings > Branches > Add rule, or Rulesets): branch name `main`, tick "Require status checks to pass" and choose **build**, block force pushes and deletions. This would have stopped the TypeScript 7 Dependabot update breaking the deploy. I could not set it from here (the API is blocked for this session). Note: on a private repo, branch protection also needs a paid GitHub plan.
+- [ ] Optional: run the **Content health** workflow once by hand (Actions > Content health > Run workflow) to see its report.
+- [ ] Optional browser editing (CMS): Sveltia CMS or Decap CMS can edit the Markdown in `src/content/` from a browser. Both need a GitHub sign-in setup; say if you want it.
 
 ## Open decisions
 
-D1 backend, D2 hosting, D3 repo visibility, D4 legacy files: see `docs/decision-log.md`.
+D1 backend and D2 hosting are open. D3: you chose private; waiting on the hosting choice so the site doesn't go offline. D4 done. See `docs/decision-log.md`.

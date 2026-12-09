@@ -19,3 +19,8 @@
 | D14 | 2026-12-09 | A must-have that is unconfirmed for a plan sends it to "needs checking" rather than excluding or ranking it | Adopted | Unknowns are shown, never guessed |
 | D15 | 2026-12-09 | `/find/` renamed "Software Finder" (URL unchanged; still covers cars and phones) | Adopted | No redirect needed |
 | D16 | 2026-12-09 | ROI calculator inputs are not written to the URL | Adopted | Salary and cost figures can be sensitive business data |
+| D17 | 2026-12-09 | Editorial `status` replaces `draft` for posts, comparisons and reviews; missing status = published so old files keep working; `draft: true` still hides | Adopted | |
+| D18 | 2026-12-09 | Review scores need hands-on evidence plus every criterion scored; enforced in code and schema | Adopted | Matches "never describe a product as best without evidence" |
+| D19 | 2026-12-09 | Category scoring methodologies for accounting, AI tools, automation, developer tools | Proposed | Owner to confirm the weights before the first review is published |
+| D20 | 2026-12-09 | Briefs live in `editorial/briefs/`, outside `src/content`, so they can never be built; search demand is "not researched" until checked | Adopted | |
+| D21 | 2026-12-09 | Browser CMS (Sveltia/Decap) not added | Deferred | Needs GitHub sign-in setup; add only if wanted |

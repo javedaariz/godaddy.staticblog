@@ -23,6 +23,20 @@ New tests:
 
 Not yet covered (planned for Phase 5): Playwright E2E suite in CI, axe accessibility checks, Lighthouse lab runs, external broken-link checks.
 
+## Phase 3 (9 December 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check | `npm run check` | 0 errors |
+| Unit tests | `npm test` | 87 passed, 0 failed |
+| Build + internal links | `npm run build` | 119 HTML files, 0 broken links; SEO 0 problems |
+| Preview guard | `SHOW_UNPUBLISHED=1 npm run build` with a temporary draft review, then the SEO check without the flag | Preview page rendered noindex with banner and "no overall score"; SEO check reported it as a problem, as intended. Temporary file deleted |
+| Browser | Playwright: review page in preview, scoring page | 0 console errors |
+| Freshness report | `npm run report:freshness` | Runs; flags the Sage plan, which has no source recorded |
+| External links | `npm run check:external` | Not run here (this environment cannot reach external sites); runs in the weekly workflow |
+
+New tests: `tests/editorial.test.ts` (12): lifecycle visibility, future dates, preview mode, no skipping fact check, review-due rules, category weights sum to 100, review score only with hands-on evidence and all criteria, weighted average, 30 valid briefs, brief internal links exist, briefs outside `src/content`.
+
 ## Phase 2 (9 December 2026)
 
 | Check | Command | Result |

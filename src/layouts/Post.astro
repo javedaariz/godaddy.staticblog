@@ -1,4 +1,7 @@
 ---
+import EditorialNotice from '../components/EditorialNotice.astro';
+import { isPreviewOnly } from '../lib/editorial';
+import { live } from '../lib/content';
 import type { CollectionEntry } from 'astro:content';
 import { render, getCollection } from 'astro:content';
 import Base from './Base.astro';
@@ -16,7 +19,7 @@ const fmt = (x: Date) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 
 const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
 const minutes = Math.max(1, Math.round(words / 220));
 const toc = headings.filter((h) => h.depth === 2);
-const related = (await getCollection('posts', (p) => !p.data.draft && p.data.category === d.category && p.id !== post.id)).slice(0, 3);
+const related = (await getCollection('posts', (p) => live(p) && p.data.category === d.category && p.id !== post.id)).slice(0, 3);
 const notice = c.notice;
 const ld = [
   {
@@ -43,7 +46,7 @@ const ld = [
 ];
 import Disclosure from '../components/Disclosure.astro';
 ---
-<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld}>
+<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/">Home</a> / <a href={`/${d.category}/`}>{c.title}</a>
@@ -58,6 +61,7 @@ import Disclosure from '../components/Disclosure.astro';
         <span>{minutes} min read</span>
       </p>
     </header>
+    <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
 
     <div class="answer"><b class="label">The short answer</b><p>{d.summary}</p></div>
 

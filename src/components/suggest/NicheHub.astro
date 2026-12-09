@@ -1,4 +1,5 @@
 ---
+import { live } from '../../lib/content';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import NicheIcon from './NicheIcon.astro';
@@ -12,7 +13,7 @@ import { site } from '../../data/site';
 
 const { niche } = Astro.props as { niche: NicheKey };
 const n = niches[niche];
-const list = (await getCollection('suggestions', (s) => !s.data.draft && s.data.niche === niche)).sort(
+const list = (await getCollection('suggestions', (s) => live(s) && s.data.niche === niche)).sort(
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const items = await finderItems(niche);

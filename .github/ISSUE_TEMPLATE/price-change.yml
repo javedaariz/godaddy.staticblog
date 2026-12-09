@@ -1,0 +1,20 @@
+name: Price change
+description: A provider changed a plan price or offer.
+title: "[Price] "
+labels: ["price-check"]
+body:
+  - type: input
+    id: plan
+    attributes: { label: Plan id (src/data/software-plans.ts), placeholder: xero-simple }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: Provider pricing page URL }
+    validations: { required: true }
+  - type: textarea
+    id: change
+    attributes: { label: Old and new price, description: "Say whether prices include VAT, and any offer length." }
+    validations: { required: true }
+  - type: markdown
+    attributes:
+      value: Append a new record to the plan's `priceHistory` (never edit old ones), update `pricing` and the source's `checked` date, then run `npm test`.

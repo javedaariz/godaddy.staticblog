@@ -4,6 +4,7 @@
 // - a noindex page listed in the sitemap
 // - a canonical that does not match the page URL
 // - invalid JSON-LD, or Product/Review markup with a rating (we never publish aggregate ratings)
+// - an unpublished preview page in a build (SHOW_UNPUBLISHED must never be set for deploys)
 // Redirect stubs and legacy files copied from public/ are skipped.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -30,6 +31,7 @@ for (const file of pages) {
   const html = readFileSync(file, 'utf8');
   const rel = '/' + file.slice(dist.length + 1).replace(/index\.html$/, '');
   if (/<meta http-equiv="refresh"/.test(html)) continue; // redirect stub
+  if (html.includes('data-unpublished-preview') && process.env.SHOW_UNPUBLISHED !== '1') problems.push(`${rel}: unpublished preview page in a production build`);
   if (!/<meta name="robots"/.test(html)) continue; // legacy file not using our layout
   const isNoindex = /<meta name="robots" content="noindex/.test(html);
   if (isNoindex) { noindex.add(SITE + rel); continue; }

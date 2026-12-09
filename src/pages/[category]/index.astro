@@ -1,4 +1,5 @@
 ---
+import { live } from '../../lib/content';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
@@ -17,7 +18,7 @@ export function getStaticPaths() {
 const { kind } = Astro.props as { kind: 'guide' | 'niche' };
 const category = Astro.params.category as CategoryKey;
 const c = categories[category] ?? { title: '', description: '', hue: 0 };
-const posts = kind === 'niche' ? [] : (await getCollection('posts', (p) => !p.data.draft && p.data.category === category)).sort(
+const posts = kind === 'niche' ? [] : (await getCollection('posts', (p) => live(p) && p.data.category === category)).sort(
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const planned: Partial<Record<CategoryKey, string[]>> = {
