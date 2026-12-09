@@ -7,8 +7,8 @@ Resume point for any new session. Update at the end of every working session.
 | 0 Audit | Merged (PR 6) | | Seven Phase 0 docs |
 | 1 Revenue-ready website | Merged (PR 7) | | Built on Option A (static + hosted services) and GitHub Pages while D1–D4 are open |
 | 2 Interactive tools | Merged (PR 14, deploy fixed in PR 15) | | Software Finder weighted ranking, product catalogue with price history, ROI calculator, per-user costs |
-| 3 Editorial platform | **In review** | `claude/project-thread-siua2z` | Lifecycle, templates, reviews, freshness and link reports, 30 briefs, issue templates |
-| 4 Monetisation | Not started | | Needs provider accounts (forms, newsletter, checkout, affiliate networks) |
+| 3 Editorial platform | Merged (PR 16) | | Lifecycle, templates, reviews, freshness and link reports, 30 briefs, issue templates |
+| 4 Monetisation | **In review** (built, switched off) | `claude/project-thread-siua2z` | Each integration switches on with repository variables; see `docs/monetisation-setup.md` |
 | 5 Release readiness | Not started | | |
 
 ## Phase 1 summary
@@ -45,4 +45,18 @@ Not done: branch protection (API blocked here; steps in `manual-actions.md`), br
 
 ## Next step
 
-Owner reviews the Phase 3 PR, turns on branch protection, answers D1/D2. Then Phase 4 (needs provider accounts) or start writing from the calendar.
+Owner reviews the Phase 3 PR, turns on branch protection, answers D1/D2.
+
+## Phase 4 summary
+
+Built and switched off until you add settings:
+- **Cookieless analytics** (Plausible or Cloudflare Web Analytics) with a fixed event allow-list (`src/lib/analytics.ts`). Properties are limited per event to short plain values, so nothing typed into a tool or form can be sent. Tool events fire once per page after a person changes an input. Privacy policy updates itself.
+- **Newsletter** needs both the form URL and `PUBLIC_NEWSLETTER_DOUBLE_OPT_IN=true`; copy explains the confirmation email. Provider named in the privacy policy.
+- **Enquiry spam protection:** honeypot plus a 3-second minimum fill time and a 3-link limit.
+- **Template waiting lists** (`PUBLIC_WAITLIST_ACTION`), `product_viewed` and `checkout_started` events; Buy still requires `status: available` and an allow-listed checkout.
+- **Affiliate readiness:** an approved programme must record network, terms URL, website channel and a check within a year, or the build refuses its links; freshness report warns. Make, Zapier and n8n added to the registry (not applied).
+- Form endpoints must be plain https. All new variables in `.env.example` and the deploy workflow.
+
+## Next step
+
+Owner picks an analytics provider, sets up the newsletter and applies to affiliate programmes (`docs/monetisation-setup.md`). Then Phase 5.

@@ -1,3 +1,6 @@
+import { analyticsConfig } from '../lib/analytics.ts';
+import { safeFormAction } from '../lib/forms.ts';
+
 export const site = {
   name: 'Suggestions Blog',
   /** Brand positioning line. */
@@ -15,7 +18,15 @@ export const site = {
   },
   // EDIT: add your email-list provider form action to switch the sign-up on.
   // Example (Buttondown): https://buttondown.com/api/emails/embed-subscribe/YOUR-NAME
-  newsletterAction: import.meta.env.PUBLIC_NEWSLETTER_ACTION ?? '',
+  newsletterAction: safeFormAction(import.meta.env.PUBLIC_NEWSLETTER_ACTION),
+  // EDIT: set PUBLIC_NEWSLETTER_DOUBLE_OPT_IN=true only after turning on double opt-in
+  // (confirmation email) in the provider. The sign-up stays hidden until both are set.
+  // EDIT: provider name shown in the privacy policy, e.g. "Buttondown".
+  newsletterProvider: (import.meta.env.PUBLIC_NEWSLETTER_PROVIDER ?? '').trim(),
+  newsletterDoubleOptIn: import.meta.env.PUBLIC_NEWSLETTER_DOUBLE_OPT_IN === 'true',
+  // EDIT: form endpoint for template waiting lists (often the newsletter provider with a tag,
+  // or a form service). Empty = no waiting-list form on template pages.
+  waitlistAction: safeFormAction(import.meta.env.PUBLIC_WAITLIST_ACTION),
   contactEmail: import.meta.env.PUBLIC_CONTACT_EMAIL ?? '',
   // EDIT: form service URL for the "Ask for a suggestion" form (Formspree, Basin, Getform...).
   // If empty, the form opens the reader's email app addressed to contactEmail instead.
@@ -30,6 +41,13 @@ export const site = {
   spreadsheetAction: import.meta.env.PUBLIC_SPREADSHEET_FORM_ACTION ?? '',
   // EDIT: add your profile URLs. Empty ones are hidden.
   social: { x: '', linkedin: '', youtube: '', pinterest: '' } as Record<string, string>,
+  // Cookieless analytics (Plausible or Cloudflare Web Analytics). null = nothing loads.
+  analytics: analyticsConfig({
+    PUBLIC_ANALYTICS_PROVIDER: import.meta.env.PUBLIC_ANALYTICS_PROVIDER,
+    PUBLIC_PLAUSIBLE_DOMAIN: import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN,
+    PUBLIC_PLAUSIBLE_SRC: import.meta.env.PUBLIC_PLAUSIBLE_SRC,
+    PUBLIC_CF_BEACON_TOKEN: import.meta.env.PUBLIC_CF_BEACON_TOKEN,
+  }),
   pinterestVerify: 'e4525099fb465cac17cda4419420ba63',
 };
 

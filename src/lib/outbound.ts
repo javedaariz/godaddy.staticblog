@@ -62,7 +62,27 @@ export function programmeFor(url: string, programmes: Programme[]): Programme | 
   return programmes.find((p) => hostAllowed(host, p.hosts));
 }
 
-export const isPaid = (p: Programme | undefined) => !!p && p.status === 'approved';
+export const isPaid = (p: Programme | undefined) => !!p && p.status === 'approved' && programmeIssues(p).length === 0;
+
+/** Days after which an approved programme's terms must be re-checked before its links stay paid. */
+export const TERMS_MAX_AGE_DAYS = 365;
+
+/**
+ * Problems that stop an approved programme's links being used. An approved programme must name
+ * its network, link its public terms, permit the "website" channel and have been checked within
+ * TERMS_MAX_AGE_DAYS. Not-approved programmes have no issues: their links are ordinary links.
+ */
+export function programmeIssues(p: Programme, now: Date = new Date()): string[] {
+  if (p.status !== 'approved') return [];
+  const issues: string[] = [];
+  if (!p.network) issues.push('network not recorded');
+  if (!p.termsUrl || !/^https:\/\//.test(p.termsUrl)) issues.push('terms URL missing');
+  if (!p.channels.includes('website')) issues.push('terms do not list the website channel');
+  const checked = p.lastVerified ? new Date(p.lastVerified) : null;
+  if (!checked || Number.isNaN(+checked)) issues.push('never verified');
+  else if ((now.getTime() - checked.getTime()) / 86_400_000 > TERMS_MAX_AGE_DAYS) issues.push(`terms last checked over ${TERMS_MAX_AGE_DAYS} days ago`);
+  return issues;
+}
 
 export interface OutboundLink {
   href: string;
@@ -81,7 +101,9 @@ export function outbound(url: string, type: 'official' | 'affiliate', programmes
   const prog = programmeFor(url, programmes);
   if (type === 'affiliate') {
     if (!prog) throw new Error(`Affiliate link ${url} has no programme in src/data/affiliate.ts`);
-    if (!isPaid(prog)) throw new Error(`Affiliate link ${url}: programme "${prog.name}" is ${prog.status}, not approved`);
+    if (prog.status !== 'approved') throw new Error(`Affiliate link ${url}: programme "${prog.name}" is ${prog.status}, not approved`);
+    const issues = programmeIssues(prog);
+    if (issues.length) throw new Error(`Affiliate link ${url}: programme "${prog.name}" is not ready: ${issues.join(', ')}`);
     const c = checkDestination(url, prog.hosts);
     if (!c.ok) throw new Error(`Affiliate link ${url}: ${c.error}`);
     return { href: url, rel: 'sponsored noopener', sponsored: true, label: 'Affiliate link' };

@@ -43,11 +43,35 @@ const ld = onSale
         <strong class="price-big">{gbp(d.price)}</strong>
         <dl><dt>Format</dt><dd>{d.format}</dd></dl>
         {onSale
-          ? <a class="btn" href={d.checkoutUrl} rel="noopener" data-checkout={p.id}>Buy now</a>
-          : <a class="btn ghost" href="/templates/">See all templates</a>}
+          ? <a class="btn" href={d.checkoutUrl} rel="noopener" data-checkout={p.id} data-track="checkout_started" data-track-product={p.id}>Buy now</a>
+          : site.waitlistAction
+            ? (
+              <form class="waitlist" action={site.waitlistAction} method="post" target="_blank" data-waitlist={p.id}>
+                <label for="wl-email">Get one email when it's ready</label>
+                <input id="wl-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+                <input type="hidden" name="product" value={p.id} />
+                <input type="hidden" name="list" value="waitlist" />
+                <div class="hp" aria-hidden="true"><label for="wl-hp">Leave this empty</label><input id="wl-hp" name="website" tabindex="-1" autocomplete="off" /></div>
+                <button class="btn" type="submit">Join the waiting list</button>
+                <small class="muted">We'll only email you about this product, then delete your address from the list. <a href="/privacy/">Privacy</a>.</small>
+              </form>
+            )
+            : <a class="btn ghost" href="/templates/">See all templates</a>}
         {onSale && <small class="muted">Secure checkout by our payment provider. We never see your card details.</small>}
       </aside>
     </div>
   </div>
-  {!onSale && <section class="block"><div class="wrap"><Newsletter /></div></section>}
+  {!onSale && <section class="block"><div class="wrap"><Newsletter placement="template" /></div></section>}
+  {onSale && <div hidden data-product-view={p.id}></div>}
 </Base>
+<script>
+  const v = document.querySelector<HTMLElement>('[data-product-view]');
+  if (v) document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'product_viewed', props: { product: v.dataset.productView } } }));
+  for (const f of document.querySelectorAll<HTMLFormElement>('form[data-waitlist]')) {
+    f.addEventListener('submit', (e) => {
+      // Honeypot: drop bot submissions quietly.
+      if ((f.elements.namedItem('website') as HTMLInputElement | null)?.value) { e.preventDefault(); return; }
+      document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'waitlist_joined', props: { product: f.dataset.waitlist } } }));
+    });
+  }
+</script>

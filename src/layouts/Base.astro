@@ -50,6 +50,8 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
         document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       })();
     </script>
+    {site.analytics?.events && <script is:inline>window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };</script>}
+    {site.analytics && <script is:inline defer src={site.analytics.src} {...site.analytics.attrs}></script>}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
     <meta property="og:site_name" content={site.name} />
@@ -72,6 +74,8 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     <Footer />
     <script>
       import { initSite, initCompare } from '../scripts/site';
+      import { initAnalytics } from '../scripts/analytics';
+      initAnalytics();
       initSite();
       initCompare();
     </script>

@@ -4,6 +4,8 @@
 import { readdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { softwarePlans } from '../src/data/software-plans.ts';
+import { programmes } from '../src/data/affiliate.ts';
+import { programmeIssues } from '../src/lib/outbound.ts';
 import { daysBetween, reviewDue, isLive, type Status } from '../src/lib/editorial.ts';
 
 const arg = (k: string, d: number) => Number(process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d);
@@ -17,6 +19,12 @@ for (const p of softwarePlans) {
   const oldest = dates.length ? new Date(Math.min(...dates.map(Number))) : null;
   const age = oldest ? daysBetween(oldest, now) : null;
   if (age === null || age > priceDays) rows.push(['Plan price', `${p.product} ${p.plan}`, oldest ? oldest.toISOString().slice(0, 10) : 'never', age === null ? 'no source' : `${age} days`]);
+}
+
+for (const p of programmes) {
+  const issues = programmeIssues(p, now);
+  if (issues.length) rows.push(['Affiliate programme', p.name, p.lastVerified ?? 'never', issues.join('; ')]);
+  else if (p.status === 'approved' && p.lastVerified && daysBetween(new Date(p.lastVerified), now) > 335) rows.push(['Affiliate programme', p.name, p.lastVerified, 'terms due a re-check within 30 days']);
 }
 
 function frontMatter(file: string) {

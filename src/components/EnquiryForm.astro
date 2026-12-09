@@ -85,11 +85,12 @@ const show = mode !== 'off' || import.meta.env.DEV;
     const status = form.querySelector<HTMLElement>('[data-enquiry-status]')!;
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const fields = ['name', 'email', 'company', 'service', 'budget', 'description'] as const;
+    const started = performance.now();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = new FormData(form);
       const entry = Object.fromEntries([...d.entries()].map(([k, v]) => [k, String(v)])) as unknown as Enquiry;
-      const r = validateEnquiry(entry, services);
+      const r = validateEnquiry(entry, services, { elapsedMs: performance.now() - started });
       let first: HTMLElement | null = null;
       for (const key of fields) {
         const input = form.elements.namedItem(key) as HTMLElement | null;
@@ -113,6 +114,7 @@ const show = mode !== 'off' || import.meta.env.DEV;
         if (!res.ok) throw new Error(String(res.status));
         status.className = 'small ok';
         status.textContent = 'Thanks, your enquiry has been sent. We will reply by email within 2 working days.';
+        document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'enquiry_submitted', props: { service: String(d.get('service') ?? '') } } }));
         form.reset();
         // Keep the button disabled after success to prevent duplicate submissions.
       } catch {

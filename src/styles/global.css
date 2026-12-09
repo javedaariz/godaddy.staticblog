@@ -638,3 +638,8 @@ html[data-theme='dark'] .no-txt { color: hsl(5 65% 72%); }
 .notice { border-radius: var(--radius); }
 .tool-callout { border-radius: var(--radius); }
 .badge { background: hsl(var(--h, 248) 70% 94%); color: hsl(var(--h, 248) 55% 30%); }
+
+/* Template waiting list (Phase 4) */
+.waitlist { display: grid; gap: .5rem; margin-top: .5rem; }
+.waitlist label { font-weight: 600; font-size: .95rem; }
+.waitlist input[type=email] { padding: .6rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--text); font: inherit; }

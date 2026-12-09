@@ -15,7 +15,7 @@ const catIcon: Record<string, string> = { '/ai-tools/': 'bot', '/software/': 'br
 const kinds = [...new Set(comparisons.map((c) => c.nicheKey))];
 const latestCheck = comparisons[0]?.checked;
 // Same rule as the Newsletter component: shown once a provider is configured (or in dev).
-const showNewsletter = Boolean(site.newsletterAction) || import.meta.env.DEV;
+const showNewsletter = (Boolean(site.newsletterAction) && site.newsletterDoubleOptIn) || import.meta.env.DEV;
 ---
 <Base title={site.name} description={site.description}>
   <div class="home">
@@ -252,6 +252,6 @@ const showNewsletter = Boolean(site.newsletterAction) || import.meta.env.DEV;
       </div>
     </section>
 
-    {showNewsletter && <section class="h-section" style="padding-top:0"><div class="wrap"><Newsletter /></div></section>}
+    {showNewsletter && <section class="h-section" style="padding-top:0"><div class="wrap"><Newsletter placement="home" /></div></section>}
   </div>
 </Base>

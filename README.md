@@ -161,3 +161,7 @@ scripts/             redirects generator, link checker, social image generator
 - **Reviews:** `src/content/reviews/`, pages at `/reviews/`. Scores use the category's criteria in `src/data/scoring.ts` and only show with hands-on evidence and every criterion scored.
 - **Freshness:** `npm run report:freshness` (also in every CI summary). **External links:** `npm run build && npm run check:external`. The weekly Content health workflow opens an issue when something is due.
 
+## Monetisation and analytics (Phase 4)
+
+All switched off until configured with repository variables. Step-by-step: `docs/monetisation-setup.md`. Analytics events and their allowed properties are listed in `src/lib/analytics.ts`; add a new event there (and to Plausible goals) before sending it.
+

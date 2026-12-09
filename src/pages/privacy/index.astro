@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { site } from '../../data/site';
+const a = site.analytics;
+const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Cloudflare Web Analytics';
 ---
 <Base title="Privacy policy" description="How Suggestions Blog handles information about visitors, newsletter subscribers and people who send an enquiry, and the rights you have.">
   <div class="wrap page prose">
@@ -9,7 +11,8 @@ import { site } from '../../data/site';
     <h2>What we collect</h2>
     <p>This is a static website. We do not ask you to create an account and we do not set cookies ourselves. Fonts are served from this site, not from Google.</p>
     <h2>Newsletter</h2>
-    <p>If you subscribe, your email address is processed by our email provider so we can send the newsletter. We use it only for that purpose and you can unsubscribe in any email. We will name the provider here when the sign-up is switched on.</p>
+    <p>If you subscribe, your email address is processed by our email provider{site.newsletterProvider ? <> ({site.newsletterProvider})</> : ''} so we can send the newsletter. You are only added after you click the link in a confirmation email (double opt-in). We use your address only for the newsletter and you can unsubscribe from any email.{!site.newsletterProvider && ' We will name the provider here when the sign-up is switched on.'}</p>
+    <p>If you join a waiting list for a template, we use your address only to tell you when that product is ready, then remove it from the list.</p>
     <h2>Enquiries and questions</h2>
     <p>If you send a consulting enquiry or ask for a suggestion, we receive the details you enter (such as your name, email address, company and message) through our form provider{site.enquiryAction || site.askAction ? '' : ' or by email'}. We use them only to reply and, if you go ahead, to provide the service. We do not use them for marketing unless you tick the separate newsletter box. Please do not include passwords, source code or other people's personal data in a form.</p>
     <p>We keep enquiries for up to 24 months after our last contact, unless they lead to work for you, in which case we keep business records for as long as the law requires.</p>
@@ -20,7 +23,15 @@ import { site } from '../../data/site';
     <h2>Everyday calculators that use third-party services</h2>
     <p>Some tools under <a href="/tools/">Free tools</a> fetch data from third-party services when you use them. The currency converter requests exchange rates from exchangerate-api.com and exchangerate.host, which can see your IP address when you use it. The tourist spots explorer loads data and images from restcountries.com, open-meteo.com and unsplash.com.</p>
     <h2>Analytics and advertising</h2>
-    <p>We do not currently use analytics or advertising cookies. If that changes we will update this policy and, where the law requires, ask for your consent first.</p>
+    {a ? (
+      <>
+        <p>We use {providerName} to count visits. It does not use cookies, does not store anything on your device and does not build a profile of you; we see totals such as page views, referring sites and country.</p>
+        {a.events && <p>We also count a small, fixed set of actions, such as finishing the Software Finder, clicking through to a provider or starting a checkout. These counts never include anything you type into a tool or form, your email address or your name.</p>}
+        <p>We do not use advertising cookies or display advertising.</p>
+      </>
+    ) : (
+      <p>We do not currently use analytics or advertising cookies. If that changes we will update this policy and, where the law requires, ask for your consent first.</p>
+    )}
     <h2>Your rights</h2>
     <p>Under UK data protection law you can ask what personal data we hold about you and request its correction or deletion. <a href="/contact/">Contact us</a> to do so. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
   </div>
