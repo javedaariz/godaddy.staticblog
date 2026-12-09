@@ -1,5 +1,5 @@
 ---
-import { live } from '../../lib/content';
+import { live as isLiveEntry } from '../../lib/content';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { site } from '../../data/site';
@@ -7,7 +7,7 @@ import { niches, nicheKeys } from '../../data/niches';
 const action = site.askAction;
 const email = site.contactEmail;
 const live = Boolean(action || email);
-const answered = (await getCollection('suggestions', live)).sort((a, b) => +b.data.pubDate - +a.data.pubDate).slice(0, 6);
+const answered = (await getCollection('suggestions', isLiveEntry)).sort((a, b) => +b.data.pubDate - +a.data.pubDate).slice(0, 6);
 ---
 <Base title="Ask for a suggestion" description="Not sure what to buy? Tell us your budget and what matters to you. We turn the most-asked questions into new side-by-side comparisons.">
   <div class="wrap ask">
