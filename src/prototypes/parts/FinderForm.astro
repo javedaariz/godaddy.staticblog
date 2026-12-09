@@ -2,7 +2,7 @@
 // Intelligent Software Finder entry. Submits to the existing /find/ page with the same query
 // parameters as the live homepage form, so no finder logic is duplicated.
 import Icon from './Icon.astro';
-import type { HomeData } from '../home-data';
+import type { HomeData } from '../../lib/home-data';
 interface Props { data: HomeData; id?: string; title?: string }
 const { data, id = 'f', title = 'Software Finder' } = Astro.props;
 ---

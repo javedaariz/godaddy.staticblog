@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/shell.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../data/site';
@@ -30,7 +31,7 @@ const sameAs = Object.values(site.social).filter(Boolean);
 const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: site.url, ...(sameAs.length ? { sameAs } : {}) };
 ---
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,7 +40,16 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <meta name="p:domain_verify" content={site.pinterestVerify} />
-    <meta name="theme-color" content="#0f2a44" />
+    <meta name="theme-color" content="#F8F9FC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10111B" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // Theme before first paint: saved choice, else the system preference. No flash.
+      (() => {
+        let t = null;
+        try { t = localStorage.getItem('sb-theme'); } catch {}
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      })();
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
     <meta property="og:site_name" content={site.name} />
@@ -60,5 +70,10 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     <Header />
     <main id="main"><slot /></main>
     <Footer />
+    <script>
+      import { initSite, initCompare } from '../scripts/site';
+      initSite();
+      initCompare();
+    </script>
   </body>
 </html>

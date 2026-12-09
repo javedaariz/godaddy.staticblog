@@ -124,6 +124,10 @@ No horizontal page overflow at 360, 390, 768, 1024, 1440 or 1920px for any desig
 - Only one Software Finder entry exists per prototype; the full marketplace page with filters, grid/list views and comparison selection is step 2.
 - The fonts added for the unchosen designs will be removed once a design is picked.
 
-## 12. Deployment and rollback
+## 12. Outcome
+
+The owner chose Design A. The site-wide rollout is documented in `docs/design-system.md`.
+
+## 13. Deployment and rollback
 
 This change is safe to merge: production output is unchanged apart from one extra `robots.txt` line. Merging to `main` triggers the existing GitHub Pages workflow. To roll back, revert the merge commit on `main` (`git revert -m 1 <merge-sha>`) and push; Pages redeploys the previous output. The site-wide redesign in step 2 will ship on its own branch and pull request, with the same before-and-after checks.

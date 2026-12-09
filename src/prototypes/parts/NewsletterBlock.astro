@@ -2,7 +2,7 @@
 // Newsletter sign-up. Mirrors src/components/Newsletter.astro: posts to the configured provider
 // only; until PUBLIC_NEWSLETTER_ACTION is set the form is inert and labelled as a preview.
 import Icon from './Icon.astro';
-import type { HomeData } from '../home-data';
+import type { HomeData } from '../../lib/home-data';
 const { data } = Astro.props as { data: HomeData };
 const live = Boolean(data.site.newsletterAction);
 ---

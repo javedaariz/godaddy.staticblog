@@ -24,3 +24,7 @@
 | D19 | 2026-12-09 | Category scoring methodologies for accounting, AI tools, automation, developer tools | Proposed | Owner to confirm the weights before the first review is published |
 | D20 | 2026-12-09 | Briefs live in `editorial/briefs/`, outside `src/content`, so they can never be built; search demand is "not researched" until checked | Adopted | |
 | D21 | 2026-12-09 | Browser CMS (Sveltia/Decap) not added | Deferred | Needs GitHub sign-in setup; add only if wanted |
+| D22 | 2026-12-09 | Homepage design | Owner chose Design A, Modern Indigo Marketplace | Applied site-wide; see `docs/design-system.md` |
+| D23 | 2026-12-09 | Theme switch via `html[data-theme]` with a header toggle, defaulting to the system preference | Adopted | |
+| D24 | 2026-12-09 | New `/discover/` software directory; its compare tray hands off to the cost calculator | Adopted | No new URLs replace old ones |
+| D25 | 2026-12-09 | Site search uses a static JSON index of published pages, lazy-loaded | Adopted | Pagefind later if full-text search is needed |

@@ -6,7 +6,7 @@ import ProtoLayout from './parts/ProtoLayout.astro';
 import Icon from './parts/Icon.astro';
 import FinderForm from './parts/FinderForm.astro';
 import NewsletterBlock from './parts/NewsletterBlock.astro';
-import { loadHomeData } from './home-data';
+import { loadHomeData } from '../lib/home-data';
 
 const data = await loadHomeData();
 const { comparisons, articles, aiGuides, aiPlanned, services, templates, categoriesList, tools } = data;

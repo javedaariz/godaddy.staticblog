@@ -5,7 +5,7 @@
 // comparison between designs is purely visual.
 import Icon from './Icon.astro';
 import './base.css';
-import type { HomeData } from '../home-data';
+import type { HomeData } from '../../lib/home-data';
 
 interface Props { design: 'a' | 'b' | 'c'; name: string; data: HomeData; defaultTheme?: 'light' | 'dark' | 'system' }
 const { design, name, data, defaultTheme = 'system' } = Astro.props;

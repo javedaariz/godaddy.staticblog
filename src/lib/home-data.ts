@@ -1,16 +1,15 @@
-// Shared, genuine content for the three homepage design prototypes (local-only; see astro.config.mjs).
-// Everything here is read from the same collections and data files as the live homepage, so the
-// prototypes show real comparisons, prices, guides and services. Nothing is invented: no ratings,
-// no visitor counts, no review scores that the content does not already publish.
+// Genuine content for the homepage (and the local design prototypes). Read from the same
+// collections and data files as every other page. Nothing is invented: no ratings, no
+// visitor counts, no review scores that the content does not already publish.
 import { getCollection } from 'astro:content';
-import { live } from '../lib/content';
+import { live } from './content';
 import { site, nav, categories } from '../data/site';
 import { niches, formatPrice } from '../data/niches';
 import { sections } from '../data/sections';
 import { softwarePlans, jobs, type Job } from '../data/software-plans';
 import { products } from '../data/products';
-import { calculate } from '../lib/pricing.ts';
-import { gbp, servicePrice } from '../lib/format.ts';
+import { calculate } from './pricing.ts';
+import { gbp, servicePrice } from './format.ts';
 
 const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
@@ -96,7 +95,7 @@ export async function loadHomeData() {
 
   const categoriesList = [
     { href: '/ai-tools/', title: sections['ai-tools'].title, blurb: 'AI assistants, coding tools and private AI, judged on data handling and real monthly cost.', icon: sections['ai-tools'].icon, hue: 258 },
-    { href: '/software/', title: niches.software.title, blurb: 'Accounting, invoicing and booking software compared on what you will really pay.', icon: niches.software.icon, hue: 186 },
+    { href: '/software/', title: niches.software.title, blurb: 'Accounting, invoicing and booking software compared on what you will really pay.', icon: niches.software.icon, hue: niches.software.hue },
     { href: '/automation/', title: sections.automation.title, blurb: 'What to automate first, what it costs and how to keep it reliable.', icon: sections.automation.icon, hue: 36 },
     { href: '/developers/', title: sections.developers.title, blurb: '.NET migration, cloud hosting and architecture decisions for technical teams.', icon: sections.developers.icon, hue: 210 },
     { href: '/mobiles/', title: niches.mobiles.title, blurb: niches.mobiles.blurb, icon: niches.mobiles.icon, hue: niches.mobiles.hue },

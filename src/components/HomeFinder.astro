@@ -1,0 +1,34 @@
+---
+// Software Finder entry on the homepage. Submits to /find/ with the same query parameters as
+// before (niche, job, budget, seats, vat), so the finder logic lives in one place.
+import Icon from './Icon.astro';
+import type { HomeData } from '../lib/home-data';
+interface Props { data: HomeData; id?: string }
+const { data, id = 'hf' } = Astro.props;
+---
+<form class="hf" action="/find/" method="get" aria-labelledby={`${id}-h`}>
+  <h3 id={`${id}-h`}><Icon name="sparkles" /> Software Finder</h3>
+  <input type="hidden" name="niche" value="software" />
+  <input type="hidden" name="vat" value="ex" />
+  <fieldset class="hf-field">
+    <legend>What do you need?</legend>
+    <div class="hf-seg">
+      {data.coverage.map((c, i) => (
+        <>
+          <input type="radio" name="job" id={`${id}-job-${c.key}`} value={c.key} checked={i === 0} />
+          <label for={`${id}-job-${c.key}`}>{c.label}</label>
+        </>
+      ))}
+    </div>
+  </fieldset>
+  <div class="hf-field">
+    <label for={`${id}-budget`}>Monthly budget <output id={`${id}-budget-out`} for={`${id}-budget`}>£20</output></label>
+    <input id={`${id}-budget`} name="budget" type="range" min="0" max="100" step="1" value="20" data-out={`${id}-budget-out`} />
+  </div>
+  <div class="hf-field">
+    <label for={`${id}-seats`}>How many people will use it?</label>
+    <input id={`${id}-seats`} name="seats" type="number" inputmode="numeric" min="1" max="500" value="1" />
+  </div>
+  <button class="btn" type="submit">Show matching plans <Icon name="arrow" size={18} /></button>
+  <p class="hf-note"><Icon name="shield" size={16} /> {data.totalPlans} UK plans, each linked to its pricing page with the date we checked it. Commission never changes the order.</p>
+</form>
