@@ -1,7 +1,7 @@
 ---
 import { niches, formatPrice, type NicheKey } from '../../data/niches';
 import Score from './Score.astro';
-interface P { id: string; name: string; price: number; priceNote?: string; bestFor: string; score: number; verdict: string; tags: string[]; specs: Record<string, string>; pros: string[]; cons: string[]; link?: string }
+interface P { id: string; name: string; price: number | null; priceNote?: string; bestFor: string; score?: number; sources?: { title: string; url: string; checked?: Date }[]; review?: string[]; verdict: string; tags: string[]; specs: Record<string, string>; pros: string[]; cons: string[]; link?: string }
 const { p, niche, rank, pick } = Astro.props as { p: P; niche: NicheKey; rank: number; pick?: string };
 const n = niches[niche];
 ---
@@ -25,5 +25,11 @@ const n = niches[niche];
     <div class="cons"><h4>Cons</h4><ul>{p.cons.map((x) => <li>{x}</li>)}</ul></div>
   </div>
   {p.tags.length > 0 && <div class="tags">{p.tags.map((t) => <span>{n.priorities[t] ?? t}</span>)}</div>}
+  {p.review && p.review.length > 0 && (
+    <div class="review-flag"><strong>Needs review:</strong><ul>{p.review.map((r) => <li>{r}</li>)}</ul></div>
+  )}
+  {p.sources && p.sources.length > 0 && (
+    <p class="small muted cite">Sources: {p.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url} rel="noopener">{x.title}</a>{x.checked && ` (checked ${x.checked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })})`}</>)}</p>
+  )}
   {p.link && <a class="btn ghost" href={p.link} rel="sponsored noopener" target="_blank">Check price</a>}
 </article>

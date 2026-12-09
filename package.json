@@ -12,7 +12,10 @@
     "build": "astro build",
     "postbuild": "node scripts/check-links.mjs",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test tests/*.test.ts",
+    "spreadsheet": "python3 scripts/make-spreadsheet.py",
+    "check:spreadsheet": "python3 scripts/check-spreadsheet.py"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",

@@ -17,11 +17,11 @@ export interface FinderItem {
 export async function finderItems(only?: NicheKey): Promise<FinderItem[]> {
   const all = await getCollection('suggestions', (s) => !s.data.draft && (!only || s.data.niche === only));
   return all.flatMap((s) =>
-    s.data.products.map((p) => ({
+    s.data.products.filter((p) => p.price !== null && p.score !== undefined).map((p) => ({
       name: p.name,
       niche: s.data.niche,
-      price: p.price,
-      score: p.score,
+      price: p.price!,
+      score: p.score!,
       bestFor: p.bestFor,
       tags: p.tags.filter((t) => t in niches[s.data.niche].priorities),
       url: `/${s.data.niche}/${s.id}/#${p.id}`,

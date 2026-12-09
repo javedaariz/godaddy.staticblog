@@ -26,13 +26,21 @@ const posts = defineCollection({
 const product = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers and hyphens'),
   name: z.string(),
-  price: z.number().min(0),
+  // null = price not confirmed. Never use 0 for unknown; 0 means genuinely free.
+  price: z.number().min(0).nullable(),
   // e.g. "List price", "Lowest UK retailer price", "+ VAT, monthly billing"
   priceNote: z.string().optional(),
   // One line: who this is the right choice for.
   bestFor: z.string(),
   // Our 0-10 fit score for the question this page answers (not a lab test score).
-  score: z.number().min(0).max(10),
+  // Optional: publish only when the evidence supports every scoring criterion.
+  score: z.number().min(0).max(10).optional(),
+  // Links to plan-level pricing in src/data/software-plans.ts (software only).
+  planIds: z.array(z.string()).default([]),
+  // Citations for this product's facts.
+  sources: z.array(z.object({ title: z.string(), url: z.string().url(), checked: z.coerce.date().optional() })).default([]),
+  // Facts we could not verify, shown as "needs review".
+  review: z.array(z.string()).default([]),
   verdict: z.string(),
   tags: z.array(z.string()).default([]),
   specs: z.record(z.string(), z.string()).default({}),
@@ -63,6 +71,38 @@ const suggestions = defineCollection({
       pricesChecked: z.coerce.date(),
       sources: z.array(z.object({ title: z.string(), url: z.string().url() })).default([]),
       handsOn: z.enum(['yes', 'no']).default('no'),
+      // research = desk research only; partial = some trial tasks done; tested = all tasks done.
+      evidence: z.enum(['research', 'partial', 'tested']).optional(),
+      // Reproducible weighted scoring. A total is only shown when every criterion has a score.
+      scoring: z
+        .object({
+          criteria: z.array(z.object({ key: z.string(), label: z.string(), weight: z.number(), how: z.string() })),
+          scores: z.record(z.string(), z.record(z.string(), z.number().min(0).max(10))).default({}),
+        })
+        .optional(),
+      // Hands-on trial log. Never fill in a task that was not actually done.
+      testing: z
+        .object({
+          protocol: z.string(),
+          persona: z.string(),
+          runs: z.array(
+            z.object({
+              product: z.string(),
+              plan: z.string().nullable(),
+              date: z.coerce.date().nullable(),
+              access: z.string(),
+              tasks: z.array(
+                z.object({
+                  task: z.string(),
+                  status: z.enum(['done', 'not-started', 'blocked', 'not-available']),
+                  outcome: z.string().optional(),
+                  screenshots: z.array(z.object({ src: z.string(), alt: z.string(), caption: z.string() })).default([]),
+                }),
+              ),
+            }),
+          ),
+        })
+        .optional(),
       affiliate: z.boolean().default(false),
       featured: z.boolean().default(false),
       draft: z.boolean().default(false),

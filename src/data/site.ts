@@ -1,9 +1,9 @@
 export const site = {
   name: 'Suggestions Blog',
-  tagline: 'Honest suggestions for what to buy and use, for your budget',
+  tagline: 'Find the right software for your UK business and budget',
   url: 'https://www.suggestionsblog.co.uk',
   description:
-    'Not sure what to buy? Side-by-side UK suggestions for cars, phones and software, with prices, pros, cons and a clear pick for your budget. Plus plain-English money and work guides.',
+    'Compare accounting, invoicing and booking software for UK freelancers and small businesses, with first-year and regular costs, plus car and phone suggestions.',
   // EDIT: shown on every article. Do not add credentials you do not hold.
   author: {
     name: 'Javed',
@@ -17,6 +17,10 @@ export const site = {
   // EDIT: form service URL for the "Ask for a suggestion" form (Formspree, Basin, Getform...).
   // If empty, the form opens the reader's email app addressed to contactEmail instead.
   askAction: import.meta.env.PUBLIC_ASK_ACTION ?? '',
+  // EDIT: public form endpoint that emails the comparison spreadsheet (see README:
+  // "Spreadsheet by email"). Only the endpoint URL goes here, never an API key.
+  // Empty = the spreadsheet is offered as a direct download only.
+  spreadsheetAction: import.meta.env.PUBLIC_SPREADSHEET_FORM_ACTION ?? '',
   // EDIT: add your profile URLs. Empty ones are hidden.
   social: { x: '', linkedin: '', youtube: '', pinterest: '' } as Record<string, string>,
   pinterestVerify: 'e4525099fb465cac17cda4419420ba63',
@@ -82,9 +86,10 @@ export const categories: Record<
 export const categoryKeys = Object.keys(categories) as CategoryKey[];
 
 export const nav = [
+  { href: '/software/', label: 'Software' },
+  { href: '/find/', label: 'Budget Finder' },
+  { href: '/tools/software-cost-calculator/', label: 'Cost calculator' },
   { href: '/cars/', label: 'Cars' },
   { href: '/mobiles/', label: 'Mobiles' },
-  { href: '/software/', label: 'Software' },
-  { href: '/find/', label: 'Budget finder' },
   { href: '/blog/', label: 'Guides' },
 ];

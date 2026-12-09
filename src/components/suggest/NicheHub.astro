@@ -32,7 +32,10 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
   </section>
 
   <div class="wrap">
-    {items.length > 0 && <Finder items={items} fixed={niche} heading={`Find ${n.title.toLowerCase()} for your budget`} />}
+    {(items.length > 0 || niche === 'software') && <Finder items={items} fixed={niche} heading={`Find ${n.title.toLowerCase()} for your budget`} />}
+    {niche === 'software' && (
+      <p class="tool-callout">Comparing plans with offers, annual billing or extra users? Use the <a href="/tools/software-cost-calculator/">12-month software cost calculator</a>.</p>
+    )}
 
     <section class="block">
       <div class="section-head"><h2>{n.title} comparisons</h2></div>
