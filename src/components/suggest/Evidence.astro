@@ -1,0 +1,38 @@
+---
+// Hands-on trial log. Renders exactly what was recorded; it never invents results.
+interface Task { task: string; status: 'done' | 'not-started' | 'blocked' | 'not-available'; outcome?: string; screenshots: { src: string; alt: string; caption: string }[] }
+interface Run { product: string; plan: string | null; date: Date | null; access: string; tasks: Task[] }
+interface Props { protocol: string; persona: string; runs: Run[] }
+const { protocol, persona, runs } = Astro.props;
+const label = { done: 'Done', 'not-started': 'Not tested yet', blocked: 'Blocked', 'not-available': 'Not available on this plan' } as const;
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const done = runs.reduce((a, r) => a + r.tasks.filter((t) => t.status === 'done').length, 0);
+const total = runs.reduce((a, r) => a + r.tasks.length, 0);
+---
+<section class="evidence" aria-labelledby="ev-h">
+  <h2 id="ev-h">Hands-on test log</h2>
+  <p>We run the same four tasks in every product's free trial, using one fictional sole trader: <em>{persona}</em>. We work only in sample or draft mode: no real bank accounts, no emailed invoices, no tax submissions, no paid plans. <a href={protocol}>Read the full test script</a>.</p>
+  <p class="ev-progress"><strong>{done} of {total}</strong> tasks completed so far.{done === 0 && ' Until we have tested them, everything on this page is based on provider documentation.'}</p>
+  <div class="ev-runs">
+    {runs.map((r) => (
+      <article class="ev-run">
+        <header>
+          <h3>{r.product}</h3>
+          <p class="small muted">Plan tested: {r.plan ?? 'not yet chosen'} · Test date: {r.date ? fmt(r.date) : 'not yet tested'} · {r.access}</p>
+        </header>
+        <ol class="ev-tasks">
+          {r.tasks.map((t) => (
+            <li class={`ev-${t.status}`}>
+              <span class="ev-status">{label[t.status]}</span>
+              <span class="ev-task">{t.task}</span>
+              {t.outcome && <p class="small">{t.outcome}</p>}
+              {t.screenshots.map((s) => (
+                <figure><img src={s.src} alt={s.alt} loading="lazy" /><figcaption>{s.caption}</figcaption></figure>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </article>
+    ))}
+  </div>
+</section>

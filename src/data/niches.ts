@@ -105,17 +105,18 @@ export const niches: Record<NicheKey, Niche> = {
       integrations: 'Integrations',
       vat: 'VAT returns',
     },
-    specRows: ['Free option', 'MTD Income Tax', 'Best feature', 'Watch out for'],
+    specRows: ['Plan', 'Regular price', 'Introductory offer', 'Billing', 'Users', 'MTD for Income Tax', 'VAT returns', 'Receipt capture', 'Invoice limit', 'Free option', 'Best feature', 'Watch out for'],
     planned: [
       'Notion vs Obsidian vs OneNote for notes',
       'Best password managers for families',
       'ChatGPT vs Claude vs Gemini for everyday work',
     ],
-    notice: 'Prices exclude VAT unless stated and are for monthly billing without promotions.',
+    notice: 'Prices exclude VAT unless stated. We show the regular price after any introductory offer, and list the offer separately.',
   },
 };
 
 export const nicheKeys = Object.keys(niches) as NicheKey[];
 
-export const formatPrice = (n: number, unit: Niche['priceUnit'] = '') =>
+export const formatPrice = (n: number | null | undefined, unit: Niche['priceUnit'] = '') =>
+  n === null || n === undefined ? 'Price not confirmed' :
   (n === 0 ? 'Free' : '£' + n.toLocaleString('en-GB', { maximumFractionDigits: n < 100 && n % 1 ? 2 : 0 })) + (n === 0 ? '' : unit);

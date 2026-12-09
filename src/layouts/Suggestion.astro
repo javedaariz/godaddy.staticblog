@@ -9,6 +9,8 @@ import Faq from '../components/suggest/Faq.astro';
 import AskBox from '../components/suggest/AskBox.astro';
 import SuggestionCard from '../components/suggest/SuggestionCard.astro';
 import NicheIcon from '../components/suggest/NicheIcon.astro';
+import ScoreMethod from '../components/suggest/ScoreMethod.astro';
+import Evidence from '../components/suggest/Evidence.astro';
 import { site } from '../data/site';
 import { niches, formatPrice } from '../data/niches';
 
@@ -19,7 +21,10 @@ const d = s.data;
 const n = niches[d.niche];
 const url = `${site.url}/${d.niche}/${s.id}/`;
 const fmt = (x: Date) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const ranked = [...d.products].sort((a, b) => b.score - a.score);
+const scored = d.products.every((p) => p.score !== undefined);
+const ranked = scored ? [...d.products].sort((a, b) => b.score! - a.score!) : d.products;
+const evidence = d.evidence ?? (d.handsOn === 'yes' ? 'tested' : 'research');
+const priced = d.products.map((p) => p.price).filter((x): x is number => x !== null);
 const pickFor = (id: string) => d.picks.filter((p) => p.product === id).map((p) => p.label).join(' · ') || undefined;
 const related = (await getCollection('suggestions', (x) => !x.data.draft && x.data.niche === d.niche && x.id !== s.id)).slice(0, 3);
 const ld = [
@@ -78,23 +83,28 @@ const ld = [
     <Picks s={s} />
 
     {d.affiliate && <p class="notice"><strong>Disclosure:</strong> some links on this page are affiliate links. We may earn a commission if you buy, at no extra cost to you. It never changes what we suggest.</p>}
-    {d.handsOn === 'no' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and expert reviews. We have not tested these ourselves. {n.notice}</p>}
-    {d.handsOn === 'yes' && n.notice && <p class="notice">{n.notice}</p>}
+    {evidence === 'research' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and {d.niche === 'software' ? 'provider documentation' : 'expert reviews'}. We have not tested these ourselves yet. {n.notice}</p>}
+    {evidence === 'partial' && <p class="notice"><strong>Partially tested:</strong> some products have been tried hands-on; see the test log for exactly what was done. {n.notice}</p>}
+    {evidence === 'tested' && n.notice && <p class="notice">{n.notice}</p>}
 
     <section aria-labelledby="compare-h">
       <h2 id="compare-h">Side-by-side comparison</h2>
       <CompareTable s={s} />
-      <p class="muted small">Fit score: how well each option answers this question, out of 10. Prices from {formatPrice(Math.min(...d.products.map((p) => p.price)), n.priceUnit)}, checked {fmt(d.pricesChecked)}.</p>
+      <p class="muted small">{scored && 'Fit score: how well each option answers this question, out of 10. '}{priced.length > 0 && `Prices from ${formatPrice(Math.min(...priced), n.priceUnit)}, checked ${fmt(d.pricesChecked)}.`}</p>
     </section>
 
     <section aria-labelledby="pc-h">
       <h2 id="pc-h">Pros and cons of each</h2>
+      {!scored && <p class="muted small">Listed in no particular order of merit. See <a href="#method-h">how we score</a>.</p>}
       <div class="products">
         {ranked.map((p, i) => <ProductCard p={p} niche={d.niche} rank={i + 1} pick={pickFor(p.id)} />)}
       </div>
     </section>
 
     <article class="prose"><Content /></article>
+
+    {d.scoring && <ScoreMethod criteria={d.scoring.criteria} scores={d.scoring.scores} products={d.products} />}
+    {d.testing && <Evidence {...d.testing} />}
 
     <Faq faqs={d.faqs} />
 

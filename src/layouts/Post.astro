@@ -65,6 +65,12 @@ const ld = [
     {notice === 'finance' && <p class="notice"><strong>General information, not financial advice.</strong> Rules and rates change. Check GOV.UK or speak to a regulated adviser or accountant before you act.</p>}
     {notice === 'health' && <p class="notice"><strong>Not medical advice.</strong> This is general information. For personal health questions, speak to your GP, pharmacist or NHS 111.</p>}
 
+    {(d.category === 'freelancer-finance' || d.category === 'tech-ai') && (
+      <aside class="tool-callout">
+        <strong>Choosing software?</strong> Compare first-year and regular costs in the <a href="/tools/software-cost-calculator/">12-month software cost calculator</a>, or find plans within your budget in the <a href="/find/?niche=software&job=accounting">Budget Finder</a>.
+      </aside>
+    )}
+
     <div class:list={['layout', { 'with-toc': toc.length >= 3 }]}>
       <article class="prose"><Content /></article>
       {toc.length >= 3 && (

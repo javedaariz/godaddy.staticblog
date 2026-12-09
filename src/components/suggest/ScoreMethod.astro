@@ -1,0 +1,41 @@
+---
+// Shows how a comparison is scored and, only when every criterion has evidence, the weighted total.
+interface Criterion { key: string; label: string; weight: number; how: string }
+interface Props { criteria: Criterion[]; scores: Record<string, Record<string, number>>; products: { id: string; name: string }[] }
+const { criteria, scores, products } = Astro.props;
+const totalWeight = criteria.reduce((a, c) => a + c.weight, 0);
+const rows = products.map((p) => {
+  const s = scores[p.id] ?? {};
+  const have = criteria.filter((c) => s[c.key] !== undefined);
+  const complete = have.length === criteria.length;
+  const total = complete ? criteria.reduce((a, c) => a + (s[c.key] * c.weight) / totalWeight, 0) : null;
+  return { p, s, complete, total, missing: criteria.filter((c) => s[c.key] === undefined).map((c) => c.label) };
+});
+---
+<section class="method" aria-labelledby="method-h">
+  <h2 id="method-h">How we score</h2>
+  <p>Each criterion gets a score from 0 to 10 using the rule below. The overall score is the weighted average:
+    <code>overall = {criteria.map((c) => `${c.weight}% × ${c.label}`).join(' + ')}</code>.
+    We only publish an overall score when there is evidence for <strong>every</strong> criterion.</p>
+  <div class="compare-wrap" tabindex="0" role="region" aria-label="Scoring criteria">
+    <table class="compare method-table">
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th><th scope="col">How it is scored</th></tr></thead>
+      <tbody>{criteria.map((c) => <tr><th scope="row">{c.label}</th><td><strong>{c.weight}%</strong></td><td>{c.how}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <h3>Scores so far</h3>
+  <div class="compare-wrap" tabindex="0" role="region" aria-label="Scores so far">
+    <table class="compare method-table">
+      <thead><tr><th scope="col">Product</th>{criteria.map((c) => <th scope="col">{c.label} <span class="muted">({c.weight}%)</span></th>)}<th scope="col">Overall</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row">{r.p.name}</th>
+            {criteria.map((c) => <td>{r.s[c.key] !== undefined ? <strong>{r.s[c.key]}</strong> : <span class="unk">Awaiting evidence</span>}</td>)}
+            <td>{r.total !== null ? <strong>{r.total.toFixed(1)}/10</strong> : <span class="unk">Not published</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

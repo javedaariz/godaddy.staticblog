@@ -1,111 +1,123 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import PostCard from '../components/PostCard.astro';
 import Newsletter from '../components/Newsletter.astro';
 import NicheIcon from '../components/suggest/NicheIcon.astro';
 import SuggestionCard from '../components/suggest/SuggestionCard.astro';
-import Score from '../components/suggest/Score.astro';
+import Finder from '../components/suggest/Finder.astro';
 import AskBox from '../components/suggest/AskBox.astro';
-import { categories, categoryKeys, site } from '../data/site';
-import { niches, nicheKeys, formatPrice } from '../data/niches';
+import { finderItems } from '../data/finder';
+import { site } from '../data/site';
+import { niches } from '../data/niches';
+import { softwarePlans, jobs, type Job } from '../data/software-plans';
+import { calculate } from '../lib/pricing.ts';
 
-const suggestions = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
-const featured = suggestions.find((s) => s.data.featured) ?? suggestions[0];
-const fn = niches[featured.data.niche];
-const fPicks = featured.data.picks.slice(0, 3).map((k) => ({ label: k.label, p: featured.data.products.find((x) => x.id === k.product)! }));
-const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate).slice(0, 3);
-const counts = Object.fromEntries(nicheKeys.map((k) => [k, suggestions.filter((s) => s.data.niche === k).length]));
+const items = await finderItems();
+const all = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
+const acct = all.find((s) => s.id === 'best-accounting-software-for-sole-traders');
+const others = all.filter((s) => s.data.niche === 'cars' || s.data.niche === 'mobiles');
+
+// Coverage per job: how many plans we have, and how many have a fully verified price.
+const coverage = (Object.keys(jobs) as Job[]).map((k) => {
+  const plans = softwarePlans.filter((p) => p.jobs.includes(k));
+  const priced = plans.filter((p) => calculate(p.pricing, 1, 'ex').complete);
+  return { key: k, job: jobs[k], plans: plans.length, priced: priced.length, products: [...new Set(plans.map((p) => p.product))] };
+});
+const icons: Record<Job, string> = {
+  accounting: 'M4 19h16M6 16V9m6 7V5m6 11v-6',
+  invoicing: 'M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4m-4 4h4',
+  booking: 'M5 5h14v15H5zM5 9h14M9 3v4m6-4v4m-6 6h2v2H9z',
+};
 ---
 <Base title={site.name} description={site.description}>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">UK suggestions · Updated with real prices</p>
-        <h1>Not sure what to buy? Get a straight suggestion.</h1>
-        <p class="lead">Tell us your budget and what matters to you. We compare the options side by side, list the pros and cons, and tell you which one to pick.</p>
-        <form class="quick" action="/find/" method="get" aria-label="Quick budget finder">
-          <label>
-            <span>I need</span>
-            <select name="niche">{nicheKeys.map((k) => <option value={k}>{k === 'cars' ? 'a car' : k === 'mobiles' ? 'a phone' : 'software'}</option>)}</select>
-          </label>
-          <label>
-            <span>for up to</span>
-            <span class="pound"><input name="budget" type="number" inputmode="numeric" min="0" placeholder="500" aria-label="Budget in pounds" /></span>
-          </label>
-          <button class="btn" type="submit">Show me</button>
-        </form>
-        <ul class="trust">
-          <li>Prices checked and dated</li>
-          <li>Pros and cons for every option</li>
-          <li><a href="/editorial-policy/">No paid placements</a></li>
-        </ul>
+  <section class="hero soft-hero">
+    <div class="wrap">
+      <p class="eyebrow">For UK freelancers, sole traders and small businesses</p>
+      <h1>Find the right software for your UK business and budget.</h1>
+      <p class="lead">Compare accounting, invoicing and booking tools for UK freelancers and small businesses. See what each plan costs today and after any introductory offer.</p>
+
+      <nav class="jobs-nav" aria-label="Software categories">
+        {coverage.map((c) => (
+          <a class="job-link" href={`/find/?niche=software&job=${c.key}&budget=20&seats=1&vat=ex`} style="--h:268">
+            <span class="hub-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icons[c.key]} /></svg></span>
+            <span class="job-text">
+              <strong>{c.job.label} software</strong>
+              <span class="small muted">{c.plans > 0 ? `${c.plans} plans, ${c.priced} with confirmed prices` : 'Not covered yet: ask us'}</span>
+            </span>
+          </a>
+        ))}
+      </nav>
+      <div class="row hero-actions">
+        <a class="btn" href="#finder-h">Start the Budget Finder</a>
+        <a class="btn ghost" href="/tools/software-cost-calculator/">12-month cost calculator</a>
+        {acct && <a class="btn ghost" href={`/software/${acct.id}/`}>Accounting software compared</a>}
       </div>
-      <a class="hero-card" href={`/${featured.data.niche}/${featured.id}/`} style={`--h:${fn.hue}`}>
-        <span class="badge">{fn.title} · {featured.data.budget.label}</span>
-        <p class="q">“{featured.data.question}”</p>
-        <ol>
-          {fPicks.map(({ label, p }) => (
-            <li><span><small>{label}</small><strong>{p.name}</strong></span><span class="r"><span class="price">{formatPrice(p.price, fn.priceUnit)}</span><Score value={p.score} /></span></li>
-          ))}
-        </ol>
-        <span class="more">See the full comparison →</span>
-      </a>
     </div>
   </section>
 
+  <div class="wrap" id="finder">
+    <Finder items={items} start="software" uid="home" syncUrl={false} heading="Which plans fit your budget?" intro="Choose the job, your maximum monthly budget, team size and must-have features. Results show the first-year cost and the regular price after any offer." />
+  </div>
+
   <section class="block">
     <div class="wrap">
-      <div class="section-head"><h2>What are you choosing?</h2><a href="/find/">Budget finder →</a></div>
-      <div class="niches">
-        {nicheKeys.map((k) => (
-          <article class="card niche-card" style={`--h:${niches[k].hue}`}>
-            <NicheIcon niche={k} />
-            <h3><a href={`/${k}/`}>{niches[k].title}</a></h3>
-            <p>{niches[k].blurb}</p>
-            <div class="meta">{counts[k]} {counts[k] === 1 ? 'comparison' : 'comparisons'} · {niches[k].planned.length} more planned</div>
+      <div class="section-head"><h2>Start here</h2></div>
+      <div class="grid start-grid">
+        {acct && <SuggestionCard s={acct} />}
+        <article class="card" style="--h:168">
+          <span class="badge">Free tool</span>
+          <h3><a href="/tools/software-cost-calculator/">12-month software cost calculator</a></h3>
+          <p>Put two to four plans side by side: introductory prices, annual billing, extra users, add-ons and VAT. Get the amount due today, the first-year total and the regular monthly cost.</p>
+          <div class="meta">Plus a free spreadsheet version</div>
+        </article>
+        {coverage.filter((c) => c.plans === 0).map((c) => (
+          <article class="card soon-card">
+            <span class="badge">Coming soon</span>
+            <h3><a href="/ask/?niche=software">{c.job.label} software</a></h3>
+            <p>We haven't checked any {c.job.label.toLowerCase()} plans yet. Tell us your budget and must-haves and we'll research it.</p>
+            <div class="meta">Ask for a suggestion</div>
           </article>
         ))}
-        <article class="card niche-card more-card">
-          <span class="hub-ic" style="--h:40" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
-          <h3><a href="/ask/">Something else?</a></h3>
-          <p>Laptops, broadband, TVs, apps… Ask and we'll add new categories based on what readers need.</p>
-          <div class="meta">Ask for a suggestion</div>
-        </article>
+        {coverage.filter((c) => c.plans > 0 && c.key !== 'accounting').map((c) => (
+          <article class="card" style="--h:268">
+            <span class="badge">{c.job.label}</span>
+            <h3><a href={`/find/?niche=software&job=${c.key}&budget=30&seats=1&vat=ex`}>Compare {c.job.label.toLowerCase()} plans</a></h3>
+            <p>{c.job.blurb} {c.priced < c.plans ? `${c.plans - c.priced} of ${c.plans} plans don't have a fully confirmed price yet, and the finder says which.` : ''}</p>
+            <div class="meta">No full guide yet · <a href="/ask/?niche=software" style="position:relative;z-index:1">Ask for one</a></div>
+          </article>
+        ))}
       </div>
     </div>
   </section>
 
   <section class="block how">
     <div class="wrap">
-      <div class="section-head"><h2>How every suggestion works</h2></div>
+      <div class="section-head"><h2>How we price software</h2></div>
       <ol class="how-steps">
-        <li><b>1</b><h3>Start with your question</h3><p>Each page answers one real question, like "best phone under £500", in the first paragraph.</p></li>
-        <li><b>2</b><h3>Compare side by side</h3><p>A table of prices and key specs, with a fit score for that question.</p></li>
-        <li><b>3</b><h3>Weigh the pros and cons</h3><p>Honest trade-offs for every option, not just the winner.</p></li>
-        <li><b>4</b><h3>Get a clear pick</h3><p>Best overall, best value and best for specific needs, so you can decide.</p></li>
+        <li><b>1</b><h3>Provider prices, dated</h3><p>Every price links to the provider's page and shows the date we checked it.</p></li>
+        <li><b>2</b><h3>Today and after the offer</h3><p>We show the first-year cost and the regular price once any introductory deal ends.</p></li>
+        <li><b>3</b><h3>Unknown means unknown</h3><p>If a price or limit isn't published, we say so. We never fill a gap with £0 or "unlimited".</p></li>
+        <li><b>4</b><h3>Scores need evidence</h3><p>We only publish a score when we have tested every criterion it covers.</p></li>
       </ol>
     </div>
   </section>
 
   <section class="block">
     <div class="wrap">
-      <div class="section-head"><h2>Latest suggestions</h2></div>
-      <div class="grid">{suggestions.slice(0, 6).map((s) => <SuggestionCard s={s} />)}</div>
-    </div>
-  </section>
-
-  <section class="block"><div class="wrap"><AskBox /></div></section>
-
-  <section class="block">
-    <div class="wrap">
-      <div class="section-head"><h2>Money and work guides</h2><a href="/blog/">All guides →</a></div>
-      <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
-      <div class="chips" style="margin-top:1.4rem">
-        {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
+      <div class="section-head"><h2>Also comparing</h2></div>
+      <div class="niches">
+        {(['cars', 'mobiles'] as const).map((k) => (
+          <article class="card niche-card" style={`--h:${niches[k].hue}`}>
+            <NicheIcon niche={k} />
+            <h3><a href={`/${k}/`}>{niches[k].title}</a></h3>
+            <p>{niches[k].blurb}</p>
+          </article>
+        ))}
       </div>
+      {others.length > 0 && <div class="grid" style="margin-top:1.1rem">{others.map((s) => <SuggestionCard s={s} />)}</div>}
     </div>
   </section>
 
+  <section class="block"><div class="wrap"><AskBox niche="software" /></div></section>
   <section class="block"><div class="wrap"><Newsletter /></div></section>
 </Base>

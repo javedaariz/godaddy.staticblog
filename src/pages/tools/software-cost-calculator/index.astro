@@ -1,0 +1,316 @@
+---
+import Base from '../../../layouts/Base.astro';
+import SpreadsheetOffer from '../../../components/suggest/SpreadsheetOffer.astro';
+import { presetPlans } from '../../../data/software-plans';
+
+const presets = presetPlans.map((p) => ({
+  id: p.id,
+  label: `${p.product} ${p.plan}`,
+  pricing: p.pricing,
+  checked: p.sources[0]?.checked ?? null,
+  source: p.sources[0]?.url ?? null,
+  limits: p.limits,
+  conditions: p.conditions ?? null,
+}));
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '12-month software cost calculator',
+  applicationCategory: 'BusinessApplication',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+---
+<Base title="12-month software cost calculator" description="Compare the real first-year cost of software plans: introductory offers, annual billing, extra users, add-ons and VAT, side by side. Free UK calculator." jsonLd={[ld]}>
+  <div class="wrap calc">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/tools/">Free tools</a> / Software cost calculator</nav>
+    <h1 class="page-title">12-month software cost calculator</h1>
+    <p class="lead muted" style="max-width:46rem">Introductory offers make software look cheaper than it is. Compare what you'll pay today, over the first year, and every month after the offer ends. Pick a plan we've checked or enter your own prices.</p>
+
+    <form class="calc-form" data-calc novalidate onsubmit="return false">
+      <fieldset class="calc-global">
+        <legend class="sr">Settings for every plan</legend>
+        <div class="field">
+          <label for="c-seats">Users who need access</label>
+          <input id="c-seats" name="seats" type="number" min="1" max="500" step="1" value="1" inputmode="numeric" aria-describedby="c-seats-err" />
+          <small class="err" id="c-seats-err" hidden></small>
+        </div>
+        <div class="field">
+          <label for="c-vat">Show results</label>
+          <select id="c-vat" name="vat"><option value="ex">Excluding VAT</option><option value="inc">Including VAT (20%)</option></select>
+          <small class="muted">Each plan's prices are converted from the basis you enter them in, so VAT is never added twice.</small>
+        </div>
+      </fieldset>
+
+      <div class="calc-plans" data-plans></div>
+      <div class="row">
+        <button type="button" class="btn ghost" data-add>Add another plan</button>
+      </div>
+    </form>
+
+    <section class="calc-summary" aria-labelledby="sum-h" aria-live="polite">
+      <h2 id="sum-h">Side by side</h2>
+      <div data-summary></div>
+    </section>
+
+    <section class="calc-notes prose">
+      <h2>How the calculator works</h2>
+      <ul>
+        <li><strong>Prices per billing period.</strong> For a monthly plan enter the monthly price; for an annual plan enter the yearly price. Extra-user prices use the same period.</li>
+        <li><strong>Introductory offers</strong> apply to the base price for the number of billing periods you enter (months for monthly plans, years for annual plans), then the regular price applies.</li>
+        <li><strong>Included users</strong> are not charged again: only users above the included number are charged at the extra-user price. Leave it blank if you don't know; we'll tell you what's missing for a team.</li>
+        <li><strong>Add-ons</strong> can be per month, per year or one-off, and either flat or per user. Monthly add-ons are charged every month even on annual plans. Yearly and one-off charges are counted as due on day one.</li>
+        <li><strong>Free vs unknown.</strong> Tick "Free plan" only for a genuinely free plan. A blank price is treated as unknown, never as £0.</li>
+        <li><strong>Estimates only.</strong> Results are rounded to the penny and use 20% VAT. Card-processing fees, taxes other than VAT and price changes after the first year are not included. Always check the provider's terms.</li>
+      </ul>
+      <p>Want a version you can edit and keep? <a href="#spreadsheet">Get the spreadsheet</a>. Looking for a plan? Try the <a href="/find/?niche=software">Budget Finder</a> or read the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a>.</p>
+    </section>
+
+    <SpreadsheetOffer />
+  </div>
+
+  <template id="plan-tpl">
+    <fieldset class="calc-plan">
+      <legend><span data-title>Plan</span></legend>
+      <button type="button" class="linkish remove" data-remove>Remove</button>
+      <div class="field wide">
+        <label data-for="preset">Start from</label>
+        <select data-k="preset"><option value="">Enter my own prices</option></select>
+        <small class="muted" data-presetnote></small>
+      </div>
+      <div class="field wide"><label data-for="name">Plan name</label><input data-k="name" type="text" placeholder="e.g. Accounting plan A" /></div>
+      <div class="field check wide"><label><input data-k="free" type="checkbox" /> Free plan (genuinely £0, not just unknown)</label></div>
+      <fieldset class="field wide inline">
+        <legend>Billing</legend>
+        <label><input data-k="billing" type="radio" value="monthly" checked /> Monthly</label>
+        <label><input data-k="billing" type="radio" value="annual" /> Annual, paid upfront</label>
+      </fieldset>
+      <div class="field"><label data-for="price">Regular price <span data-per>per month</span></label><span class="pound"><input data-k="price" type="text" inputmode="decimal" placeholder="e.g. 19.00" /></span><small class="err" data-err="price" hidden></small></div>
+      <div class="field">
+        <label data-for="vatin">Prices I'm entering</label>
+        <select data-k="vatin"><option value="ex">Exclude VAT</option><option value="inc">Include VAT</option><option value="">Not sure</option></select>
+      </div>
+      <div class="field"><label data-for="promo">Introductory price <span data-per>per month</span> <span class="muted">(optional)</span></label><span class="pound"><input data-k="promo" type="text" inputmode="decimal" /></span><small class="err" data-err="promo" hidden></small></div>
+      <div class="field"><label data-for="promoN">Offer lasts (<span data-unit>months</span>)</label><input data-k="promoN" type="number" min="0" max="36" step="1" inputmode="numeric" /><small class="err" data-err="promoN" hidden></small></div>
+      <div class="field"><label data-for="inc">Users included</label><input data-k="inc" type="number" min="0" step="1" inputmode="numeric" placeholder="Not sure" /><label class="check small"><input data-k="unl" type="checkbox" /> Unlimited</label></div>
+      <div class="field"><label data-for="extra">Each extra user, <span data-per>per month</span></label><span class="pound"><input data-k="extra" type="text" inputmode="decimal" placeholder="Not sure" /></span><small class="err" data-err="extra" hidden></small></div>
+      <div class="field wide">
+        <p class="small strong">Other charges</p>
+        <div class="addons" data-addons></div>
+        <button type="button" class="linkish" data-addon>Add a charge (add-on, set-up fee…)</button>
+      </div>
+      <div class="plan-out" data-out></div>
+    </fieldset>
+  </template>
+
+  <template id="addon-tpl">
+    <div class="addon">
+      <label><span class="sr">Charge name</span><input data-a="name" type="text" placeholder="e.g. Receipt capture" /></label>
+      <label><span class="sr">Amount in pounds</span><span class="pound"><input data-a="amount" type="text" inputmode="decimal" placeholder="0.00" /></span></label>
+      <label><span class="sr">How often</span><select data-a="per"><option value="month">per month</option><option value="year">per year</option><option value="one-off">one-off</option></select></label>
+      <label class="check small"><input data-a="perUser" type="checkbox" /> per user</label>
+      <button type="button" class="linkish" data-a-remove aria-label="Remove this charge">Remove</button>
+    </div>
+  </template>
+
+  <script type="application/json" id="calc-presets" set:html={JSON.stringify(presets)} />
+</Base>
+
+<script>
+  import { calculate, fmt, parsePounds, type PlanPrice, type AddOn, type VatBasis } from '../../../lib/pricing.ts';
+
+  interface Preset { id: string; label: string; pricing: PlanPrice; checked: string | null; source: string | null; limits: string[]; conditions: string | null }
+  const presets: Preset[] = JSON.parse(document.getElementById('calc-presets')!.textContent!);
+  const form = document.querySelector<HTMLFormElement>('[data-calc]')!;
+  const plansEl = form.querySelector<HTMLElement>('[data-plans]')!;
+  const tpl = document.getElementById('plan-tpl') as HTMLTemplateElement;
+  const atpl = document.getElementById('addon-tpl') as HTMLTemplateElement;
+  const summary = document.querySelector<HTMLElement>('[data-summary]')!;
+  const MAX = 4;
+  let uid = 0;
+  const pounds = (p: number | null | undefined) => (p === null || p === undefined ? '' : (p / 100).toFixed(2));
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  function addAddon(card: HTMLElement, a?: AddOn) {
+    const n = atpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    if (a) {
+      (n.querySelector('[data-a=name]') as HTMLInputElement).value = a.name;
+      (n.querySelector('[data-a=amount]') as HTMLInputElement).value = pounds(a.amount);
+      (n.querySelector('[data-a=per]') as HTMLSelectElement).value = a.per;
+      (n.querySelector('[data-a=perUser]') as HTMLInputElement).checked = !!a.perUser;
+    }
+    card.querySelector('[data-addons]')!.appendChild(n);
+    return n;
+  }
+
+  function fill(card: HTMLElement, p: PlanPrice | null) {
+    const q = <T extends HTMLElement>(k: string) => card.querySelector<T>(`[data-k="${k}"]`)!;
+    q<HTMLInputElement>('name').value = p?.name ?? '';
+    q<HTMLInputElement>('free').checked = !!p?.free;
+    card.querySelectorAll<HTMLInputElement>('[data-k=billing]').forEach((r) => (r.checked = r.value === (p?.billing ?? 'monthly')));
+    q<HTMLInputElement>('price').value = p ? pounds(p.price) : '';
+    q<HTMLSelectElement>('vatin').value = !p || p.pricesIncludeVat === false ? 'ex' : p.pricesIncludeVat ? 'inc' : '';
+    q<HTMLInputElement>('promo').value = p?.promo ? pounds(p.promo.price) : '';
+    q<HTMLInputElement>('promoN').value = p?.promo ? String(p.promo.periods) : '';
+    q<HTMLInputElement>('unl').checked = p?.includedSeats === 'unlimited';
+    q<HTMLInputElement>('inc').value = typeof p?.includedSeats === 'number' ? String(p.includedSeats) : '';
+    q<HTMLInputElement>('extra').value = p?.extraSeat != null ? pounds(p.extraSeat) : '';
+    card.querySelector('[data-addons]')!.innerHTML = '';
+    (p?.addOns ?? []).forEach((a) => addAddon(card, a));
+  }
+
+  function newCard(presetId = '') {
+    const card = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const id = `p${++uid}`;
+    card.dataset.id = id;
+    card.querySelectorAll<HTMLElement>('[data-k]').forEach((el) => {
+      const k = el.dataset.k!;
+      if (el.getAttribute('type') === 'radio') { (el as HTMLInputElement).name = `${id}-${k}`; return; }
+      el.id = `${id}-${k}`;
+      const err = card.querySelector<HTMLElement>(`[data-err="${k}"]`);
+      if (err) { err.id = `${id}-${k}-err`; el.setAttribute('aria-describedby', err.id); }
+    });
+    card.querySelectorAll<HTMLLabelElement>('label[data-for]').forEach((l) => (l.htmlFor = `${id}-${l.dataset.for}`));
+    const sel = card.querySelector<HTMLSelectElement>('[data-k=preset]')!;
+    presets.forEach((p) => sel.add(new Option(`${p.label} (checked ${new Date(p.checked!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})`, p.id)));
+    plansEl.appendChild(card);
+    if (presetId && presets.some((p) => p.id === presetId)) { sel.value = presetId; applyPreset(card); }
+    else fill(card, null);
+    return card;
+  }
+
+  function applyPreset(card: HTMLElement) {
+    const id = card.querySelector<HTMLSelectElement>('[data-k=preset]')!.value;
+    const p = presets.find((x) => x.id === id);
+    const note = card.querySelector<HTMLElement>('[data-presetnote]')!;
+    if (!p) { note.innerHTML = ''; return; }
+    fill(card, p.pricing);
+    note.innerHTML = `Provider price checked ${new Date(p.checked!).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. <a href="${esc(p.source!)}" rel="noopener">Source</a>.${p.conditions ? ' ' + esc(p.conditions) : ''} You can change any value.`;
+  }
+
+  function setErr(card: HTMLElement, k: string, msg: string) {
+    const e = card.querySelector<HTMLElement>(`[data-err="${k}"]`);
+    const input = card.querySelector<HTMLElement>(`[data-k="${k}"]`);
+    if (e) { e.textContent = msg; e.hidden = !msg; }
+    input?.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function read(card: HTMLElement): PlanPrice | null {
+    const v = (k: string) => card.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!.value.trim();
+    const c = (k: string) => card.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!.checked;
+    const billing = (card.querySelector<HTMLInputElement>('[data-k=billing]:checked')?.value ?? 'monthly') as 'monthly' | 'annual';
+    const per = billing === 'monthly' ? 'per month' : 'per year';
+    card.querySelectorAll('[data-per]').forEach((s) => (s.textContent = per));
+    card.querySelector('[data-unit]')!.textContent = billing === 'monthly' ? 'months' : 'years';
+    const free = c('free');
+    card.querySelector<HTMLInputElement>('[data-k=price]')!.disabled = free;
+    let ok = true;
+    const money = (k: string) => {
+      const raw = v(k);
+      if (raw === '') { setErr(card, k, ''); return null; }
+      const p = parsePounds(raw);
+      if (p === null) { setErr(card, k, 'Enter an amount in pounds, like 12.50.'); ok = false; } else setErr(card, k, '');
+      return p;
+    };
+    const price = free ? 0 : money('price');
+    const promoP = money('promo');
+    const nRaw = v('promoN');
+    const n = nRaw === '' ? null : Number(nRaw);
+    if (promoP !== null && (n === null || !Number.isInteger(n) || n < 1)) { setErr(card, 'promoN', 'How many billing periods does the offer last?'); ok = false; }
+    else if (n !== null && (!Number.isInteger(n) || n < 0)) { setErr(card, 'promoN', 'Enter a whole number.'); ok = false; }
+    else setErr(card, 'promoN', '');
+    const extra = money('extra');
+    const incRaw = v('inc');
+    const vatin = v('vatin');
+    const addOns: AddOn[] = [...card.querySelectorAll<HTMLElement>('.addon')].map((a) => {
+      const raw = a.querySelector<HTMLInputElement>('[data-a=amount]')!.value.trim();
+      const amt = raw === '' ? null : parsePounds(raw);
+      a.querySelector<HTMLInputElement>('[data-a=amount]')!.setAttribute('aria-invalid', raw !== '' && amt === null ? 'true' : 'false');
+      if (raw !== '' && amt === null) ok = false;
+      return {
+        name: a.querySelector<HTMLInputElement>('[data-a=name]')!.value.trim() || 'Extra charge',
+        amount: amt,
+        per: a.querySelector<HTMLSelectElement>('[data-a=per]')!.value as AddOn['per'],
+        perUser: a.querySelector<HTMLInputElement>('[data-a=perUser]')!.checked,
+      };
+    });
+    if (!ok) return null;
+    return {
+      name: v('name') || card.querySelector('[data-title]')!.textContent!,
+      free,
+      billing,
+      price,
+      pricesIncludeVat: vatin === 'inc' ? true : vatin === 'ex' ? false : null,
+      includedSeats: c('unl') ? 'unlimited' : incRaw === '' ? null : Math.max(0, Math.floor(Number(incRaw))),
+      extraSeat: extra,
+      promo: promoP !== null && n ? { price: promoP, periods: n } : null,
+      addOns,
+    };
+  }
+
+  function render() {
+    const seatsRaw = (form.querySelector('[name=seats]') as HTMLInputElement).value;
+    const seats = Number(seatsRaw);
+    const seatsErr = document.getElementById('c-seats-err')!;
+    const seatsOk = Number.isInteger(seats) && seats >= 1 && seats <= 500;
+    seatsErr.textContent = seatsOk ? '' : 'Enter a whole number of users from 1 to 500.';
+    seatsErr.hidden = seatsOk;
+    form.querySelector('[name=seats]')!.setAttribute('aria-invalid', String(!seatsOk));
+    const vat = (form.querySelector('[name=vat]') as HTMLSelectElement).value as VatBasis;
+    const vatL = vat === 'inc' ? 'inc VAT' : 'ex VAT';
+    const cards = [...plansEl.querySelectorAll<HTMLElement>('.calc-plan')];
+    cards.forEach((c, i) => (c.querySelector('[data-title]')!.textContent = `Plan ${String.fromCharCode(65 + i)}`));
+    plansEl.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((b) => (b.hidden = cards.length <= 2));
+    (form.querySelector('[data-add]') as HTMLButtonElement).hidden = cards.length >= MAX;
+    const rows: { name: string; r: ReturnType<typeof calculate> | null }[] = [];
+    for (const card of cards) {
+      const out = card.querySelector<HTMLElement>('[data-out]')!;
+      const plan = read(card);
+      const name = plan?.name || card.querySelector('[data-title]')!.textContent!;
+      if (!plan || !seatsOk) { out.innerHTML = '<p class="unk small">Fix the highlighted fields to see this plan\'s cost.</p>'; rows.push({ name, r: null }); continue; }
+      const isBlank = !plan.free && plan.price === null && !plan.addOns?.length;
+      if (isBlank) { out.innerHTML = '<p class="muted small">Enter a regular price, or tick "Free plan".</p>'; rows.push({ name, r: null }); continue; }
+      const r = calculate(plan, seats, vat);
+      rows.push({ name, r });
+      const due = plan.billing === 'annual' ? 'Due today, then yearly' : 'Due today, then monthly';
+      out.innerHTML = `
+        ${r.missing.length ? `<p class="unk small"><strong>Missing:</strong> ${esc(r.missing.join(', '))}. Enter these to get a total.</p>` : ''}
+        ${r.seatProblem ? `<p class="no small">${esc(r.seatProblem)}</p>` : ''}
+        <dl class="plan-costs">
+          <div><dt>${due}</dt><dd>${r.initialDue !== null ? fmt(r.initialDue) : '—'}<small> ${vatL}</small></dd></div>
+          <div><dt>First-year total</dt><dd>${r.firstYear !== null ? fmt(r.firstYear) : '—'}<small> ${vatL}</small></dd></div>
+          <div><dt>After the offer</dt><dd>${r.regularMonthly !== null ? `${fmt(r.regularMonthly)}<small>/month equivalent</small>` : '—'}${plan.billing === 'annual' && r.regularAnnual !== null ? `<small class="block">Billed ${fmt(r.regularAnnual)} a year</small>` : ''}</dd></div>
+        </dl>
+        ${r.breakdown.length ? `<details ${r.complete ? '' : 'open'}><summary>First-year breakdown</summary><ul class="breakdown">${r.breakdown.map((l) => `<li><span>${esc(l.label)}</span><span>${fmt(l.amount)}</span></li>`).join('')}${r.complete ? `<li class="total"><span>Total, ${vatL}</span><span>${fmt(r.firstYear!)}</span></li>` : ''}</ul></details>` : ''}`;
+    }
+    const done = rows.filter((x) => x.r && x.r.complete) as { name: string; r: ReturnType<typeof calculate> }[];
+    if (done.length < 2) {
+      summary.innerHTML = `<p class="muted">Complete at least two plans to compare them.${rows.some((x) => x.r && !x.r.complete) ? ' Plans with missing details are left out of the comparison.' : ''}</p>`;
+      return;
+    }
+    const cheapest = Math.min(...done.map((x) => x.r.firstYear!));
+    const cheapestReg = Math.min(...done.map((x) => x.r.regularMonthly!));
+    summary.innerHTML = `<div class="compare-wrap" tabindex="0" role="region" aria-label="Plan comparison"><table class="compare"><thead><tr><th scope="col">Plan</th><th scope="col">Due today</th><th scope="col">First year</th><th scope="col">Difference</th><th scope="col">Monthly after offer</th><th scope="col">Difference</th></tr></thead><tbody>${done
+      .map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${fmt(x.r.initialDue!)}</td><td><strong>${fmt(x.r.firstYear!)}</strong></td><td>${x.r.firstYear === cheapest ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.firstYear! - cheapest)}`}</td><td>${fmt(x.r.regularMonthly!)}</td><td>${x.r.regularMonthly === cheapestReg ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.regularMonthly! - cheapestReg)}/month`}</td></tr>`)
+      .join('')}</tbody></table></div><p class="small muted">All figures ${vat === 'inc' ? 'include' : 'exclude'} VAT, for ${seats} ${seats === 1 ? 'user' : 'users'}. Estimates only.</p>`;
+  }
+
+  form.addEventListener('input', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('[data-k=preset]')) applyPreset(t.closest('.calc-plan')!);
+    render();
+  });
+  form.addEventListener('change', render);
+  form.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('[data-add]')) { const c = newCard(); render(); c.querySelector<HTMLElement>('select')!.focus(); }
+    if (t.matches('[data-remove]')) { const c = t.closest('.calc-plan')!; const prev = c.previousElementSibling as HTMLElement | null; c.remove(); render(); (prev ?? plansEl).querySelector<HTMLElement>('select')?.focus(); }
+    if (t.matches('[data-addon]')) { const a = addAddon(t.closest('.calc-plan')!); a.querySelector('input')!.focus(); render(); }
+    if (t.matches('[data-a-remove]')) { const c = t.closest('.calc-plan')!; t.closest('.addon')!.remove(); render(); c.querySelector<HTMLElement>('[data-addon]')!.focus(); }
+  });
+
+  const wanted = (new URLSearchParams(location.search).get('plans') || '').split(',').filter(Boolean).slice(0, MAX);
+  const start = wanted.length ? wanted : ['freeagent-sole-trader-monthly', 'xero-simple'];
+  start.forEach((id) => newCard(id));
+  while (plansEl.children.length < 2) newCard();
+  render();
+</script>

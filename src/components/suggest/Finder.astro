@@ -1,20 +1,35 @@
 ---
-// Budget finder: pick a niche, a maximum budget and what matters most.
-// Works without JavaScript (shows everything); with JS it filters instantly and keeps the URL shareable.
+// Budget Finder.
+// - Cars and mobiles: pick a budget and priorities; filters the products from our comparisons.
+// - Software: pick a job, a regular monthly budget, team size and features; prices each plan
+//   with the shared engine in src/lib/pricing.ts (the same one the cost calculator uses).
+// Works without JavaScript (shows the car/mobile list); with JS it filters instantly and
+// keeps the URL shareable: ?niche=&budget=&p= (all niches) plus &job=&seats=&vat= (software).
 import { niches, nicheKeys, formatPrice, type NicheKey } from '../../data/niches';
 import type { FinderItem } from '../../data/finder';
-interface Props { items: FinderItem[]; fixed?: NicheKey; heading?: string }
-const { items, fixed, heading = 'Find the best option for your budget' } = Astro.props;
-const start: NicheKey = fixed ?? 'mobiles';
-const sorted = [...items].sort((a, b) => b.score - a.score);
+import { softwarePlans, jobs, features } from '../../data/software-plans';
+interface Props { items: FinderItem[]; fixed?: NicheKey; start?: NicheKey; heading?: string; intro?: string; uid?: string; syncUrl?: boolean }
+const {
+  items,
+  fixed,
+  start: startProp,
+  heading = 'Find the best option for your budget',
+  intro = "Set your budget and what matters most. We'll show the options that fit, best match first.",
+  uid = 'f',
+  syncUrl = true,
+} = Astro.props;
+const start: NicheKey = fixed ?? startProp ?? 'software';
+const sorted = [...items].filter((i) => i.niche !== 'software').sort((a, b) => b.score - a.score);
 const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
+const soft = { plans: softwarePlans, jobs, features };
+const gStart = start === 'software' ? 'mobiles' : start;
 ---
-<section class="finder" data-finder data-fixed={fixed ?? ''} data-start={start} aria-labelledby="finder-h">
+<section class="finder" data-finder data-fixed={fixed ?? ''} data-start={start} data-sync={syncUrl ? '1' : ''} aria-labelledby={`${uid}-h`}>
   <div class="finder-head">
-    <h2 id="finder-h">{heading}</h2>
-    <p class="muted">Set your budget and what matters most. We'll show the options from our comparisons that fit, best match first.</p>
+    <h2 id={`${uid}-h`}>{heading}</h2>
+    <p class="muted">{intro}</p>
   </div>
-  <form class="finder-form" onsubmit="return false">
+  <form class="finder-form" onsubmit="return false" novalidate>
     {!fixed && (
       <fieldset class="seg">
         <legend>I'm looking for</legend>
@@ -23,25 +38,65 @@ const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budg
         ))}
       </fieldset>
     )}
-    <div class="budget">
-      <label for={`budget-${fixed ?? 'all'}`}>My budget is up to <output data-out>{formatPrice(niches[start].budget.max, niches[start].priceUnit)}</output></label>
-      <input id={`budget-${fixed ?? 'all'}`} type="range" name="budget" min={niches[start].budget.min} max={niches[start].budget.max} step={niches[start].budget.step} value={niches[start].budget.max} />
-      <div class="brackets" data-brackets>
-        {niches[start].brackets.map((b) => <button type="button" data-b={b}>{formatPrice(b, niches[start].priceUnit)}</button>)}
+
+    <!-- Cars and mobiles -->
+    <div class="finder-generic" data-generic hidden={start === 'software'}>
+      <div class="budget">
+        <label for={`${uid}-budget`}>My budget is up to <output data-out>{formatPrice(niches[gStart].budget.max, niches[gStart].priceUnit)}</output></label>
+        <input id={`${uid}-budget`} type="range" name="budget" min={niches[gStart].budget.min} max={niches[gStart].budget.max} step={niches[gStart].budget.step} value={niches[gStart].budget.max} />
+        <div class="brackets" data-brackets>
+          {niches[gStart].brackets.map((b) => <button type="button" data-b={b}>{formatPrice(b, niches[gStart].priceUnit)}</button>)}
+        </div>
       </div>
+      <fieldset class="prio">
+        <legend>What matters most? <span class="muted">(optional)</span></legend>
+        <div data-prios>
+          {Object.entries(niches[gStart].priorities).map(([k, v]) => <label><input type="checkbox" name="p" value={k} /><span>{v}</span></label>)}
+        </div>
+      </fieldset>
+      <label class="sort">Sort by
+        <select name="sort"><option value="score">Best match</option><option value="price">Cheapest first</option></select>
+      </label>
     </div>
-    <fieldset class="prio">
-      <legend>What matters most? <span class="muted">(optional)</span></legend>
-      <div data-prios>
-        {Object.entries(niches[start].priorities).map(([k, v]) => <label><input type="checkbox" name="p" value={k} /><span>{v}</span></label>)}
+
+    <!-- Software -->
+    <div class="finder-soft" data-soft hidden={start !== 'software'}>
+      <fieldset class="seg jobs">
+        <legend>Job to do</legend>
+        {Object.entries(jobs).map(([k, j], i) => (
+          <label style="--h:268"><input type="radio" name="job" value={k} checked={i === 0} /><span>{j.label}</span></label>
+        ))}
+      </fieldset>
+      <div class="soft-row">
+        <div class="field">
+          <label for={`${uid}-sb`}>Maximum monthly budget</label>
+          <span class="pound"><input id={`${uid}-sb`} name="sbudget" type="number" inputmode="decimal" min="0" step="0.01" value="20" aria-describedby={`${uid}-sb-note ${uid}-sb-err`} /></span>
+          <small class="muted" id={`${uid}-sb-note`}>Compared with the <strong>regular monthly cost after any introductory offer</strong>. Annual plans are divided by 12.</small>
+          <small class="err" id={`${uid}-sb-err`} data-err="sbudget" hidden></small>
+        </div>
+        <div class="field">
+          <label for={`${uid}-vat`}>Prices</label>
+          <select id={`${uid}-vat`} name="vat"><option value="ex">Excluding VAT</option><option value="inc">Including VAT (20%)</option></select>
+          <small class="muted">Your budget and every result use this VAT basis.</small>
+        </div>
+        <div class="field">
+          <label for={`${uid}-seats`}>Team size (users)</label>
+          <input id={`${uid}-seats`} name="seats" type="number" inputmode="numeric" min="1" max="500" step="1" value="1" aria-describedby={`${uid}-seats-err`} />
+          <small class="err" id={`${uid}-seats-err`} data-err="seats" hidden></small>
+        </div>
       </div>
-    </fieldset>
-    <label class="sort">Sort by
-      <select name="sort"><option value="score">Best match</option><option value="price">Cheapest first</option></select>
-    </label>
+      <fieldset class="prio">
+        <legend>Must have <span class="muted">(optional)</span></legend>
+        <div data-feats>
+          {Object.entries(features).map(([k, f]) => <label data-jobs={f.jobs.join(' ')}><input type="checkbox" name="feat" value={k} /><span>{f.label}</span></label>)}
+        </div>
+      </fieldset>
+    </div>
   </form>
+
   <p class="finder-count" aria-live="polite" data-count></p>
-  <ol class="results" data-results>
+
+  <ol class="results" data-results hidden={start === 'software'}>
     {sorted.map((it) => (
       <li data-niche={it.niche} data-price={it.price} data-score={it.score} data-tags={it.tags.join(' ')} style={`--h:${niches[it.niche].hue}`}>
         <a href={it.url}>
@@ -60,43 +115,59 @@ const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budg
     ))}
   </ol>
   <p class="finder-empty" data-empty hidden>Nothing fits yet. Try a higher budget or fewer priorities, or <a href="/ask/">ask us for a suggestion</a> and we'll research it.</p>
+
+  <div class="soft-results" data-soft-results hidden={start !== 'software'} aria-live="polite"></div>
+  <noscript><p class="muted">The software finder needs JavaScript. See the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a> or the <a href="/tools/software-cost-calculator/">cost calculator</a>.</p></noscript>
+
   <script type="application/json" data-cfg set:html={JSON.stringify(cfg)} />
+  <script type="application/json" data-softcfg set:html={JSON.stringify(soft)} />
 </section>
 
 <script>
-  const fmt = (n: number, unit: string) => (n === 0 ? 'Free' : '£' + n.toLocaleString('en-GB') + unit);
+  import { calculate, fmt, type CostResult } from '../../lib/pricing.ts';
+  import { matchPlans, legacySoftwarePriorities, type FinderPlan } from '../../lib/software-finder.ts';
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const fmtNiche = (n: number, unit: string) => (n === 0 ? 'Free' : '£' + n.toLocaleString('en-GB') + unit);
+
   document.querySelectorAll<HTMLElement>('[data-finder]').forEach((root) => {
     const cfg = JSON.parse(root.querySelector('[data-cfg]')!.textContent!);
+    const soft = JSON.parse(root.querySelector('[data-softcfg]')!.textContent!);
     const form = root.querySelector('form')!;
-    const range = form.querySelector<HTMLInputElement>('input[type=range]')!;
+    const generic = root.querySelector<HTMLElement>('[data-generic]')!;
+    const softPanel = root.querySelector<HTMLElement>('[data-soft]')!;
+    const softOut = root.querySelector<HTMLElement>('[data-soft-results]')!;
+    const range = generic.querySelector<HTMLInputElement>('input[type=range]')!;
     const out = root.querySelector('[data-out]')!;
     const list = root.querySelector<HTMLOListElement>('[data-results]')!;
     const items = [...list.children] as HTMLLIElement[];
     const count = root.querySelector('[data-count]')!;
     const empty = root.querySelector<HTMLElement>('[data-empty]')!;
     const fixed = root.dataset.fixed;
+    const sync = root.dataset.sync === '1';
     const params = new URLSearchParams(location.search);
-    let niche = fixed || params.get('niche') || root.dataset.start!;
+    const fromUrl = sync || !!fixed;
+    let niche = fixed || (fromUrl && params.get('niche')) || root.dataset.start!;
     if (!cfg[niche]) niche = root.dataset.start!;
 
+    // ---------- Cars and mobiles (unchanged behaviour) ----------
     const buildNiche = (keepBudget?: string | null, keepPrios: string[] = []) => {
+      if (niche === 'software') return;
       const c = cfg[niche];
       range.min = c.budget.min; range.max = c.budget.max; range.step = c.budget.step;
       range.value = keepBudget ?? String(c.budget.max);
-      root.querySelector('[data-brackets]')!.innerHTML = c.brackets.map((b: number) => `<button type="button" data-b="${b}">${fmt(b, c.unit)}</button>`).join('');
-      root.querySelector('[data-prios]')!.innerHTML = Object.entries(c.priorities)
+      generic.querySelector('[data-brackets]')!.innerHTML = c.brackets.map((b: number) => `<button type="button" data-b="${b}">${fmtNiche(b, c.unit)}</button>`).join('');
+      generic.querySelector('[data-prios]')!.innerHTML = Object.entries(c.priorities)
         .map(([k, v]) => `<label><input type="checkbox" name="p" value="${k}" ${keepPrios.includes(k) ? 'checked' : ''}/><span>${v}</span></label>`).join('');
-      const radio = form.querySelector<HTMLInputElement>(`input[name=niche][value="${niche}"]`);
-      if (radio) radio.checked = true;
     };
 
-    const apply = () => {
+    const applyGeneric = () => {
       const c = cfg[niche];
       const max = Number(range.value);
-      const prios = [...form.querySelectorAll<HTMLInputElement>('input[name=p]:checked')].map((i) => i.value);
-      const sort = (form.querySelector('select') as HTMLSelectElement).value;
-      out.textContent = fmt(max, c.unit);
-      root.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.b) === max)));
+      const prios = [...generic.querySelectorAll<HTMLInputElement>('input[name=p]:checked')].map((i) => i.value);
+      const sort = generic.querySelector<HTMLSelectElement>('select[name=sort]')!.value;
+      out.textContent = fmtNiche(max, c.unit);
+      generic.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.b) === max)));
       const shown = items.filter((li) => {
         const tags = (li.dataset.tags || '').split(' ');
         const ok = li.dataset.niche === niche && Number(li.dataset.price) <= max && prios.every((p) => tags.includes(p));
@@ -107,19 +178,163 @@ const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budg
       shown.forEach((li) => list.appendChild(li));
       count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'option fits' : 'options fit'} your budget` : '';
       empty.hidden = shown.length > 0;
-      if (!fixed) {
-        const q = new URLSearchParams({ niche, budget: range.value });
-        if (prios.length) q.set('p', prios.join(','));
-        history.replaceState(null, '', `${location.pathname}?${q}`);
+      return { budget: range.value, p: prios.join(',') };
+    };
+
+    // ---------- Software ----------
+    const plans: FinderPlan[] = soft.plans;
+    const setErr = (name: string, msg: string) => {
+      const el = softPanel.querySelector<HTMLElement>(`[data-err="${name}"]`)!;
+      const input = softPanel.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+      el.textContent = msg; el.hidden = !msg;
+      input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+    const syncFeats = (job: string) => {
+      softPanel.querySelectorAll<HTMLLabelElement>('[data-feats] label').forEach((l) => {
+        const on = (l.dataset.jobs || '').split(' ').includes(job);
+        l.hidden = !on;
+        if (!on) l.querySelector('input')!.checked = false;
+      });
+    };
+
+    const statusIcon = (v: boolean | null | undefined) => (v === true ? '<span class="ok">✓ Yes</span>' : v === false ? '<span class="no">✗ No</span>' : '<span class="unk">? Not confirmed</span>');
+    const seatsLabel = (s: unknown) => (s === 'unlimited' ? 'Unlimited' : typeof s === 'number' ? String(s) : 'Not confirmed');
+
+    const card = (p: FinderPlan, r: CostResult, req: string[], budgetP: number | null, vat: string, note?: string) => {
+      const vatLabel = vat === 'inc' ? 'inc VAT' : 'ex VAT';
+      const vatKnown = p.pricing.free || p.pricing.pricesIncludeVat !== null;
+      const reqRows = req.map((f) => `<li>${esc(soft.features[f].label)}: ${statusIcon(p.features[f])}</li>`).join('');
+      const over = budgetP !== null && r.regularMonthly !== null && r.regularMonthly > budgetP ? r.regularMonthly - budgetP : 0;
+      const billing = p.pricing.billing === 'annual' ? `Billed yearly in advance${r.initialDue !== null ? `: ${fmt(r.initialDue)} due upfront` : ''}` : 'Billed monthly';
+      const href = p.guide || '/tools/software-cost-calculator/';
+      return `<article class="plan-card${over ? ' over' : ''}">
+        <header><div><strong>${esc(p.product)}</strong> <span class="muted">${esc(p.plan)}</span></div>
+          ${note ? `<span class="plan-flag">${esc(note)}</span>` : ''}</header>
+        <dl class="plan-costs">
+          <div><dt>Regular cost</dt><dd>${r.regularMonthly !== null ? `${fmt(r.regularMonthly)}<small>/month ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
+          <div><dt>First year</dt><dd>${r.firstYear !== null ? `${fmt(r.firstYear)}<small> ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
+          ${over ? `<div><dt>Over budget</dt><dd class="no">${fmt(over)}<small>/month</small></dd></div>` : ''}
+        </dl>
+        <ul class="plan-facts">
+          <li>${billing}${p.pricing.promo ? `. Introductory price ${fmt(p.pricing.promo.price)} for ${p.pricing.promo.periods} ${p.pricing.billing === 'annual' ? 'year' : 'months'}` : ''}</li>
+          <li>VAT: ${p.pricing.free ? 'not applicable (free)' : vatKnown ? `provider quotes prices ${p.pricing.pricesIncludeVat ? 'including' : 'excluding'} VAT; shown ${vatLabel}` : 'provider page does not say whether prices include VAT'}</li>
+          <li>Users included: ${seatsLabel(p.pricing.includedSeats)}${r.seatProblem ? ` <span class="no">(${esc(r.seatProblem)})</span>` : ''}</li>
+          ${r.missing.length ? `<li class="unk">Can't price this yet: missing ${esc(r.missing.join(', '))}</li>` : ''}
+        </ul>
+        ${req.length ? `<ul class="plan-req" aria-label="Your requirements">${reqRows}</ul>` : ''}
+        ${p.limits.length ? `<details><summary>Plan limits</summary><ul>${p.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}
+        ${p.conditions ? `<p class="small muted">${esc(p.conditions)}</p>` : ''}
+        ${p.reviewNote ? `<p class="small unk">${esc(p.reviewNote)}</p>` : ''}
+        <p class="plan-links small">
+          <a href="${href}">${p.guide ? 'Full comparison' : 'Cost calculator'}</a>
+          ${p.guide ? ` · <a href="/tools/software-cost-calculator/?plans=${encodeURIComponent(p.id)}">Cost it for 12 months</a>` : ''}
+          ${p.sources.map((s) => ` · <a href="${esc(s.url)}" rel="noopener">Source</a> <span class="muted">(checked ${new Date(s.checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})</span>`).join('')}
+        </p>
+      </article>`;
+    };
+
+    const applySoft = () => {
+      const job = (form.querySelector<HTMLInputElement>('input[name=job]:checked') || { value: 'accounting' }).value;
+      syncFeats(job);
+      const vat = softPanel.querySelector<HTMLSelectElement>('[name=vat]')!.value as 'ex' | 'inc';
+      const bRaw = softPanel.querySelector<HTMLInputElement>('[name=sbudget]')!.value.trim();
+      const sRaw = softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value.trim();
+      const budget = bRaw === '' ? NaN : Number(bRaw);
+      const seats = Number(sRaw);
+      let bad = false;
+      if (!(budget >= 0)) { setErr('sbudget', 'Enter a monthly budget in pounds, for example 20.'); bad = true; } else setErr('sbudget', '');
+      if (!Number.isInteger(seats) || seats < 1 || seats > 500) { setErr('seats', 'Enter a whole number of users from 1 to 500.'); bad = true; } else setErr('seats', '');
+      const req = [...softPanel.querySelectorAll<HTMLInputElement>('input[name=feat]:checked')].map((i) => i.value);
+      const state = { job, budget: bRaw, seats: sRaw, vat, p: req.join(',') };
+      if (bad) { softOut.innerHTML = ''; count.textContent = 'Check the highlighted fields.'; return state; }
+
+      const budgetP = Math.round(budget * 100);
+      const m = matchPlans(plans, { job, budget: budgetP, seats, vat, required: req }, Object.fromEntries(Object.entries(soft.features).map(([k, f]: [string, any]) => [k, f.label])));
+      const jobLabel = soft.jobs[job].label.toLowerCase();
+      let html = '';
+      if (m.total === 0) {
+        count.textContent = '';
+        html = `<div class="soft-empty"><strong>We don't cover ${esc(jobLabel)} software yet.</strong><p>We haven't checked any ${esc(jobLabel)} plans, so we can't suggest one. <a href="/ask/?niche=software">Ask for a suggestion</a> and tell us your budget and must-haves.</p></div>`;
+      } else if (m.fits.length) {
+        count.textContent = `${m.fits.length} ${m.fits.length === 1 ? 'plan fits' : 'plans fit'} your budget and requirements`;
+        html = m.fits.map((x) => card(x.plan, x.result, req, budgetP, vat)).join('');
+      } else {
+        count.textContent = 'No plan we cover fits everything';
+        if (m.closest) {
+          const over = m.closest.result.regularMonthly! - budgetP;
+          html += `<div class="soft-empty"><strong>Nothing meets your requirements within ${fmt(budgetP)} a month.</strong><p>The cheapest verified plan that does is <b>${esc(m.closest.plan.product)} ${esc(m.closest.plan.plan)}</b>, which is <b>${fmt(over)} a month over</b> your budget.</p></div>`;
+          html += card(m.closest.plan, m.closest.result, req, budgetP, vat, `${fmt(over)}/month over budget`);
+        } else if (m.unmet.length) {
+          html += `<div class="soft-empty"><strong>No plan we've verified meets every requirement.</strong><ul>${m.unmet
+            .map((u) => `<li>${esc(u.label)}: ${u.count} of ${m.total} plans ${u.kind === 'seats' ? "can't be confirmed for your team size" : "don't confirm this"}. ${u.feature ? `<button type="button" class="linkish" data-drop="${u.feature}">Remove this filter</button>` : `<button type="button" class="linkish" data-seats1>Try 1 user</button>`}</li>`)
+            .join('')}</ul><p>Or <a href="/ask/?niche=software">ask us for a suggestion</a>.</p></div>`;
+        }
+      }
+      if (m.unknown.length) {
+        html += `<h3 class="soft-sub">Pricing not confirmed (${m.unknown.length})</h3><p class="small muted">We couldn't check every detail for these plans, so we can't tell if they fit. Missing details are listed on each card.</p>`;
+        html += m.unknown.map((x) => card(x.plan, x.result, req, budgetP, vat, 'Not confirmed')).join('');
+      }
+      if (m.fits.length && m.overBudget.length) {
+        html += `<details class="soft-more"><summary>Plans over your budget (${m.overBudget.length})</summary>${m.overBudget.map((x) => card(x.plan, x.result, req, budgetP, vat)).join('')}</details>`;
+      }
+      const guide = soft.jobs[job].guide;
+      html += `<p class="small soft-foot">Costs are estimates for ${seats} ${seats === 1 ? 'user' : 'users'}, ${vat === 'inc' ? 'including' : 'excluding'} VAT, from the provider pages on the dates shown. ${guide ? `Read the <a href="${guide.href}">${esc(guide.label)}</a> or ` : ''}<a href="/tools/software-cost-calculator/">compare plans in the 12-month cost calculator</a>.</p>`;
+      softOut.innerHTML = html;
+      return state;
+    };
+
+    softOut.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const drop = t.closest<HTMLButtonElement>('[data-drop]');
+      if (drop) { const cb = softPanel.querySelector<HTMLInputElement>(`input[name=feat][value="${drop.dataset.drop}"]`); if (cb) cb.checked = false; apply(); cb?.focus(); }
+      if (t.closest('[data-seats1]')) { softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value = '1'; apply(); }
+    });
+
+    const showPanels = () => {
+      const isSoft = niche === 'software';
+      generic.hidden = isSoft; list.hidden = isSoft; softPanel.hidden = !isSoft; softOut.hidden = !isSoft;
+      if (isSoft) empty.hidden = true;
+      const radio = form.querySelector<HTMLInputElement>(`input[name=niche][value="${niche}"]`);
+      if (radio) radio.checked = true;
+    };
+
+    const apply = () => {
+      showPanels();
+      let q: Record<string, string>;
+      if (niche === 'software') {
+        const s = applySoft();
+        q = { niche, job: s.job, budget: s.budget, seats: s.seats, vat: s.vat, p: s.p };
+      } else {
+        const g = applyGeneric();
+        q = { niche, budget: g.budget, p: g.p };
+      }
+      if (sync && !fixed) {
+        const u = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ''));
+        history.replaceState(null, '', `${location.pathname}?${u}`);
       }
     };
 
-    buildNiche(params.get('budget') || null, (params.get('p') || '').split(','));
+    // Restore state from the URL (old links: ?niche=&budget=&p= still work).
+    const urlP = fromUrl ? (params.get('p') || '').split(',').filter(Boolean) : [];
+    if (niche === 'software') {
+      const job = fromUrl && params.get('job');
+      if (job && soft.jobs[job]) form.querySelector<HTMLInputElement>(`input[name=job][value="${job}"]`)!.checked = true;
+      if (fromUrl && params.get('budget') !== null) softPanel.querySelector<HTMLInputElement>('[name=sbudget]')!.value = params.get('budget')!;
+      if (fromUrl && params.get('seats')) softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value = params.get('seats')!;
+      if (fromUrl && params.get('vat') === 'inc') softPanel.querySelector<HTMLSelectElement>('[name=vat]')!.value = 'inc';
+      const { features: fs, freeOnly } = legacySoftwarePriorities(urlP);
+      if (freeOnly) softPanel.querySelector<HTMLInputElement>('[name=sbudget]')!.value = '0';
+      fs.forEach((f) => { const cb = softPanel.querySelector<HTMLInputElement>(`input[name=feat][value="${f}"]`); if (cb) cb.checked = true; });
+    } else {
+      buildNiche(fromUrl ? params.get('budget') || null : null, urlP);
+    }
+
     form.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.name === 'niche') { niche = t.value; buildNiche(); }
       apply();
     });
+    form.addEventListener('change', (e) => { if ((e.target as HTMLElement).tagName === 'SELECT') apply(); });
     root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-b]');
       if (b) { range.value = b.dataset.b!; apply(); }

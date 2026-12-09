@@ -1,0 +1,225 @@
+// Plan-level software pricing for the Budget Finder and the Software Cost Calculator.
+//
+// Every price is in pence, exactly as the provider publishes it, with the page it
+// came from and the date it was checked. Anything we could not confirm is `null`
+// (unknown) and is shown to readers as "not confirmed". Never fill a gap with 0.
+// When you re-check a plan, update `checked` only for the facts you looked at.
+
+import type { PlanPrice } from '../lib/pricing.ts';
+
+export type Job = 'accounting' | 'invoicing' | 'booking';
+export type Feature = 'invoices' | 'receipts' | 'mtdIt' | 'vatReturns' | 'onlineBooking' | 'cardPayments';
+
+export const jobs: Record<Job, { label: string; blurb: string; guide?: { href: string; label: string } }> = {
+  accounting: {
+    label: 'Accounting',
+    blurb: 'Bookkeeping, bank feeds, tax and Making Tax Digital.',
+    guide: { href: '/software/best-accounting-software-for-sole-traders/', label: 'Accounting software comparison' },
+  },
+  invoicing: { label: 'Invoicing', blurb: 'Create and send invoices and quotes, and track who has paid.' },
+  booking: { label: 'Booking', blurb: 'Let clients book appointments online and take payments.' },
+};
+
+export const features: Record<Feature, { label: string; jobs: Job[] }> = {
+  invoices: { label: 'Send invoices', jobs: ['accounting', 'invoicing'] },
+  receipts: { label: 'Receipt capture', jobs: ['accounting', 'invoicing'] },
+  mtdIt: { label: 'MTD for Income Tax', jobs: ['accounting'] },
+  vatReturns: { label: 'VAT returns to HMRC', jobs: ['accounting'] },
+  onlineBooking: { label: 'Online booking page', jobs: ['booking'] },
+  cardPayments: { label: 'Take card payments', jobs: ['booking', 'invoicing'] },
+};
+
+export interface Source { title: string; url: string; checked: string }
+
+export interface SoftwarePlan {
+  id: string;
+  product: string;
+  plan: string;
+  jobs: Job[];
+  pricing: PlanPrice;
+  /** true = provider page says yes, false = says no, null = not confirmed. */
+  features: Partial<Record<Feature, boolean | null>>;
+  /** Plain-English limits, each from the source. */
+  limits: string[];
+  /** Conditions that change the price (e.g. free with a bank account). Not used in totals. */
+  conditions?: string;
+  sources: Source[];
+  /** Where to read the full comparison. */
+  guide?: string;
+  /** Shown when we could not check this plan. */
+  reviewNote?: string;
+}
+
+const XERO_SIMPLE: Source = { title: 'Xero UK: Plans for simpler business needs', url: 'https://www.xero.com/uk/pricing-plans/simple-business/', checked: '2026-12-09' };
+const XERO: Source = { title: 'Xero UK: Pricing plans', url: 'https://www.xero.com/uk/pricing-plans/', checked: '2026-12-09' };
+const FREEAGENT: Source = { title: 'FreeAgent: Pricing', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-09' };
+const FREEAGENT_F: Source = { title: 'FreeAgent: Features', url: 'https://www.freeagent.com/features/', checked: '2026-12-09' };
+const CLEARBOOKS: Source = { title: 'Clear Books: Pricing', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-09' };
+const QB: Source = { title: 'QuickBooks UK: Sole trader pricing', url: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', checked: '2026-12-09' };
+const SQUARE: Source = { title: 'Square UK: Appointments pricing', url: 'https://squareup.com/gb/en/appointments/pricing', checked: '2026-12-09' };
+const ZOHO: Source = { title: 'Zoho Invoice: Is it free?', url: 'https://zoho.com/invoice/kb/general/invoices-creation-free.html', checked: '2026-12-09' };
+const ACCT = '/software/best-accounting-software-for-sole-traders/';
+
+export const softwarePlans: SoftwarePlan[] = [
+  {
+    id: 'xero-simple',
+    product: 'Xero',
+    plan: 'Simple',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Xero Simple', billing: 'monthly', price: 700, pricesIncludeVat: false, includedSeats: null, promo: { price: 70, periods: 6 } },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: false, cardPayments: null },
+    limits: ['Quotes and 10 invoices (period not stated on the pricing page)', 'No bill entry', 'No VAT returns', 'For non-VAT-registered sole traders and landlords', 'Auto-reconcile is an optional £3.50 a month add-on'],
+    conditions: 'Introductory 90% off for 6 months is for new UK customers.',
+    sources: [XERO_SIMPLE],
+    guide: `${ACCT}#xero`,
+  },
+  {
+    id: 'xero-ignite',
+    product: 'Xero',
+    plan: 'Ignite',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Xero Ignite', billing: 'monthly', price: 1800, pricesIncludeVat: false, includedSeats: null, promo: { price: 180, periods: 6 } },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: true, cardPayments: null },
+    limits: ['Quotes and 20 invoices (period not stated on the pricing page)', 'Enter 10 bills', 'Auto-reconcile is an optional £3.50 a month add-on'],
+    conditions: 'Introductory 90% off for 6 months needs code DC9062619UK and is for new UK customers.',
+    sources: [XERO],
+    guide: `${ACCT}#xero`,
+  },
+  {
+    id: 'xero-grow',
+    product: 'Xero',
+    plan: 'Grow',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Xero Grow', billing: 'monthly', price: 3900, pricesIncludeVat: false, includedSeats: null, promo: { price: 390, periods: 6 } },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: true, cardPayments: null },
+    limits: ['Unlimited invoices and quotes', 'Automated bill entry', 'Payroll for 1 person, then £1.50 per extra person'],
+    conditions: 'Introductory 90% off for 6 months needs code DC9062619UK and is for new UK customers.',
+    sources: [XERO],
+    guide: `${ACCT}#xero`,
+  },
+  {
+    id: 'freeagent-sole-trader-monthly',
+    product: 'FreeAgent',
+    plan: 'Sole trader (monthly)',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'FreeAgent Sole trader, monthly', billing: 'monthly', price: 1900, pricesIncludeVat: false, includedSeats: null, promo: { price: 950, periods: 6 } },
+    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: true, cardPayments: null },
+    limits: ['10 receipt and bill captures a month; unlimited capture is a £5 a month add-on'],
+    conditions: 'Free with a NatWest, RBS or Ulster Bank business current account, or a Mettle account with at least one transaction a month.',
+    sources: [FREEAGENT, FREEAGENT_F],
+    guide: `${ACCT}#freeagent`,
+  },
+  {
+    id: 'freeagent-sole-trader-annual',
+    product: 'FreeAgent',
+    plan: 'Sole trader (annual)',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'FreeAgent Sole trader, annual', billing: 'annual', price: 19000, pricesIncludeVat: false, includedSeats: null, promo: { price: 9500, periods: 1 } },
+    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: true, cardPayments: null },
+    limits: ['10 receipt and bill captures a month; unlimited capture is a £5 a month add-on', 'Paid yearly in advance'],
+    conditions: 'Free with a NatWest, RBS or Ulster Bank business current account, or a Mettle account with at least one transaction a month.',
+    sources: [FREEAGENT, FREEAGENT_F],
+    guide: `${ACCT}#freeagent`,
+  },
+  {
+    id: 'clear-books-sole-trader-free',
+    product: 'Clear Books',
+    plan: 'Sole Trader Free',
+    jobs: ['accounting'],
+    pricing: { name: 'Clear Books Sole Trader Free', free: true, billing: 'monthly', price: 0, pricesIncludeVat: false, includedSeats: null },
+    features: { invoices: null, receipts: null, mtdIt: true, vatReturns: false },
+    limits: ['Invoicing and receipt capture are not listed for this plan', 'Not for VAT-registered businesses'],
+    sources: [CLEARBOOKS],
+    guide: `${ACCT}#clear-books`,
+  },
+  {
+    id: 'clear-books-sole-trader',
+    product: 'Clear Books',
+    plan: 'Sole Trader',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Clear Books Sole Trader', billing: 'monthly', price: 500, pricesIncludeVat: false, includedSeats: 'unlimited' },
+    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: false },
+    limits: ['Unlimited users', 'Not for VAT-registered businesses'],
+    sources: [CLEARBOOKS],
+    guide: `${ACCT}#clear-books`,
+  },
+  {
+    id: 'clear-books-sole-trader-plus',
+    product: 'Clear Books',
+    plan: 'Sole Trader Plus',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Clear Books Sole Trader Plus', billing: 'monthly', price: 1500, pricesIncludeVat: false, includedSeats: null },
+    features: { invoices: true, receipts: null, mtdIt: null, vatReturns: true },
+    limits: ['For VAT-registered sole traders'],
+    sources: [CLEARBOOKS],
+    guide: `${ACCT}#clear-books`,
+  },
+  {
+    id: 'quickbooks-sole-trader',
+    product: 'QuickBooks',
+    plan: 'Sole Trader',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'QuickBooks Sole Trader', billing: 'monthly', price: null, pricesIncludeVat: null, includedSeats: null },
+    features: { invoices: null, receipts: null, mtdIt: null, vatReturns: false },
+    limits: ['No VAT error checker or VAT submission to HMRC on the Sole Trader plan'],
+    conditions: 'Advertises 90% off for 6 months, but the monthly price did not load on the pricing page.',
+    sources: [QB],
+    guide: `${ACCT}#quickbooks`,
+    reviewNote: 'Price not shown on the provider page when checked.',
+  },
+  {
+    id: 'sage-sole-trader',
+    product: 'Sage Accounting',
+    plan: 'Sole trader plans',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Sage Accounting', billing: 'monthly', price: null, pricesIncludeVat: null, includedSeats: null },
+    features: { invoices: null, receipts: null, mtdIt: null, vatReturns: null },
+    limits: [],
+    sources: [],
+    guide: ACCT,
+    reviewNote: "Sage's UK pricing page could not be loaded when we checked, so nothing here is verified.",
+  },
+  {
+    id: 'zoho-invoice',
+    product: 'Zoho Invoice',
+    plan: 'Free',
+    jobs: ['invoicing'],
+    pricing: { name: 'Zoho Invoice', free: true, billing: 'monthly', price: 0, pricesIncludeVat: false, includedSeats: null },
+    features: { invoices: true, receipts: null, cardPayments: null },
+    limits: ['Invoice creation has a usage cap that resets yearly; Zoho does not publish the number on this page'],
+    sources: [ZOHO],
+  },
+  {
+    id: 'square-appointments-free',
+    product: 'Square Appointments',
+    plan: 'Free',
+    jobs: ['booking'],
+    pricing: { name: 'Square Appointments Free', free: true, billing: 'monthly', price: 0, pricesIncludeVat: null, includedSeats: 'unlimited' },
+    features: { onlineBooking: true, cardPayments: true },
+    limits: ['Priced per location', 'No employee limit', 'Card fees: 1.75% in person; 1.4% + 25p online for UK cards'],
+    sources: [SQUARE],
+  },
+  {
+    id: 'square-appointments-plus',
+    product: 'Square Appointments',
+    plan: 'Plus',
+    jobs: ['booking'],
+    pricing: { name: 'Square Appointments Plus', billing: 'monthly', price: 2900, pricesIncludeVat: null, includedSeats: 'unlimited' },
+    features: { onlineBooking: true, cardPayments: true },
+    limits: ['£29 per location per month', 'No employee limit', 'Card fees: 1.6% in person; 1.4% + 25p online for UK cards', 'VAT treatment not stated on the pricing page'],
+    sources: [SQUARE],
+  },
+  {
+    id: 'square-appointments-premium',
+    product: 'Square Appointments',
+    plan: 'Premium',
+    jobs: ['booking'],
+    pricing: { name: 'Square Appointments Premium', billing: 'monthly', price: 6900, pricesIncludeVat: null, includedSeats: 'unlimited' },
+    features: { onlineBooking: true, cardPayments: true },
+    limits: ['£69 per location per month', 'No employee limit', 'Card fees: 1.6% in person; 1.4% + 25p online for UK cards', 'VAT treatment not stated on the pricing page'],
+    sources: [SQUARE],
+  },
+];
+
+/** Plans with a complete, verified single-user price: safe to offer as calculator presets. */
+export const presetPlans = softwarePlans.filter((p) => p.sources.length > 0 && (p.pricing.free || (p.pricing.price !== null && p.pricing.pricesIncludeVat !== null)));
