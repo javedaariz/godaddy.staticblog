@@ -28,3 +28,7 @@
 | D23 | 2026-12-09 | Theme switch via `html[data-theme]` with a header toggle, defaulting to the system preference | Adopted | |
 | D24 | 2026-12-09 | New `/discover/` software directory; its compare tray hands off to the cost calculator | Adopted | No new URLs replace old ones |
 | D25 | 2026-12-09 | Site search uses a static JSON index of published pages, lazy-loaded | Adopted | Pagefind later if full-text search is needed |
+| D22 | 2026-12-09 | Analytics: cookieless only, off by default, fixed event allow-list with per-event property allow-list | Adopted | Provider (Plausible or Cloudflare) is the owner's choice (D6) |
+| D23 | 2026-12-09 | Newsletter sign-up only shows when double opt-in is confirmed by a separate variable | Adopted | Avoids promising a confirmation email that isn't sent |
+| D24 | 2026-12-09 | Approved affiliate programmes must record network, terms, website channel and a check within 365 days before links can be paid | Adopted | |
+

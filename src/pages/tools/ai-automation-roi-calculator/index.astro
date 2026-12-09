@@ -45,7 +45,7 @@ const ld = {
     </header>
 
     <div class="calc-grid">
-      <form class="calc-form" data-roi novalidate aria-label="ROI inputs">
+      <form class="calc-form" data-roi data-track-complete="calculator_completed" data-track-tool="ai-automation-roi" novalidate aria-label="ROI inputs">
         {fields.map((group, gi) => (
           <fieldset>
             <legend>{legends[gi]}</legend>

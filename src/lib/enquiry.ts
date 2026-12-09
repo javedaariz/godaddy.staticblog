@@ -28,7 +28,10 @@ export interface EnquiryResult {
   errors: Partial<Record<keyof Enquiry, string>>;
 }
 
-export const LIMITS = { name: 100, company: 120, descriptionMin: 20, descriptionMax: 2000 } as const;
+export const LIMITS = { name: 100, company: 120, descriptionMin: 20, descriptionMax: 2000, links: 3 } as const;
+
+/** Forms completed faster than this are almost always bots. */
+export const MIN_FILL_MS = 3000;
 
 // Things that look like credentials or keys. We ask people to remove them rather than send them.
 const SECRET_PATTERNS: RegExp[] = [
@@ -48,9 +51,11 @@ export function looksLikeSecret(text: string): boolean {
 // Deliberately simple: one @, a dot in the domain, no spaces. The service confirms deliverability.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function validateEnquiry(e: Enquiry, services: string[]): EnquiryResult {
+export function validateEnquiry(e: Enquiry, services: string[], opts: { elapsedMs?: number } = {}): EnquiryResult {
   const errors: EnquiryResult['errors'] = {};
-  const spam = !!(e.website && e.website.trim());
+  // Honeypot filled, or submitted faster than a person could type: treat as a bot.
+  const tooFast = typeof opts.elapsedMs === 'number' && opts.elapsedMs >= 0 && opts.elapsedMs < MIN_FILL_MS;
+  const spam = !!(e.website && e.website.trim()) || tooFast;
   const name = (e.name ?? '').trim();
   const email = (e.email ?? '').trim();
   const company = (e.company ?? '').trim();
@@ -69,6 +74,7 @@ export function validateEnquiry(e: Enquiry, services: string[]): EnquiryResult {
 
   if (description.length < LIMITS.descriptionMin) errors.description = `Tell us a little more (at least ${LIMITS.descriptionMin} characters).`;
   else if (description.length > LIMITS.descriptionMax) errors.description = `Keep it under ${LIMITS.descriptionMax} characters. We can go into detail on a call.`;
+  else if ((description.match(/https?:\/\//gi) ?? []).length > LIMITS.links) errors.description = `Please include no more than ${LIMITS.links} links.`;
   else if (looksLikeSecret(description)) errors.description = 'This looks like it contains a password, key or connection string. Please remove it: never send credentials through this form.';
 
   return { ok: !spam && Object.keys(errors).length === 0, spam, errors };

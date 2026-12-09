@@ -23,6 +23,18 @@ New tests:
 
 Not yet covered (planned for Phase 5): Playwright E2E suite in CI, axe accessibility checks, Lighthouse lab runs, external broken-link checks.
 
+## Phase 4 (9 December 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check | `npm run check` | 0 errors |
+| Unit tests | `npm test` | 98 passed, 0 failed |
+| Default build (nothing configured) | `npm run build` | No analytics script, no newsletter or waitlist form; 0 broken links, SEO 0 problems |
+| Configured build | build with test values for Plausible, newsletter (+ double opt-in), waitlist and enquiry | Script and forms render; privacy policy names Plausible |
+| Browser events | Playwright with the Plausible script stubbed | `finder_completed {niche, job}`, `calculator_completed {tool}`, `outbound_click {product, placement}` recorded; no typed values; 0 console errors |
+
+New tests: `tests/analytics.test.ts` (11): analytics off unless valid, provider configs, event allow-list (incl. `__proto__`), property allow-list and value rules, no personal-data property names, https-only form endpoints, affiliate readiness rules, registry consistency, enquiry time trap and link limit.
+
 ## Phase 3 (9 December 2026)
 
 | Check | Command | Result |

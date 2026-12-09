@@ -9,6 +9,13 @@ Things only you can do. Tick them off as they are done.
 - [ ] Set `PUBLIC_ENQUIRY_ACTION` (a hosted form endpoint, e.g. Formspree or Tally) **or** `PUBLIC_CONTACT_EMAIL`. Without either, service pages say "Enquiries are not open yet".
 - [ ] Update the author bio in `src/data/site.ts` to reflect your real background (architecture, .NET, etc.). Do not add credentials you do not hold.
 
+## Phase 4 switches (see `docs/monetisation-setup.md`)
+
+- [ ] Choose analytics: Plausible (events) or Cloudflare Web Analytics (free, page views only), and add its variables.
+- [ ] Newsletter: create the list, turn on double opt-in, then set `PUBLIC_NEWSLETTER_ACTION`, `PUBLIC_NEWSLETTER_PROVIDER`, `PUBLIC_NEWSLETTER_DOUBLE_OPT_IN=true`.
+- [ ] Optional: `PUBLIC_WAITLIST_ACTION` for template waiting lists.
+- [ ] Turn on the spam filter in your enquiry form service.
+
 ## Before taking money (Phase 4)
 
 - [ ] Business identity for terms and privacy notice: trading name, contact address, ICO registration (data protection fee) status.
