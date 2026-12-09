@@ -1,0 +1,53 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { gbp, fmtDate } from '../../lib/format.ts';
+import { checkDestination, checkoutHosts } from '../../lib/outbound.ts';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = await getCollection('digital-products', (p) => !p.data.draft && p.data.status !== 'retired');
+  return all.map((p) => ({ params: { slug: p.id }, props: { p } }));
+}
+const { p } = Astro.props as { p: CollectionEntry<'digital-products'> };
+const d = p.data;
+const onSale = d.status === 'available';
+if (onSale) {
+  const c = checkDestination(d.checkoutUrl!, checkoutHosts);
+  if (!c.ok) throw new Error(`${p.id}: checkoutUrl ${c.error}`);
+}
+// Product markup only when the product genuinely exists and can be bought.
+const ld = onSale
+  ? [{ '@context': 'https://schema.org', '@type': 'Product', name: d.title, description: d.description, brand: { '@type': 'Brand', name: site.name }, offers: { '@type': 'Offer', price: String(d.price), priceCurrency: 'GBP', availability: 'https://schema.org/InStock', url: `${site.url}/templates/${p.id}/` } }]
+  : [];
+---
+<Base title={d.title} description={d.description} noindex={!onSale} jsonLd={ld}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Templates', href: '/templates/' }, { name: d.title, href: `/templates/${p.id}/` }]} />
+    <div class="service-layout">
+      <div>
+        <p class="eyebrow">{onSale ? 'Template' : 'Planned product'}</p>
+        <h1 class="page-title">{d.title}</h1>
+        <p class="lead-text">{d.summary}</p>
+        {!onSale && <p class="notice"><strong>Not available yet.</strong> This product is {d.status === 'in-progress' ? 'being written' : 'planned'}. The contents and price below are the plan and may change before launch. It cannot be bought yet.</p>}
+        <section class="svc-sec"><h2>Who it is for</h2><ul>{d.audience.map((x) => <li>{x}</li>)}</ul></section>
+        <section class="svc-sec"><h2>{onSale ? 'What is included' : 'What it is planned to include'}</h2><ul class="ticks">{d.contents.map((x) => <li>{x}</li>)}</ul></section>
+        {onSale && d.licence && <section class="svc-sec"><h2>Licence</h2><p>{d.licence}</p></section>}
+        {onSale && d.refunds && <section class="svc-sec"><h2>Refunds</h2><p>{d.refunds}</p></section>}
+        {d.updates.length > 0 && <section class="svc-sec"><h2>Update history</h2><ul>{d.updates.map((u) => <li><time datetime={u.date.toISOString()}>{fmtDate(u.date)}</time>: {u.note}</li>)}</ul></section>}
+      </div>
+      <aside class="price-box" aria-label="Price">
+        <span class="small muted">{onSale ? 'Price' : 'Planned price'}</span>
+        <strong class="price-big">{gbp(d.price)}</strong>
+        <dl><dt>Format</dt><dd>{d.format}</dd></dl>
+        {onSale
+          ? <a class="btn" href={d.checkoutUrl} rel="noopener" data-checkout={p.id}>Buy now</a>
+          : <a class="btn ghost" href="/templates/">See all templates</a>}
+        {onSale && <small class="muted">Secure checkout by our payment provider. We never see your card details.</small>}
+      </aside>
+    </div>
+  </div>
+  {!onSale && <section class="block"><div class="wrap"><Newsletter /></div></section>}
+</Base>

@@ -1,0 +1,16 @@
+---
+// Visible breadcrumb trail plus matching BreadcrumbList structured data.
+import { site } from '../data/site';
+interface Props { items: { name: string; href: string }[] }
+const { items } = Astro.props;
+const all = [{ name: 'Home', href: '/' }, ...items];
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: all.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, site.url).href })),
+};
+---
+<nav class="crumbs" aria-label="Breadcrumb">
+  {all.map((c, i) => (i < all.length - 1 ? <><a href={c.href}>{c.name}</a> / </> : <span aria-current="page">{c.name}</span>))}
+</nav>
+<script type="application/ld+json" set:html={JSON.stringify(ld)} />

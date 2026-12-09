@@ -1,0 +1,60 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { gbp } from '../../lib/format.ts';
+import { site } from '../../data/site';
+
+const products = (await getCollection('digital-products', (p) => !p.data.draft && p.data.status !== 'retired')).sort((a, b) => a.data.order - b.data.order);
+const available = products.filter((p) => p.data.status === 'available');
+const planned = products.filter((p) => p.data.status !== 'available');
+const statusLabel = { proposed: 'Planned', 'in-progress': 'In progress', available: 'Available', retired: 'Retired' } as const;
+---
+<Base title="Templates and toolkits" description="Spreadsheets, checklists and templates for UK small businesses, IT contractors and software architects. See what is available and what is planned.">
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Templates', href: '/templates/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Templates</p>
+      <h1 class="page-title">Templates and toolkits</h1>
+      <p class="lead-text">Practical spreadsheets, checklists and templates built from the same research as our comparisons and calculators.</p>
+    </header>
+
+    {available.length === 0 && (
+      <p class="notice"><strong>Nothing is on sale yet.</strong> The products below are planned. Prices are planned prices and may change before launch. {site.newsletterAction ? 'Join the newsletter to hear when each one is ready.' : ''} In the meantime, the <a href="/tools/software-cost-calculator/">software cost calculator</a> and its spreadsheet are free.</p>
+    )}
+
+    {available.length > 0 && (
+      <section class="block" style="padding-top:0">
+        <div class="section-head"><h2>Available now</h2></div>
+        <div class="grid">
+          {available.map((p) => (
+            <article class="card product-tile">
+              <span class="badge" style="--h:150">Available</span>
+              <h3><a href={`/templates/${p.id}/`}>{p.data.title}</a></h3>
+              <p>{p.data.summary}</p>
+              <div class="meta"><span class="price">{gbp(p.data.price)}</span> · {p.data.format}</div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {planned.length > 0 && (
+      <section class="block" style="padding-top:0">
+        <div class="section-head"><h2>{available.length ? 'Coming later' : 'Planned products'}</h2></div>
+        <div class="grid">
+          {planned.map((p) => (
+            <article class="card product-tile soon-card">
+              <span class="badge" style="--h:35">{statusLabel[p.data.status]}</span>
+              <h3><a href={`/templates/${p.id}/`}>{p.data.title}</a></h3>
+              <p>{p.data.summary}</p>
+              <div class="meta">Planned price {gbp(p.data.price)} · {p.data.format}</div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+  <section class="block"><div class="wrap"><Newsletter /></div></section>
+</Base>

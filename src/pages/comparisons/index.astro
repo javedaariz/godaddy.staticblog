@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import SuggestionCard from '../../components/suggest/SuggestionCard.astro';
+import { niches, nicheKeys } from '../../data/niches';
+import { site } from '../../data/site';
+
+const all = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
+// Software first, then the other niches.
+const order = ['software', ...nicheKeys.filter((k) => k !== 'software')] as typeof nicheKeys;
+const groups = order.map((k) => ({ k, list: all.filter((s) => s.data.niche === k) })).filter((g) => g.list.length);
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Comparisons', url: `${site.url}/comparisons/`, inLanguage: 'en-GB' };
+---
+<Base title="Independent comparisons" description="Side-by-side comparisons with dated prices, sources, pros and cons: business software first, plus cars and mobile phones." noindex={all.length === 0} jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Comparisons', href: '/comparisons/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Comparisons</p>
+      <h1 class="page-title">Independent comparisons</h1>
+      <p class="lead-text">Each comparison answers one real question, shows the prices we found with the date we checked them, and says plainly whether it is based on hands-on testing or desk research. Commission never affects the order. <a href="/editorial-policy/scoring/">How we rank and score</a>.</p>
+    </header>
+    {groups.map((g) => (
+      <section class="block" style="padding-top:1rem">
+        <div class="section-head"><h2>{niches[g.k].title}</h2><a href={`/${g.k}/`}>More {niches[g.k].title.toLowerCase()} →</a></div>
+        <div class="grid">{g.list.map((s) => <SuggestionCard s={s} />)}</div>
+      </section>
+    ))}
+  </div>
+</Base>

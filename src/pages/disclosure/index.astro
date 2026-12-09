@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { programmes } from '../../data/affiliate';
+const approved = programmes.filter((p) => p.status === 'approved');
+---
+<Base title="How we make money" description="How Suggestions Blog is funded: affiliate links, consulting services and digital products, and the rules that keep recommendations independent.">
+  <div class="wrap page prose">
+    <Breadcrumbs items={[{ name: 'How we make money', href: '/disclosure/' }]} />
+    <h1>How we make money</h1>
+    <p class="muted">Last updated 9 December 2026</p>
+    <p>Suggestions Blog is free to read. These are the ways it is, or may be, funded, and the rules that stop money from affecting what we recommend.</p>
+
+    <h2>Affiliate links</h2>
+    {approved.length === 0
+      ? <p>We do not currently have any approved affiliate partnerships, so no link on this site earns a commission today. When that changes, this page will list the providers.</p>
+      : <p>We have affiliate partnerships with: {approved.map((p) => p.name).join(', ')}. If you buy through one of their links we may earn a commission, at no extra cost to you.</p>}
+    <p>Every affiliate link is labelled "Affiliate link" next to it, and any page that contains one says so at the top, before the first link. Links to providers we have no partnership with are ordinary links.</p>
+
+    <h2>Consulting services</h2>
+    <p>We sell <a href="/services/">technology consulting</a>. Where an article relates to a service we offer, recommendations are made in exactly the same way, and we will say so if off-the-shelf software is the better answer.</p>
+
+    <h2>Templates and digital products</h2>
+    <p>We plan to sell <a href="/templates/">templates and toolkits</a>. None is on sale until it is finished, and we never present a planned product as available.</p>
+
+    <h2>Advertising</h2>
+    <p>We do not run display advertising. If that ever changes, adverts will be clearly labelled and will not load advertising cookies without your consent.</p>
+
+    <h2>What never affects our recommendations</h2>
+    <ul>
+      <li>Commission rates or whether a provider has an affiliate programme.</li>
+      <li>Free products, trials or payments from providers. We do not accept payment for inclusion or ranking.</li>
+      <li>Whether a recommendation could lead to consulting work.</li>
+    </ul>
+    <p>See the <a href="/editorial-policy/scoring/">scoring methodology</a> for exactly how rankings are worked out.</p>
+  </div>
+</Base>

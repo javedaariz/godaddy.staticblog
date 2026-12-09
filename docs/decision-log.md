@@ -10,3 +10,8 @@
 | D5 | 2026-12-09 | Checkout provider for digital products | Deferred to Phase 4 | Merchant of record (Lemon Squeezy, Paddle or Payhip) |
 | D6 | 2026-12-09 | Analytics provider | Deferred to Phase 4 | Cookieless (Cloudflare Web Analytics or Plausible) |
 | D7 | 2026-12-09 | `/software/` URL kept and relabelled "Business Software" rather than moved | Proposed | Avoids redirecting a page published days ago |
+| D8 | 2026-12-09 | Phase 1 built against Option A and GitHub Pages while D1/D2 are open | Adopted (owner asked to start Phase 1) | Nothing built in Phase 1 needs a backend; switching to Cloudflare Pages later only adds `_headers` |
+| D9 | 2026-12-09 | Consulting enquiries go to a hosted form service (`PUBLIC_ENQUIRY_ACTION`), mailto fallback, hidden if neither is set | Adopted | No lead data in the repo or on our infrastructure |
+| D10 | 2026-12-09 | Digital products are "proposed" with planned prices; a Buy button only renders for status `available` with an allow-listed hosted checkout URL, licence and refund terms (enforced by the content schema) | Adopted | |
+| D11 | 2026-12-09 | Affiliate links: direct links (no cloaking), `rel="sponsored"` plus visible label only when the programme is approved; build fails otherwise. All programmes currently `not-applied` | Adopted | |
+| D12 | 2026-12-09 | Sitemap excludes any page whose built HTML is noindex (replaces the hard-coded empty-hub list) | Adopted | |

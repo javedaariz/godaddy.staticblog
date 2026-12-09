@@ -1,23 +1,23 @@
 ---
-import { site, nav, categories, categoryKeys } from '../data/site';
+import { site, nav, headerCta } from '../data/site';
 const path = Astro.url.pathname;
 const current = (href: string) => (path === href || (href !== '/' && path.startsWith(href)) ? 'page' : undefined);
 ---
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="/"><i aria-hidden="true">S</i>{site.name}</a>
+    <a class="brand" href="/" aria-label={`${site.name} home`}><i aria-hidden="true">S</i><span>{site.name}</span></a>
     <nav class="nav" aria-label="Main">
       {nav.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
-      <a class="btn sm" href="/ask/">Ask for a suggestion</a>
+      <a class="btn sm" href={headerCta.href}>{headerCta.label}</a>
     </nav>
     <details class="mobile">
       <summary class="menu-btn">Menu</summary>
       <nav aria-label="Mobile">
         {nav.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
-        <a href="/ask/">Ask for a suggestion</a>
         <hr />
-        {categoryKeys.map((k) => <a href={`/${k}/`} class="sub">{categories[k].title}</a>)}
+        <a href={headerCta.href} class="strong">{headerCta.label}</a>
         <a href="/about/" class="sub">About</a>
+        <a href="/blog/" class="sub">All guides</a>
       </nav>
     </details>
   </div>

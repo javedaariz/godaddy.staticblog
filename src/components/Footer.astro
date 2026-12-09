@@ -1,5 +1,5 @@
 ---
-import { site, categories, categoryKeys } from '../data/site';
+import { site, nav, categories, categoryKeys } from '../data/site';
 import { niches, nicheKeys } from '../data/niches';
 const year = new Date().getFullYear();
 const social = Object.entries(site.social).filter(([, v]) => v);
@@ -7,37 +7,45 @@ const social = Object.entries(site.social).filter(([, v]) => v);
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
-      <div>
-        <h4>{site.name}</h4>
-        <p>{site.tagline}. Dated, sourced and answer-first.</p>
+      <div class="foot-brand">
+        <a class="brand on-navy" href="/"><i aria-hidden="true">S</i>{site.name}</a>
+        <p><strong>{site.slogan}</strong></p>
+        <p>Independent software comparisons, free calculators and practical guides for UK businesses and technology professionals. Prices dated and sourced.</p>
       </div>
       <div>
-        <h4>Suggestions</h4>
+        <h4>Explore</h4>
+        {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      </div>
+      <div>
+        <h4>Comparisons and tools</h4>
+        <a href="/find/">Budget Finder</a>
+        <a href="/tools/software-cost-calculator/">Software cost calculator</a>
         {nicheKeys.map((k) => <a href={`/${k}/`}>{niches[k].title}</a>)}
-        <a href="/find/">Budget finder</a>
         <a href="/ask/">Ask for a suggestion</a>
       </div>
       <div>
         <h4>Guides</h4>
         {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
+        <a href="/blog/">All guides</a>
       </div>
       <div>
-        <h4>Site</h4>
-        <a href="/blog/">All guides</a>
-        <a href="/tools/">Free tools</a>
-        <a href="/about/">About</a>
+        <h4>About</h4>
+        <a href="/about/">About us</a>
+        <a href={`/authors/${site.author.slug}/`}>Author</a>
         <a href="/editorial-policy/">Editorial policy</a>
+        <a href="/editorial-policy/scoring/">How we rank and score</a>
+        <a href="/disclosure/">How we make money</a>
         <a href="/contact/">Contact</a>
-        <a href="/rss.xml">RSS feed</a>
       </div>
       <div>
         <h4>Legal</h4>
         <a href="/privacy/">Privacy policy</a>
         <a href="/terms/">Terms of use</a>
         <a href="/sitemap/">Sitemap</a>
+        <a href="/rss.xml">RSS feed</a>
         {social.map(([k, v]) => <a href={v} rel="me noopener" target="_blank">{k === 'x' ? 'X' : k[0].toUpperCase() + k.slice(1)}</a>)}
       </div>
     </div>
-    <p class="copy">© {year} {site.name}. General information only, not financial, tax, legal or medical advice.</p>
+    <p class="copy">© {year} {site.name}. General information only, not financial, tax, legal or medical advice. Some pages may contain affiliate links, always labelled; see <a href="/disclosure/" style="display:inline">how we make money</a>.</p>
   </div>
 </footer>

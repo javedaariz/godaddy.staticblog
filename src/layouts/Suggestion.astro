@@ -37,7 +37,7 @@ const ld = [
     dateModified: d.updatedDate.toISOString(),
     inLanguage: 'en-GB',
     mainEntityOfPage: url,
-    author: { '@type': 'Person', name: site.author.name, url: `${site.url}/about/` },
+    author: { '@type': 'Person', name: site.author.name, url: `${site.url}/authors/${site.author.slug}/` },
     publisher: { '@type': 'Organization', name: site.name, url: site.url },
   },
   {
@@ -59,6 +59,7 @@ const ld = [
     ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
     : []),
 ];
+import Disclosure from '../components/Disclosure.astro';
 ---
 <Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld}>
   <div class="wrap suggestion" style={`--h:${n.hue}`}>
@@ -69,7 +70,7 @@ const ld = [
       <p class="asked"><span>The question</span>“{d.question}”</p>
       <h1>{d.title}</h1>
       <p class="byline">
-        <span>By <strong>{site.author.name}</strong></span>
+        <span>By <a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a></span>
         <span>Updated <time datetime={d.updatedDate.toISOString()}>{fmt(d.updatedDate)}</time></span>
         <span>Prices checked <time datetime={d.pricesChecked.toISOString()}>{fmt(d.pricesChecked)}</time></span>
         <span>{d.products.length} options compared</span>
@@ -82,7 +83,7 @@ const ld = [
 
     <Picks s={s} />
 
-    {d.affiliate && <p class="notice"><strong>Disclosure:</strong> some links on this page are affiliate links. We may earn a commission if you buy, at no extra cost to you. It never changes what we suggest.</p>}
+    {(d.affiliate || d.products.some((x) => x.link && x.linkType === 'affiliate')) && <Disclosure kind="affiliate" />}
     {evidence === 'research' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and {d.niche === 'software' ? 'provider documentation' : 'expert reviews'}. We have not tested these ourselves yet. {n.notice}</p>}
     {evidence === 'partial' && <p class="notice"><strong>Partially tested:</strong> some products have been tried hands-on; see the test log for exactly what was done. {n.notice}</p>}
     {evidence === 'tested' && n.notice && <p class="notice">{n.notice}</p>}
@@ -117,7 +118,7 @@ const ld = [
 
     <section class="authorbox" aria-label="About the author">
       <span class="avatar" aria-hidden="true">{site.author.name[0]}</span>
-      <div><strong>{site.author.name}</strong> · {site.author.role}<p>{site.author.bio} <a href="/editorial-policy/">How we research suggestions</a>.</p></div>
+      <div><a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a> · {site.author.role}<p>{site.author.bio} <a href="/editorial-policy/">How we research suggestions</a>.</p></div>
     </section>
 
     <AskBox niche={d.niche} />

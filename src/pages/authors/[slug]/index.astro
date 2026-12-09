@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { site, categories } from '../../../data/site';
+import { niches } from '../../../data/niches';
+import { fmtDate } from '../../../lib/format.ts';
+
+export function getStaticPaths() {
+  return [{ params: { slug: site.author.slug } }];
+}
+const a = site.author;
+const url = `${site.url}/authors/${a.slug}/`;
+const sameAs = Object.values(site.social).filter(Boolean);
+const posts = (await getCollection('posts', (p) => !p.data.draft)).map((p) => ({ title: p.data.title, href: `/${p.data.category}/${p.id}/`, section: categories[p.data.category].title, date: p.data.updatedDate }));
+const comps = (await getCollection('suggestions', (s) => !s.data.draft)).map((s) => ({ title: s.data.title, href: `/${s.data.niche}/${s.id}/`, section: niches[s.data.niche].title, date: s.data.updatedDate }));
+const work = [...comps, ...posts].sort((x, y) => +y.date - +x.date);
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url,
+  mainEntity: { '@type': 'Person', name: a.name, jobTitle: a.role, description: a.bio, url, ...(sameAs.length ? { sameAs } : {}) },
+};
+---
+<Base title={`${a.name}, ${a.role}`} description={`About ${a.name}, who researches and writes ${site.name}: background, how the research is done, and everything published so far.`} jsonLd={[ld]}>
+  <div class="wrap page">
+    <Breadcrumbs items={[{ name: 'Authors', href: '/authors/' }, { name: a.name, href: `/authors/${a.slug}/` }]} />
+    <div class="authorbox" style="border:0;margin:0 0 1rem;padding:0">
+      <span class="avatar lg" aria-hidden="true">{a.name[0]}</span>
+      <div><h1 style="margin:0">{a.name}</h1><p>{a.role}</p></div>
+    </div>
+    <div class="prose">
+      <p>{a.bio}</p>
+      <h2>How the research is done</h2>
+      <p>Every comparison and guide says whether it is based on hands-on testing or on research from official sources, and shows when prices and facts were last checked. Read the <a href="/editorial-policy/">editorial policy</a>, the <a href="/editorial-policy/scoring/">scoring methodology</a> and <a href="/disclosure/">how the site makes money</a>.</p>
+      <h2>Published work</h2>
+      <ul class="work-list">
+        {work.map((w) => <li><a href={w.href}>{w.title}</a> <span class="small muted">· {w.section} · updated {fmtDate(w.date)}</span></li>)}
+      </ul>
+    </div>
+  </div>
+</Base>

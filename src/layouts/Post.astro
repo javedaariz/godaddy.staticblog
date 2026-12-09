@@ -28,7 +28,7 @@ const ld = [
     dateModified: d.updatedDate.toISOString(),
     inLanguage: 'en-GB',
     mainEntityOfPage: url,
-    author: { '@type': 'Person', name: site.author.name, url: `${site.url}/about/` },
+    author: { '@type': 'Person', name: site.author.name, url: `${site.url}/authors/${site.author.slug}/` },
     publisher: { '@type': 'Organization', name: site.name, url: site.url },
   },
   {
@@ -41,6 +41,7 @@ const ld = [
     ],
   },
 ];
+import Disclosure from '../components/Disclosure.astro';
 ---
 <Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld}>
   <div class="wrap">
@@ -51,7 +52,7 @@ const ld = [
       <span class="badge">{c.title}</span>
       <h1 style="margin-top:.6rem">{d.title}</h1>
       <p class="byline">
-        <span>By <strong>{site.author.name}</strong></span>
+        <span>By <a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a></span>
         <span>Published <time datetime={d.pubDate.toISOString()}>{fmt(d.pubDate)}</time></span>
         <span>Last updated <time datetime={d.updatedDate.toISOString()}>{fmt(d.updatedDate)}</time></span>
         <span>{minutes} min read</span>
@@ -60,7 +61,7 @@ const ld = [
 
     <div class="answer"><b class="label">The short answer</b><p>{d.summary}</p></div>
 
-    {d.affiliate && <p class="notice"><strong>Disclosure:</strong> this article contains affiliate links. We may earn a commission if you buy through them, at no extra cost to you. It never changes what we recommend.</p>}
+    {d.affiliate && <Disclosure kind="affiliate" />}
     {d.handsOn === 'no' && <p class="notice"><strong>Overview, not a review:</strong> we have not hands-on tested the products mentioned here. Treat this as a starting list and check prices and features on each provider's site.</p>}
     {notice === 'finance' && <p class="notice"><strong>General information, not financial advice.</strong> Rules and rates change. Check GOV.UK or speak to a regulated adviser or accountant before you act.</p>}
     {notice === 'health' && <p class="notice"><strong>Not medical advice.</strong> This is general information. For personal health questions, speak to your GP, pharmacist or NHS 111.</p>}
@@ -87,7 +88,7 @@ const ld = [
 
     <section class="authorbox" aria-label="About the author">
       <span class="avatar" aria-hidden="true">{site.author.name[0]}</span>
-      <div><strong>{site.author.name}</strong> · {site.author.role}<p>{site.author.bio} <a href="/editorial-policy/">How we write and check articles</a>.</p></div>
+      <div><a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a> · {site.author.role}<p>{site.author.bio} <a href="/editorial-policy/">How we write and check articles</a>.</p></div>
     </section>
   </div>
 

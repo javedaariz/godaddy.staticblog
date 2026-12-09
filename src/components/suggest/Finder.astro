@@ -64,7 +64,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
       <fieldset class="seg jobs">
         <legend>Job to do</legend>
         {Object.entries(jobs).map(([k, j], i) => (
-          <label style="--h:268"><input type="radio" name="job" value={k} checked={i === 0} /><span>{j.label}</span></label>
+          <label style="--h:186"><input type="radio" name="job" value={k} checked={i === 0} /><span>{j.label}</span></label>
         ))}
       </fieldset>
       <div class="soft-row">
