@@ -1,4 +1,4 @@
-// Plan-level software pricing for the Budget Finder and the Software Cost Calculator.
+// Plan-level software pricing for the Software Finder and the Software Cost Calculator.
 //
 // Every price is in pence, exactly as the provider publishes it, with the page it
 // came from and the date it was checked. Anything we could not confirm is `null`
@@ -8,7 +8,24 @@
 import type { PlanPrice } from '../lib/pricing.ts';
 
 export type Job = 'accounting' | 'invoicing' | 'booking';
-export type Feature = 'invoices' | 'receipts' | 'mtdIt' | 'vatReturns' | 'onlineBooking' | 'cardPayments';
+export type Feature =
+  // What the software does
+  | 'invoices' | 'receipts' | 'mtdIt' | 'vatReturns' | 'onlineBooking' | 'cardPayments'
+  // Integrations
+  | 'bankFeeds' | 'apiAccess' | 'calendarSync'
+  // Security and privacy
+  | 'twoFactor' | 'ukEuData' | 'dataExport'
+  // Hosting
+  | 'cloud' | 'selfHosted';
+
+export type FeatureGroup = 'feature' | 'integration' | 'security' | 'hosting';
+export type BusinessType = 'sole-trader' | 'limited-company' | 'partnership';
+
+export const businessTypes: Record<BusinessType, string> = {
+  'sole-trader': 'Sole trader or freelancer',
+  'limited-company': 'Limited company',
+  partnership: 'Partnership',
+};
 
 export const jobs: Record<Job, { label: string; blurb: string; guide?: { href: string; label: string } }> = {
   accounting: {
@@ -20,19 +37,49 @@ export const jobs: Record<Job, { label: string; blurb: string; guide?: { href: s
   booking: { label: 'Booking', blurb: 'Let clients book appointments online and take payments.' },
 };
 
-export const features: Record<Feature, { label: string; jobs: Job[] }> = {
-  invoices: { label: 'Send invoices', jobs: ['accounting', 'invoicing'] },
-  receipts: { label: 'Receipt capture', jobs: ['accounting', 'invoicing'] },
-  mtdIt: { label: 'MTD for Income Tax', jobs: ['accounting'] },
-  vatReturns: { label: 'VAT returns to HMRC', jobs: ['accounting'] },
-  onlineBooking: { label: 'Online booking page', jobs: ['booking'] },
-  cardPayments: { label: 'Take card payments', jobs: ['booking', 'invoicing'] },
+const ALL: Job[] = ['accounting', 'invoicing', 'booking'];
+
+// Every requirement a reader can set. Plans record true (provider says yes), false (provider
+// says no) or leave it out / null (not confirmed). Unconfirmed is never treated as yes.
+export const features: Record<Feature, { label: string; jobs: Job[]; group: FeatureGroup }> = {
+  invoices: { label: 'Send invoices', jobs: ['accounting', 'invoicing'], group: 'feature' },
+  receipts: { label: 'Receipt capture', jobs: ['accounting', 'invoicing'], group: 'feature' },
+  mtdIt: { label: 'MTD for Income Tax', jobs: ['accounting'], group: 'feature' },
+  vatReturns: { label: 'VAT returns to HMRC', jobs: ['accounting'], group: 'feature' },
+  onlineBooking: { label: 'Online booking page', jobs: ['booking'], group: 'feature' },
+  cardPayments: { label: 'Take card payments', jobs: ['booking', 'invoicing'], group: 'feature' },
+  bankFeeds: { label: 'Bank feeds', jobs: ['accounting'], group: 'integration' },
+  apiAccess: { label: 'Public API', jobs: ALL, group: 'integration' },
+  calendarSync: { label: 'Calendar sync', jobs: ['booking'], group: 'integration' },
+  twoFactor: { label: 'Two-step sign-in', jobs: ALL, group: 'security' },
+  ukEuData: { label: 'Data stored in the UK or EU', jobs: ALL, group: 'security' },
+  dataExport: { label: 'Export all your data', jobs: ALL, group: 'security' },
+  cloud: { label: 'Cloud-hosted (nothing to install)', jobs: ALL, group: 'hosting' },
+  selfHosted: { label: 'Can run on your own servers', jobs: ALL, group: 'hosting' },
+};
+
+export const featureGroups: Record<FeatureGroup, string> = {
+  feature: 'Features',
+  integration: 'Integrations',
+  security: 'Security and privacy',
+  hosting: 'Hosting',
 };
 
 export interface Source { title: string; url: string; checked: string }
 
+export interface PriceRecord {
+  /** ISO date the price was seen on the provider page. */
+  date: string;
+  price: number | null;
+  promo: { price: number; periods: number } | null;
+  pricesIncludeVat: boolean | null;
+  source: string | null;
+}
+
 export interface SoftwarePlan {
   id: string;
+  /** Product id in src/data/products.ts. */
+  productId: string;
   product: string;
   plan: string;
   jobs: Job[];
@@ -48,6 +95,10 @@ export interface SoftwarePlan {
   guide?: string;
   /** Shown when we could not check this plan. */
   reviewNote?: string;
+  /** Business types the provider says the plan is for. Omitted = no restriction published. */
+  suitableFor?: BusinessType[];
+  /** Every price we have recorded, oldest first. The last entry must match `pricing`. Append, never edit. */
+  priceHistory: PriceRecord[];
 }
 
 const XERO_SIMPLE: Source = { title: 'Xero UK: Plans for simpler business needs', url: 'https://www.xero.com/uk/pricing-plans/simple-business/', checked: '2026-12-09' };
@@ -60,9 +111,11 @@ const SQUARE: Source = { title: 'Square UK: Appointments pricing', url: 'https:/
 const ZOHO: Source = { title: 'Zoho Invoice: Is it free?', url: 'https://zoho.com/invoice/kb/general/invoices-creation-free.html', checked: '2026-12-09' };
 const ACCT = '/software/best-accounting-software-for-sole-traders/';
 
-export const softwarePlans: SoftwarePlan[] = [
+const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
   {
     id: 'xero-simple',
+    productId: 'xero',
+    suitableFor: ['sole-trader'],
     product: 'Xero',
     plan: 'Simple',
     jobs: ['accounting', 'invoicing'],
@@ -75,6 +128,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'xero-ignite',
+    productId: 'xero',
     product: 'Xero',
     plan: 'Ignite',
     jobs: ['accounting', 'invoicing'],
@@ -87,6 +141,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'xero-grow',
+    productId: 'xero',
     product: 'Xero',
     plan: 'Grow',
     jobs: ['accounting', 'invoicing'],
@@ -99,6 +154,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'freeagent-sole-trader-monthly',
+    productId: 'freeagent',
+    suitableFor: ['sole-trader'],
     product: 'FreeAgent',
     plan: 'Sole trader (monthly)',
     jobs: ['accounting', 'invoicing'],
@@ -111,6 +168,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'freeagent-sole-trader-annual',
+    productId: 'freeagent',
+    suitableFor: ['sole-trader'],
     product: 'FreeAgent',
     plan: 'Sole trader (annual)',
     jobs: ['accounting', 'invoicing'],
@@ -123,6 +182,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'clear-books-sole-trader-free',
+    productId: 'clear-books',
+    suitableFor: ['sole-trader'],
     product: 'Clear Books',
     plan: 'Sole Trader Free',
     jobs: ['accounting'],
@@ -134,6 +195,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'clear-books-sole-trader',
+    productId: 'clear-books',
+    suitableFor: ['sole-trader'],
     product: 'Clear Books',
     plan: 'Sole Trader',
     jobs: ['accounting', 'invoicing'],
@@ -145,6 +208,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'clear-books-sole-trader-plus',
+    productId: 'clear-books',
+    suitableFor: ['sole-trader'],
     product: 'Clear Books',
     plan: 'Sole Trader Plus',
     jobs: ['accounting', 'invoicing'],
@@ -156,6 +221,8 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'quickbooks-sole-trader',
+    productId: 'quickbooks',
+    suitableFor: ['sole-trader'],
     product: 'QuickBooks',
     plan: 'Sole Trader',
     jobs: ['accounting', 'invoicing'],
@@ -169,6 +236,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'sage-sole-trader',
+    productId: 'sage',
     product: 'Sage Accounting',
     plan: 'Sole trader plans',
     jobs: ['accounting', 'invoicing'],
@@ -181,6 +249,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'zoho-invoice',
+    productId: 'zoho-invoice',
     product: 'Zoho Invoice',
     plan: 'Free',
     jobs: ['invoicing'],
@@ -191,6 +260,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'square-appointments-free',
+    productId: 'square-appointments',
     product: 'Square Appointments',
     plan: 'Free',
     jobs: ['booking'],
@@ -201,6 +271,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'square-appointments-plus',
+    productId: 'square-appointments',
     product: 'Square Appointments',
     plan: 'Plus',
     jobs: ['booking'],
@@ -211,6 +282,7 @@ export const softwarePlans: SoftwarePlan[] = [
   },
   {
     id: 'square-appointments-premium',
+    productId: 'square-appointments',
     product: 'Square Appointments',
     plan: 'Premium',
     jobs: ['booking'],
@@ -220,6 +292,20 @@ export const softwarePlans: SoftwarePlan[] = [
     sources: [SQUARE],
   },
 ];
+
+// Price history. The first record of each plan is the price as first checked. When a price
+// changes, update `pricing` above AND append a record here, so history is never lost.
+const history: Record<string, PriceRecord[]> = {};
+
+const initial = (p: Omit<SoftwarePlan, 'priceHistory'>): PriceRecord => ({
+  date: p.sources[0]?.checked ?? '2026-12-09',
+  price: p.pricing.price,
+  promo: p.pricing.promo ?? null,
+  pricesIncludeVat: p.pricing.pricesIncludeVat,
+  source: p.sources[0]?.url ?? null,
+});
+
+export const softwarePlans: SoftwarePlan[] = plans.map((p) => ({ ...p, priceHistory: history[p.id] ?? [initial(p)] }));
 
 /** Plans with a complete, verified single-user price: safe to offer as calculator presets. */
 export const presetPlans = softwarePlans.filter((p) => p.sources.length > 0 && (p.pricing.free || (p.pricing.price !== null && p.pricing.pricesIncludeVat !== null)));

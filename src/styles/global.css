@@ -549,3 +549,39 @@ ul.crosses li::before { content: '×'; position: absolute; left: .25rem; color: 
 .brand span, .brand { white-space: nowrap; }
 section.block:has(> .wrap:empty) { display: none; }
 @media (min-width: 64rem) { .foot-grid { grid-template-columns: 1.5fr repeat(5, 1fr); } }
+
+/* ============ Phase 2: Software Finder ============ */
+.reqs { border: 0; padding: 0; margin: 0; }
+.reqs legend { font-weight: 650; font-size: .95rem; margin-bottom: .5rem; }
+.req-grid { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.req { display: grid; gap: .2rem; }
+.req label { font-size: .9rem; font-weight: 550; }
+.req select, .finder .field select { font: inherit; font-size: .92rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem; width: 100%; }
+.reqs-more { border: 1px solid var(--line); border-radius: 12px; padding: .6rem .9rem; background: var(--bg); }
+.reqs-more summary { cursor: pointer; font-weight: 650; }
+.reqs-more[open] summary { margin-bottom: .7rem; }
+.why { list-style: none; margin: 0; padding: .6rem .8rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: .25rem; font-size: .92rem; }
+.no-txt { color: hsl(5 60% 40%); }
+@media (prefers-color-scheme: dark) { .no-txt { color: hsl(5 65% 72%); } }
+.match { font-size: .8rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.rank-chip { display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.6rem; padding: 0 .35rem; border-radius: 8px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 750; }
+.ruled-out { padding-left: 1.2rem; font-size: .92rem; }
+
+/* ROI calculator */
+.calc-grid { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 62rem) { .calc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.calc-form { display: grid; gap: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); padding: 1.3rem; box-shadow: var(--shadow); }
+.calc-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .8rem; }
+.calc-form legend { font-weight: 750; margin-bottom: .3rem; }
+.calc-form .two { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.calc-form input, .calc-form select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .6rem .75rem; width: 100%; }
+.roi-out { display: grid; gap: 1rem; }
+.roi-cards { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.roi-card { padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.roi-card dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+.roi-card dd { margin: .2rem 0 0; font-size: 1.5rem; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.roi-card small { display: block; font-size: .82rem; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.roi-card.cash { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+.roi-table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.roi-table td, .roi-table th { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); }
+.roi-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }

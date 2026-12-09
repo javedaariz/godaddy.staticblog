@@ -1,4 +1,4 @@
-// Shared software pricing engine, used by the Budget Finder, the 12-month
+// Shared software pricing engine, used by the Software Finder, the 12-month
 // Software Cost Calculator and the regression tests in tests/pricing.test.ts.
 //
 // Rules
@@ -187,4 +187,13 @@ export function parsePounds(input: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const [w, f = ''] = t.split('.');
   return Number(w) * 100 + Number((f + '00').slice(0, 2));
+}
+
+/** Regular monthly and first-year cost per user, rounded to the penny. null when the total is unknown. */
+export function perUser(r: Pick<CostResult, 'regularMonthly' | 'firstYear'>, seats: number): { monthly: number | null; firstYear: number | null } {
+  const n = Math.max(1, Math.floor(seats));
+  return {
+    monthly: r.regularMonthly === null ? null : Math.round(r.regularMonthly / n),
+    firstYear: r.firstYear === null ? null : Math.round(r.firstYear / n),
+  };
 }

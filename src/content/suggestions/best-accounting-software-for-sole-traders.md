@@ -208,7 +208,7 @@ sources:
 
 ## Work out your real cost
 
-Introductory offers make first-year prices look very different from what you'll pay afterwards. Put your shortlist into the [12-month software cost calculator](/tools/software-cost-calculator/?plans=freeagent-sole-trader-monthly,xero-simple) to see the amount due today, the first-year total and the regular monthly cost side by side, or use the [Budget Finder](/find/?niche=software&job=accounting&budget=20&seats=1&vat=ex) to filter by budget, team size and must-have features.
+Introductory offers make first-year prices look very different from what you'll pay afterwards. Put your shortlist into the [12-month software cost calculator](/tools/software-cost-calculator/?plans=freeagent-sole-trader-monthly,xero-simple) to see the amount due today, the first-year total and the regular monthly cost side by side, or use the [Software Finder](/find/?niche=software&job=accounting&budget=20&seats=1&vat=ex) to filter by budget, team size and must-have features.
 
 ## How we chose
 

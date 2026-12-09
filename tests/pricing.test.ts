@@ -127,3 +127,12 @@ test('parse and format', () => {
   assert.equal(fmt(158333), '£1,583.33');
   assert.equal(fmt(0), '£0.00');
 });
+
+test('per-user cost divides the full cost, including extra seats', async () => {
+  const { perUser } = await import('../src/lib/pricing.ts');
+  const r = calculate({ name: 'T', billing: 'monthly', price: 1000, pricesIncludeVat: false, includedSeats: 1, extraSeat: 500 }, 3, 'ex');
+  assert.equal(r.regularMonthly, 2000);
+  assert.deepEqual(perUser(r, 3), { monthly: 667, firstYear: 8000 });
+  assert.deepEqual(perUser({ regularMonthly: null, firstYear: null }, 3), { monthly: null, firstYear: null });
+  assert.deepEqual(perUser(r, 0), { monthly: 2000, firstYear: 24000 });
+});

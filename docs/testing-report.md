@@ -23,6 +23,25 @@ New tests:
 
 Not yet covered (planned for Phase 5): Playwright E2E suite in CI, axe accessibility checks, Lighthouse lab runs, external broken-link checks.
 
+## Phase 2 (9 December 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check | `npm run check` | 0 errors |
+| Unit tests | `npm test` | 75 passed, 0 failed |
+| Build + internal links | `npm run build` | 118 HTML files, 0 broken links |
+| SEO check | postbuild | 55 indexable, 12 noindex, 0 problems |
+| Browser smoke test | Playwright, Chromium, finder (desktop + mobile), ROI calculator, cost calculator | Rendered, 0 console errors |
+
+New tests:
+
+- `tests/software-finder-v2.test.ts` (17): must-haves exclude confirmed-missing plans, unknown must-haves go to needs checking, business type and price preference rules, weights applied, ranking ties by cost, over-budget alternatives with the gap explained, seat limits, promotional vs post-offer cost, zero budget admits only free plans, scores stay within 0–100 for extreme inputs, catalogue integrity (every plan has a product, unknowns are `null`, price history dated and sourced).
+- `tests/roi.test.ts` (7): productivity value kept separate from cash savings, worked example checked by hand, zero costs without division by zero, maintenance larger than savings, validation of missing/negative/too-large/non-integer values, extreme inputs stay finite.
+- `tests/pricing.test.ts`: per-user cost, including unknown seat pricing.
+- `tests/outbound.test.ts`: independence test now covers the product catalogue, finder plan data and ROI code.
+
+Screenshots: `/mnt/project-files/suggestions-redesign/phase2/`.
+
 ## Phase 0 baseline (9 December 2026)
 
 27/27 tests passed, build passed (40 pages), 91 HTML files with 0 broken links, 0 vulnerabilities.

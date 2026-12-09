@@ -1,5 +1,5 @@
 ---
-// Budget Finder.
+// Software Finder.
 // - Cars and mobiles: pick a budget and priorities; filters the products from our comparisons.
 // - Software: pick a job, a regular monthly budget, team size and features; prices each plan
 //   with the shared engine in src/lib/pricing.ts (the same one the cost calculator uses).
@@ -7,7 +7,9 @@
 // keeps the URL shareable: ?niche=&budget=&p= (all niches) plus &job=&seats=&vat= (software).
 import { niches, nicheKeys, formatPrice, type NicheKey } from '../../data/niches';
 import type { FinderItem } from '../../data/finder';
-import { softwarePlans, jobs, features } from '../../data/software-plans';
+import { jobs, features, featureGroups, businessTypes } from '../../data/software-plans';
+import { finderPlans } from '../../data/finder-plans';
+import { finderWeights } from '../../data/scoring';
 interface Props { items: FinderItem[]; fixed?: NicheKey; start?: NicheKey; heading?: string; intro?: string; uid?: string; syncUrl?: boolean }
 const {
   items,
@@ -21,7 +23,9 @@ const {
 const start: NicheKey = fixed ?? startProp ?? 'software';
 const sorted = [...items].filter((i) => i.niche !== 'software').sort((a, b) => b.score - a.score);
 const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
-const soft = { plans: softwarePlans, jobs, features };
+const soft = { plans: finderPlans, jobs, features, weights: finderWeights.map((w) => ({ key: w.key, weight: w.weight })) };
+const groupOrder = ['feature', 'integration', 'security', 'hosting'] as const;
+const byGroup = (g: string) => Object.entries(features).filter(([, f]) => f.group === g);
 const gStart = start === 'software' ? 'mobiles' : start;
 ---
 <section class="finder" data-finder data-fixed={fixed ?? ''} data-start={start} data-sync={syncUrl ? '1' : ''} aria-labelledby={`${uid}-h`}>
@@ -85,12 +89,49 @@ const gStart = start === 'software' ? 'mobiles' : start;
           <small class="err" id={`${uid}-seats-err`} data-err="seats" hidden></small>
         </div>
       </div>
-      <fieldset class="prio">
-        <legend>Must have <span class="muted">(optional)</span></legend>
-        <div data-feats>
-          {Object.entries(features).map(([k, f]) => <label data-jobs={f.jobs.join(' ')}><input type="checkbox" name="feat" value={k} /><span>{f.label}</span></label>)}
+      <div class="soft-row">
+        <div class="field">
+          <label for={`${uid}-biz`}>Business type</label>
+          <select id={`${uid}-biz`} name="biz">
+            <option value="">Any / not sure</option>
+            {Object.entries(businessTypes).map(([k, v]) => <option value={k}>{v}</option>)}
+          </select>
+          <small class="muted">Plans the provider restricts to other business types are excluded.</small>
         </div>
-      </fieldset>
+        <div class="field">
+          <label for={`${uid}-price`}>Free or paid</label>
+          <select id={`${uid}-price`} name="price">
+            <option value="any">Either</option>
+            <option value="free">Free plans only</option>
+            <option value="paid">Paid plans only</option>
+          </select>
+        </div>
+      </div>
+      {groupOrder.map((g, gi) => {
+        const body = (
+          <div class="req-grid" data-group={g}>
+            {byGroup(g).map(([k, f]) => (
+              <div class="req" data-jobs={f.jobs.join(' ')}>
+                <label for={`${uid}-r-${k}`}>{f.label}</label>
+                <select id={`${uid}-r-${k}`} name="req" data-key={k}>
+                  <option value="">Don't mind</option>
+                  <option value="nice">Nice to have</option>
+                  <option value="must">Must have</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        );
+        return gi === 0 ? (
+          <fieldset class="reqs"><legend>What it needs to do <span class="muted">(optional)</span></legend>{body}</fieldset>
+        ) : (
+          <details class="reqs-more" data-more={g}>
+            <summary>{featureGroups[g]} <span class="muted small">(optional)</span></summary>
+            {body}
+          </details>
+        );
+      })}
+      <p class="small muted">"Must have" is a hard requirement: plans that don't confirm it are never shown as a match. "Nice to have" only affects the order. <a href="/editorial-policy/scoring/#finder">How results are ranked</a>.</p>
     </div>
   </form>
 
@@ -124,8 +165,8 @@ const gStart = start === 'software' ? 'mobiles' : start;
 </section>
 
 <script>
-  import { calculate, fmt, type CostResult } from '../../lib/pricing.ts';
-  import { matchPlans, legacySoftwarePriorities, type FinderPlan } from '../../lib/software-finder.ts';
+  import { fmt } from '../../lib/pricing.ts';
+  import { findSoftware, legacySoftwarePriorities, type FinderPlanV2, type Ranked, type Group, type PricePref } from '../../lib/software-finder.ts';
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const fmtNiche = (n: number, unit: string) => (n === 0 ? 'Free' : '£' + n.toLocaleString('en-GB') + unit);
@@ -182,111 +223,135 @@ const gStart = start === 'software' ? 'mobiles' : start;
     };
 
     // ---------- Software ----------
-    const plans: FinderPlan[] = soft.plans;
+    const plans: FinderPlanV2[] = soft.plans;
+    const groupOf: Record<string, Group> = Object.fromEntries(Object.entries(soft.features).map(([k, f]: [string, any]) => [k, f.group]));
+    const labels: Record<string, string> = Object.fromEntries(Object.entries(soft.features).map(([k, f]: [string, any]) => [k, f.label]));
     const setErr = (name: string, msg: string) => {
       const el = softPanel.querySelector<HTMLElement>(`[data-err="${name}"]`)!;
       const input = softPanel.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
       el.textContent = msg; el.hidden = !msg;
       input.setAttribute('aria-invalid', msg ? 'true' : 'false');
     };
-    const syncFeats = (job: string) => {
-      softPanel.querySelectorAll<HTMLLabelElement>('[data-feats] label').forEach((l) => {
-        const on = (l.dataset.jobs || '').split(' ').includes(job);
-        l.hidden = !on;
-        if (!on) l.querySelector('input')!.checked = false;
+    const reqSelect = (k: string) => softPanel.querySelector<HTMLSelectElement>(`select[name=req][data-key="${k}"]`);
+    const syncReqs = (job: string) => {
+      softPanel.querySelectorAll<HTMLElement>('.req').forEach((el) => {
+        const on = (el.dataset.jobs || '').split(' ').includes(job);
+        el.hidden = !on;
+        if (!on) el.querySelector('select')!.value = '';
       });
     };
 
     const statusIcon = (v: boolean | null | undefined) => (v === true ? '<span class="ok">✓ Yes</span>' : v === false ? '<span class="no">✗ No</span>' : '<span class="unk">? Not confirmed</span>');
     const seatsLabel = (s: unknown) => (s === 'unlimited' ? 'Unlimited' : typeof s === 'number' ? String(s) : 'Not confirmed');
+    const li = (xs: string[], cls = '') => xs.map((x) => `<li${cls ? ` class="${cls}"` : ''}>${esc(x)}</li>`).join('');
 
-    const card = (p: FinderPlan, r: CostResult, req: string[], budgetP: number | null, vat: string, note?: string) => {
-      const vatLabel = vat === 'inc' ? 'inc VAT' : 'ex VAT';
+    const card = (x: Ranked, opts: { req: string[]; vat: string; seats: number; rank?: number; of?: number; note?: string; showUnmet?: boolean }) => {
+      const p = x.plan, r = x.result, c = x.costs;
+      const vatLabel = opts.vat === 'inc' ? 'inc VAT' : 'ex VAT';
       const vatKnown = p.pricing.free || p.pricing.pricesIncludeVat !== null;
-      const reqRows = req.map((f) => `<li>${esc(soft.features[f].label)}: ${statusIcon(p.features[f])}</li>`).join('');
-      const over = budgetP !== null && r.regularMonthly !== null && r.regularMonthly > budgetP ? r.regularMonthly - budgetP : 0;
-      const billing = p.pricing.billing === 'annual' ? `Billed yearly in advance${r.initialDue !== null ? `: ${fmt(r.initialDue)} due upfront` : ''}` : 'Billed monthly';
+      const billing = p.pricing.billing === 'annual' ? `Billed yearly in advance${c.initialDue !== null ? `: ${fmt(c.initialDue)} due upfront` : ''}` : 'Billed monthly';
       const href = p.guide || '/tools/software-cost-calculator/';
-      return `<article class="plan-card${over ? ' over' : ''}">
-        <header><div><strong>${esc(p.product)}</strong> <span class="muted">${esc(p.plan)}</span></div>
-          ${note ? `<span class="plan-flag">${esc(note)}</span>` : ''}</header>
+      const whyHtml = [
+        x.why.satisfied.length ? `<li><b>Meets your must-haves:</b> ${esc(x.why.satisfied.join(', '))}</li>` : '',
+        x.why.niceMet.length ? `<li><b>Has:</b> ${esc(x.why.niceMet.join(', '))}</li>` : '',
+        x.why.niceMissing.length ? `<li class="no-txt"><b>Doesn't have:</b> ${esc(x.why.niceMissing.join(', '))}</li>` : '',
+        opts.showUnmet && x.why.unmet.length ? `<li class="no-txt"><b>Doesn't meet:</b> ${esc(x.why.unmet.join(', '))}</li>` : '',
+        x.why.unknown.length ? `<li class="unk"><b>Not confirmed:</b> ${esc(x.why.unknown.join(', '))}</li>` : '',
+      ].join('');
+      return `<article class="plan-card${x.overBy ? ' over' : ''}">
+        <header><div>${opts.rank ? `<span class="rank-chip">#${opts.rank}</span> ` : ''}<strong>${esc(p.product)}</strong> <span class="muted">${esc(p.plan)}</span></div>
+          ${x.score !== null ? `<span class="match" title="Weighted match to your answers, not a review score">Match ${Math.round(x.score)}/100</span>` : ''}
+          ${opts.note ? `<span class="plan-flag">${esc(opts.note)}</span>` : ''}</header>
         <dl class="plan-costs">
-          <div><dt>Regular cost</dt><dd>${r.regularMonthly !== null ? `${fmt(r.regularMonthly)}<small>/month ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
-          <div><dt>First year</dt><dd>${r.firstYear !== null ? `${fmt(r.firstYear)}<small> ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
-          ${over ? `<div><dt>Over budget</dt><dd class="no">${fmt(over)}<small>/month</small></dd></div>` : ''}
+          <div><dt>Regular cost</dt><dd>${c.monthly !== null ? `${fmt(c.monthly)}<small>/month ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
+          <div><dt>First year</dt><dd>${c.firstYear !== null ? `${fmt(c.firstYear)}<small> ${vatLabel}</small>` : '<span class="unk">Not confirmed</span>'}</dd></div>
+          ${c.promoMonthly !== null ? `<div><dt>During offer</dt><dd>${fmt(c.promoMonthly)}<small>/month for ${c.promoMonths} months</small></dd></div>` : ''}
+          ${opts.seats > 1 && c.perUserMonthly !== null ? `<div><dt>Per user</dt><dd>${fmt(c.perUserMonthly)}<small>/month</small></dd></div>` : ''}
+          ${x.overBy ? `<div><dt>Over budget</dt><dd class="no">${fmt(x.overBy)}<small>/month</small></dd></div>` : ''}
         </dl>
+        ${whyHtml ? `<ul class="why">${whyHtml}</ul>` : ''}
         <ul class="plan-facts">
-          <li>${billing}${p.pricing.promo ? `. Introductory price ${fmt(p.pricing.promo.price)} for ${p.pricing.promo.periods} ${p.pricing.billing === 'annual' ? 'year' : 'months'}` : ''}</li>
+          <li>${billing}</li>
           <li>VAT: ${p.pricing.free ? 'not applicable (free)' : vatKnown ? `provider quotes prices ${p.pricing.pricesIncludeVat ? 'including' : 'excluding'} VAT; shown ${vatLabel}` : 'provider page does not say whether prices include VAT'}</li>
           <li>Users included: ${seatsLabel(p.pricing.includedSeats)}${r.seatProblem ? ` <span class="no">(${esc(r.seatProblem)})</span>` : ''}</li>
-          ${r.missing.length ? `<li class="unk">Can't price this yet: missing ${esc(r.missing.join(', '))}</li>` : ''}
+          ${c.extras.length ? `<li>Known extra charges: ${esc(c.extras.join(', '))}</li>` : ''}
         </ul>
-        ${req.length ? `<ul class="plan-req" aria-label="Your requirements">${reqRows}</ul>` : ''}
-        ${p.limits.length ? `<details><summary>Plan limits</summary><ul>${p.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}
+        ${opts.req.length ? `<details><summary>Your requirements, one by one</summary><ul class="plan-req">${opts.req.map((f) => `<li>${esc(labels[f] ?? f)}: ${statusIcon(p.features[f])}</li>`).join('')}</ul></details>` : ''}
+        ${p.limits.length ? `<details><summary>Plan limits</summary><ul>${li(p.limits)}</ul></details>` : ''}
         ${p.conditions ? `<p class="small muted">${esc(p.conditions)}</p>` : ''}
         ${p.reviewNote ? `<p class="small unk">${esc(p.reviewNote)}</p>` : ''}
         <p class="plan-links small">
           <a href="${href}">${p.guide ? 'Full comparison' : 'Cost calculator'}</a>
           ${p.guide ? ` · <a href="/tools/software-cost-calculator/?plans=${encodeURIComponent(p.id)}">Cost it for 12 months</a>` : ''}
-          ${p.sources.map((s) => ` · <a href="${esc(s.url)}" rel="noopener">Source</a> <span class="muted">(checked ${new Date(s.checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})</span>`).join('')}
+          ${p.sources.length ? p.sources.map((s) => ` · <a href="${esc(s.url)}" rel="noopener">Pricing source</a> <span class="muted">(checked ${new Date(s.checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})</span>`).join('') : ' · <span class="unk">No verified pricing source yet</span>'}
         </p>
       </article>`;
     };
 
     const applySoft = () => {
       const job = (form.querySelector<HTMLInputElement>('input[name=job]:checked') || { value: 'accounting' }).value;
-      syncFeats(job);
+      syncReqs(job);
       const vat = softPanel.querySelector<HTMLSelectElement>('[name=vat]')!.value as 'ex' | 'inc';
+      const biz = softPanel.querySelector<HTMLSelectElement>('[name=biz]')!.value;
+      const price = softPanel.querySelector<HTMLSelectElement>('[name=price]')!.value as PricePref;
       const bRaw = softPanel.querySelector<HTMLInputElement>('[name=sbudget]')!.value.trim();
       const sRaw = softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value.trim();
       const budget = bRaw === '' ? NaN : Number(bRaw);
       const seats = Number(sRaw);
       let bad = false;
-      if (!(budget >= 0)) { setErr('sbudget', 'Enter a monthly budget in pounds, for example 20.'); bad = true; } else setErr('sbudget', '');
+      if (!(budget >= 0) || budget > 100000) { setErr('sbudget', 'Enter a monthly budget in pounds from 0 to 100,000, for example 20.'); bad = true; } else setErr('sbudget', '');
       if (!Number.isInteger(seats) || seats < 1 || seats > 500) { setErr('seats', 'Enter a whole number of users from 1 to 500.'); bad = true; } else setErr('seats', '');
-      const req = [...softPanel.querySelectorAll<HTMLInputElement>('input[name=feat]:checked')].map((i) => i.value);
-      const state = { job, budget: bRaw, seats: sRaw, vat, p: req.join(',') };
+      const sel = [...softPanel.querySelectorAll<HTMLSelectElement>('select[name=req]')];
+      const must = sel.filter((x) => x.value === 'must').map((x) => x.dataset.key!);
+      const nice = sel.filter((x) => x.value === 'nice').map((x) => x.dataset.key!);
+      softPanel.querySelectorAll<HTMLDetailsElement>('[data-more]').forEach((d) => { if ([...d.querySelectorAll('select')].some((x) => x.value)) d.open = true; });
+      const state = { job, budget: bRaw, seats: sRaw, vat, p: must.join(','), n: nice.join(','), biz, price: price === 'any' ? '' : price };
       if (bad) { softOut.innerHTML = ''; count.textContent = 'Check the highlighted fields.'; return state; }
 
       const budgetP = Math.round(budget * 100);
-      const m = matchPlans(plans, { job, budget: budgetP, seats, vat, required: req }, Object.fromEntries(Object.entries(soft.features).map(([k, f]: [string, any]) => [k, f.label])));
+      const m = findSoftware(plans, { job, budget: budgetP, seats, vat, must, nice, businessType: biz || undefined, pricePref: price }, groupOf, soft.weights, labels);
+      const req = [...must, ...nice];
+      const o = { req, vat, seats };
       const jobLabel = soft.jobs[job].label.toLowerCase();
       let html = '';
       if (m.total === 0) {
         count.textContent = '';
         html = `<div class="soft-empty"><strong>We don't cover ${esc(jobLabel)} software yet.</strong><p>We haven't checked any ${esc(jobLabel)} plans, so we can't suggest one. <a href="/ask/?niche=software">Ask for a suggestion</a> and tell us your budget and must-haves.</p></div>`;
-      } else if (m.fits.length) {
-        count.textContent = `${m.fits.length} ${m.fits.length === 1 ? 'plan fits' : 'plans fit'} your budget and requirements`;
-        html = m.fits.map((x) => card(x.plan, x.result, req, budgetP, vat)).join('');
+      } else if (m.eligible.length) {
+        count.textContent = `${m.eligible.length} ${m.eligible.length === 1 ? 'plan meets' : 'plans meet'} every must-have within your budget, best match first`;
+        html = m.eligible.map((x, i) => card(x, { ...o, rank: i + 1, of: m.eligible.length })).join('');
       } else {
-        count.textContent = 'No plan we cover fits everything';
-        if (m.closest) {
-          const over = m.closest.result.regularMonthly! - budgetP;
-          html += `<div class="soft-empty"><strong>Nothing meets your requirements within ${fmt(budgetP)} a month.</strong><p>The cheapest verified plan that does is <b>${esc(m.closest.plan.product)} ${esc(m.closest.plan.plan)}</b>, which is <b>${fmt(over)} a month over</b> your budget.</p></div>`;
-          html += card(m.closest.plan, m.closest.result, req, budgetP, vat, `${fmt(over)}/month over budget`);
-        } else if (m.unmet.length) {
-          html += `<div class="soft-empty"><strong>No plan we've verified meets every requirement.</strong><ul>${m.unmet
-            .map((u) => `<li>${esc(u.label)}: ${u.count} of ${m.total} plans ${u.kind === 'seats' ? "can't be confirmed for your team size" : "don't confirm this"}. ${u.feature ? `<button type="button" class="linkish" data-drop="${u.feature}">Remove this filter</button>` : `<button type="button" class="linkish" data-seats1>Try 1 user</button>`}</li>`)
-            .join('')}</ul><p>Or <a href="/ask/?niche=software">ask us for a suggestion</a>.</p></div>`;
+        count.textContent = 'No plan we cover meets everything within your budget';
+        if (m.alternatives.length) {
+          html += `<div class="soft-empty"><strong>Closest alternatives</strong><p>None of these meets every requirement within ${fmt(budgetP)} a month. Each card says exactly what it misses and how far over budget it is.</p></div>`;
+          html += m.alternatives.map((x) => card(x, { ...o, note: x.why.unmet.length ? `Misses ${x.why.unmet.length} must-have${x.why.unmet.length === 1 ? '' : 's'}` : `${fmt(x.overBy)}/month over`, showUnmet: true })).join('');
+        }
+        const dropMust = must.filter((k) => m.needsChecking.some((x) => x.plan.features[k] == null) || m.notEligible.some((x) => x.plan.features[k] === false));
+        if (dropMust.length) {
+          html += `<div class="soft-empty"><p>Try relaxing a must-have: ${dropMust.map((k) => `<button type="button" class="linkish" data-relax="${k}">make "${esc(labels[k] ?? k)}" nice to have</button>`).join(' · ')}${seats > 1 ? ` · <button type="button" class="linkish" data-seats1>try 1 user</button>` : ''}.</p><p>Or <a href="/ask/?niche=software">ask us for a suggestion</a>.</p></div>`;
         }
       }
-      if (m.unknown.length) {
-        html += `<h3 class="soft-sub">Pricing not confirmed (${m.unknown.length})</h3><p class="small muted">We couldn't check every detail for these plans, so we can't tell if they fit. Missing details are listed on each card.</p>`;
-        html += m.unknown.map((x) => card(x.plan, x.result, req, budgetP, vat, 'Not confirmed')).join('');
+      if (m.needsChecking.length) {
+        html += `<h3 class="soft-sub">Needs checking (${m.needsChecking.length})</h3><p class="small muted">These might fit, but a price or one of your must-haves isn't confirmed on the provider's page, so we don't rank them. What's missing is listed on each card.</p>`;
+        html += m.needsChecking.map((x) => card(x, { ...o, note: 'Not confirmed' })).join('');
       }
-      if (m.fits.length && m.overBudget.length) {
-        html += `<details class="soft-more"><summary>Plans over your budget (${m.overBudget.length})</summary>${m.overBudget.map((x) => card(x.plan, x.result, req, budgetP, vat)).join('')}</details>`;
+      if (m.eligible.length && m.overBudget.length) {
+        html += `<details class="soft-more"><summary>Meet your must-haves but over budget (${m.overBudget.length})</summary>${m.overBudget.map((x) => card(x, o)).join('')}</details>`;
+      }
+      const excluded = m.notEligible.filter((x) => !m.alternatives.includes(x));
+      if (excluded.length) {
+        html += `<details class="soft-more"><summary>Ruled out (${excluded.length})</summary><ul class="ruled-out">${excluded.map((x) => `<li><strong>${esc(x.plan.product)} ${esc(x.plan.plan)}</strong>: doesn't meet ${esc(x.why.unmet.join(', '))}</li>`).join('')}</ul></details>`;
       }
       const guide = soft.jobs[job].guide;
-      html += `<p class="small soft-foot">Costs are estimates for ${seats} ${seats === 1 ? 'user' : 'users'}, ${vat === 'inc' ? 'including' : 'excluding'} VAT, from the provider pages on the dates shown. ${guide ? `Read the <a href="${guide.href}">${esc(guide.label)}</a> or ` : ''}<a href="/tools/software-cost-calculator/">compare plans in the 12-month cost calculator</a>.</p>`;
+      html += `<p class="small soft-foot">Costs are for ${seats} ${seats === 1 ? 'user' : 'users'}, ${vat === 'inc' ? 'including' : 'excluding'} VAT, from the provider pages on the dates shown. Match scores use our <a href="/editorial-policy/scoring/#finder">published weights</a>; commission never affects them. ${guide ? `Read the <a href="${guide.href}">${esc(guide.label)}</a> or ` : ''}<a href="/tools/software-cost-calculator/">compare plans in the 12-month cost calculator</a>.</p>`;
       softOut.innerHTML = html;
       return state;
     };
 
     softOut.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      const drop = t.closest<HTMLButtonElement>('[data-drop]');
-      if (drop) { const cb = softPanel.querySelector<HTMLInputElement>(`input[name=feat][value="${drop.dataset.drop}"]`); if (cb) cb.checked = false; apply(); cb?.focus(); }
+      const relax = t.closest<HTMLButtonElement>('[data-relax]');
+      if (relax) { const s = reqSelect(relax.dataset.relax!); if (s) s.value = 'nice'; apply(); s?.focus(); }
       if (t.closest('[data-seats1]')) { softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value = '1'; apply(); }
     });
 
@@ -303,7 +368,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
       let q: Record<string, string>;
       if (niche === 'software') {
         const s = applySoft();
-        q = { niche, job: s.job, budget: s.budget, seats: s.seats, vat: s.vat, p: s.p };
+        q = { niche, job: s.job, budget: s.budget, seats: s.seats, vat: s.vat, p: s.p, n: s.n, biz: s.biz, price: s.price };
       } else {
         const g = applyGeneric();
         q = { niche, budget: g.budget, p: g.p };
@@ -323,8 +388,15 @@ const gStart = start === 'software' ? 'mobiles' : start;
       if (fromUrl && params.get('seats')) softPanel.querySelector<HTMLInputElement>('[name=seats]')!.value = params.get('seats')!;
       if (fromUrl && params.get('vat') === 'inc') softPanel.querySelector<HTMLSelectElement>('[name=vat]')!.value = 'inc';
       const { features: fs, freeOnly } = legacySoftwarePriorities(urlP);
-      if (freeOnly) softPanel.querySelector<HTMLInputElement>('[name=sbudget]')!.value = '0';
-      fs.forEach((f) => { const cb = softPanel.querySelector<HTMLInputElement>(`input[name=feat][value="${f}"]`); if (cb) cb.checked = true; });
+      if (freeOnly) softPanel.querySelector<HTMLSelectElement>('[name=price]')!.value = 'free';
+      // p = must-haves (also old links), n = nice-to-haves. Unknown keys are ignored.
+      const mustKeys = [...new Set([...fs, ...urlP.filter((k) => k in soft.features)])];
+      mustKeys.forEach((k) => { const s = reqSelect(k); if (s) s.value = 'must'; });
+      (fromUrl ? (params.get('n') || '').split(',') : []).forEach((k) => { const s = reqSelect(k); if (s && !s.value) s.value = 'nice'; });
+      const biz = fromUrl && params.get('biz');
+      if (biz) { const s = softPanel.querySelector<HTMLSelectElement>('[name=biz]')!; if ([...s.options].some((o) => o.value === biz)) s.value = biz; }
+      const pr = fromUrl && params.get('price');
+      if (pr === 'free' || pr === 'paid') softPanel.querySelector<HTMLSelectElement>('[name=price]')!.value = pr;
     } else {
       buildNiche(fromUrl ? params.get('budget') || null : null, urlP);
     }
