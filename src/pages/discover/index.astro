@@ -1,0 +1,277 @@
+---
+// Software discovery: every plan in the catalogue as a filterable marketplace.
+// The full list is rendered as static HTML (works without JavaScript); the script below only
+// filters, sorts and switches views. Facts shown are the ones on the plan and product records:
+// no ratings, no reviews, and affiliate data is never read here.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import { softwarePlans, presetPlans, jobs, features, featureGroups, businessTypes, type Job, type Feature, type FeatureGroup, type BusinessType } from '../../data/software-plans';
+import { productById } from '../../data/products';
+import { mergeFacts } from '../../lib/software-finder';
+import { calculate } from '../../lib/pricing.ts';
+import { fmtDate } from '../../lib/format.ts';
+import '../../styles/discover.css';
+
+const presetIds = new Set(presetPlans.map((p) => p.id));
+const money = (pence: number) => '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: pence % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const plans = softwarePlans.map((p) => {
+  const product = productById[p.productId];
+  const facts = mergeFacts(product?.facts ?? {}, p.features) as Partial<Record<Feature, boolean | null>>;
+  const cost = calculate(p.pricing, 1, 'ex');
+  const regular = p.pricing.free ? 0 : cost.regularMonthly;
+  const checked = p.sources.map((s) => s.checked).sort().at(-1) ?? null;
+  return {
+    id: p.id,
+    name: p.pricing.name,
+    product: p.product,
+    plan: p.plan,
+    initial: p.product[0],
+    description: product?.description ?? '',
+    jobs: p.jobs,
+    free: Boolean(p.pricing.free),
+    regular,
+    promo: Boolean(p.pricing.promo),
+    billing: p.pricing.billing,
+    confirmed: (Object.keys(facts) as Feature[]).filter((f) => facts[f] === true),
+    suitableFor: p.suitableFor ?? [],
+    verification: product?.verification ?? 'unverified',
+    checked,
+    source: p.sources[0]?.url ?? null,
+    guide: p.guide ?? null,
+    website: product?.website ?? null,
+    limits: p.limits.slice(0, 2),
+    reviewNote: p.reviewNote ?? null,
+    preset: presetIds.has(p.id),
+  };
+});
+const featureKeys = Object.keys(features) as Feature[];
+const used = featureKeys.filter((f) => plans.some((p) => p.confirmed.includes(f)));
+const groups = (Object.keys(featureGroups) as FeatureGroup[]).map((g) => ({ key: g, label: featureGroups[g], items: used.filter((f) => features[f].group === g) })).filter((g) => g.items.length);
+const jobKeys = Object.keys(jobs) as Job[];
+const maxPrice = Math.ceil(Math.max(...plans.map((p) => p.regular ?? 0)) / 500) * 5 || 50;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Business software directory',
+  description: 'UK business software plans with dated, sourced prices.',
+};
+---
+<Base title="Business software directory: compare UK plans" description="Browse UK accounting, invoicing and booking software plans. Filter by price, features and business type, with every price sourced and dated." jsonLd={[ld]}>
+  <div class="wrap disc">
+    <Breadcrumbs items={[{ name: 'Business Software', href: '/software/' }, { name: 'Directory', href: '/discover/' }]} />
+    <header class="disc-head">
+      <p class="eyebrow">Software directory</p>
+      <h1>Browse {plans.length} UK software plans</h1>
+      <p class="lead-text">Every plan shows the regular price after any offer, the date we checked it and a link to the provider's pricing page. Features are only listed where the provider confirms them. Commission never changes the order.</p>
+    </header>
+
+    <nav class="disc-cats" aria-label="Categories">
+      <button type="button" aria-pressed="true" data-job="all">All <span>{plans.length}</span></button>
+      {jobKeys.map((j) => <button type="button" aria-pressed="false" data-job={j}>{jobs[j].label} <span>{plans.filter((p) => p.jobs.includes(j)).length}</span></button>)}
+    </nav>
+
+    <div class="disc-bar">
+      <label class="disc-search"><Icon name="search" size={18} /><span class="sr">Search plans</span><input type="search" placeholder="Search by name or feature" data-q autocomplete="off" /></label>
+      <button type="button" class="btn ghost disc-filter-btn" data-open-filters aria-controls="disc-filters" aria-expanded="false"><Icon name="sliders" size={18} /> Filters <span data-filter-count></span></button>
+      <label class="disc-sort">Sort <select data-sort>
+        <option value="price">Lowest regular price</option>
+        <option value="name">Name A to Z</option>
+        <option value="checked">Most recently checked</option>
+      </select></label>
+      <div class="disc-view" role="group" aria-label="Layout">
+        <button type="button" aria-pressed="true" data-view="grid" aria-label="Grid view"><Icon name="template" size={18} /></button>
+        <button type="button" aria-pressed="false" data-view="list" aria-label="List view"><Icon name="menu" size={18} /></button>
+      </div>
+    </div>
+
+    <div class="disc-layout">
+      <aside class="disc-filters" id="disc-filters" aria-label="Filters" data-filters>
+        <div class="disc-filters-head"><h2 class="h3">Filters</h2><button type="button" class="icon-btn" data-close-filters aria-label="Close filters"><Icon name="x" /></button></div>
+        <fieldset>
+          <legend>Price</legend>
+          <label class="disc-range"><span>Up to <output data-price-out>£{maxPrice}</output> a month</span><input type="range" min="0" max={maxPrice} step="1" value={maxPrice} data-price data-max={maxPrice} /></label>
+          <label class="disc-check"><input type="checkbox" data-free /> Free plans only</label>
+          <label class="disc-check"><input type="checkbox" data-known /> Hide plans with an unconfirmed price</label>
+        </fieldset>
+        <fieldset>
+          <legend>Business type</legend>
+          <select data-biz aria-label="Business type">
+            <option value="">Any</option>
+            {(Object.keys(businessTypes) as BusinessType[]).map((b) => <option value={b}>{businessTypes[b]}</option>)}
+          </select>
+          <p class="muted xsmall">Plans the provider restricts to other business types are hidden.</p>
+        </fieldset>
+        {groups.map((g) => (
+          <fieldset>
+            <legend>{g.label}</legend>
+            {g.items.map((f) => <label class="disc-check"><input type="checkbox" value={f} data-feature /> {features[f].label}</label>)}
+          </fieldset>
+        ))}
+        <p class="muted xsmall">Ticked features must be confirmed on the provider's site. Unconfirmed is never treated as yes.</p>
+        <div class="disc-filters-foot"><button type="button" class="linkish" data-clear>Clear all filters</button><button type="button" class="btn sm" data-close-filters>Show <span data-count-btn>{plans.length}</span> plans</button></div>
+      </aside>
+
+      <div class="disc-main">
+        <p class="disc-count" aria-live="polite" data-count>{plans.length} plans</p>
+        <ul class="disc-grid" data-results data-view-mode="grid">
+          {plans.map((p) => (
+            <li class="disc-card" data-id={p.id} data-name={`${p.name} ${p.product} ${p.description} ${p.confirmed.map((f) => features[f].label).join(' ')}`.toLowerCase()} data-jobs={p.jobs.join(' ')} data-price={p.regular ?? ''} data-free={String(p.free)} data-features={p.confirmed.join(' ')} data-suits={p.suitableFor.join(' ')} data-checked={p.checked ?? ''}>
+              <div class="dc-top">
+                <span class="dc-logo" aria-hidden="true">{p.initial}</span>
+                <div class="dc-title">
+                  <h2 class="h3"><a href={p.guide ?? p.source ?? p.website ?? '#'}>{p.name}</a></h2>
+                  <p class="muted small">{p.jobs.map((j) => jobs[j].label).join(' · ')}</p>
+                </div>
+                <div class="dc-price">
+                  {p.free ? <strong>Free</strong> : p.regular !== null ? <strong>{money(p.regular)}<small>/month</small></strong> : <strong class="unk">Price not confirmed</strong>}
+                  <small class="muted">{p.free ? 'No charge' : p.regular !== null ? `ex VAT, regular price${p.billing === 'annual' ? ', billed yearly' : ''}` : 'See provider'}</small>
+                </div>
+              </div>
+              <p class="dc-desc">{p.description}</p>
+              {p.confirmed.length > 0 && <ul class="dc-feats" aria-label="Confirmed features">{p.confirmed.slice(0, 5).map((f) => <li><Icon name="check" size={14} /> {features[f].label}</li>)}</ul>}
+              {p.limits.length > 0 && <p class="dc-limits"><strong>Limits:</strong> {p.limits.join('; ')}</p>}
+              <div class="dc-meta">
+                {p.promo && <span class="dc-tag">Introductory offer available</span>}
+                <span class={p.verification === 'unverified' ? 'dc-tag warn' : 'dc-tag ok'}>{p.verification === 'unverified' ? 'Not yet verified' : p.verification === 'verified' ? 'Fully verified' : 'Prices verified'}</span>
+                {p.checked && <span class="muted xsmall">Checked {fmtDate(new Date(p.checked))}</span>}
+              </div>
+              <div class="dc-actions">
+                {p.source && <a class="dc-link" href={p.source} rel="noopener" target="_blank">Pricing source <Icon name="external" size={14} /><span class="sr"> (opens in a new tab)</span></a>}
+                {p.guide && <a class="dc-link" href={p.guide}>Full comparison</a>}
+                {p.preset && <label class="dc-compare"><input type="checkbox" value={p.id} data-compare-pick /> Compare</label>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div class="disc-empty" data-empty hidden>
+          <Icon name="search" size={28} />
+          <h2 class="h3">No plans match those filters</h2>
+          <p class="muted">Try a higher budget or fewer features. If the software you need isn't listed yet, <a href="/ask/">ask us to cover it</a>.</p>
+          <button type="button" class="btn ghost" data-clear>Clear all filters</button>
+        </div>
+        <noscript><p class="notice">Filters need JavaScript. All {plans.length} plans are listed above.</p></noscript>
+      </div>
+    </div>
+
+    <div class="disc-tray" data-tray hidden>
+      <div class="wrap disc-tray-in">
+        <span data-tray-text>0 selected</span>
+        <span class="muted xsmall">Up to 4</span>
+        <button type="button" class="linkish" data-tray-clear>Clear</button>
+        <a class="btn sm" href="/tools/software-cost-calculator/" data-tray-go>Compare 12-month costs</a>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.disc')!;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
+  const cards = $$<HTMLLIElement>('.disc-card');
+  const list = $('[data-results]');
+  const q = $<HTMLInputElement>('[data-q]');
+  const price = $<HTMLInputElement>('[data-price]');
+  const priceOut = $('[data-price-out]');
+  const free = $<HTMLInputElement>('[data-free]');
+  const known = $<HTMLInputElement>('[data-known]');
+  const biz = $<HTMLSelectElement>('[data-biz]');
+  const sort = $<HTMLSelectElement>('[data-sort]');
+  const feats = $$<HTMLInputElement>('[data-feature]');
+  const panel = $('[data-filters]');
+  const openBtn = $<HTMLButtonElement>('[data-open-filters]');
+  let job = 'all';
+
+  const apply = () => {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const max = +price.value * 100;
+    const atMax = price.value === price.dataset.max;
+    const need = feats.filter((f) => f.checked).map((f) => f.value);
+    let shown = 0;
+    cards.forEach((c) => {
+      const d = c.dataset;
+      const p = d.price === '' ? null : +d.price!;
+      const ok =
+        (job === 'all' || d.jobs!.split(' ').includes(job)) &&
+        words.every((w) => d.name!.includes(w)) &&
+        (!free.checked || d.free === 'true') &&
+        (!known.checked || p !== null) &&
+        (p === null ? atMax : atMax || p <= max) &&
+        (!biz.value || !d.suits || d.suits.split(' ').includes(biz.value)) &&
+        need.every((f) => d.features!.split(' ').includes(f));
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    const by = sort.value;
+    const sorted = [...cards].sort((a, b) => {
+      if (by === 'name') return a.dataset.name!.localeCompare(b.dataset.name!);
+      if (by === 'checked') return (b.dataset.checked || '').localeCompare(a.dataset.checked || '');
+      const pa = a.dataset.price === '' ? Infinity : +a.dataset.price!;
+      const pb = b.dataset.price === '' ? Infinity : +b.dataset.price!;
+      return pa - pb;
+    });
+    sorted.forEach((c) => list.appendChild(c));
+    $('[data-count]').textContent = `${shown} ${shown === 1 ? 'plan' : 'plans'}`;
+    $('[data-count-btn]').textContent = String(shown);
+    $('[data-empty]').hidden = shown > 0;
+    const active = need.length + (free.checked ? 1 : 0) + (known.checked ? 1 : 0) + (biz.value ? 1 : 0) + (atMax ? 0 : 1);
+    $('[data-filter-count]').textContent = active ? `(${active})` : '';
+    priceOut.textContent = `£${price.value}`;
+    price.style.setProperty('--fill', `${(+price.value / +price.dataset.max!) * 100}%`);
+  };
+
+  $$<HTMLButtonElement>('[data-job]').forEach((b) =>
+    b.addEventListener('click', () => {
+      job = b.dataset.job!;
+      $$('[data-job]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      apply();
+    }),
+  );
+  [q, price, free, known, biz, sort, ...feats].forEach((el) => el.addEventListener('input', apply));
+  $$('[data-clear]').forEach((b) =>
+    b.addEventListener('click', () => {
+      q.value = ''; price.value = price.dataset.max!; free.checked = known.checked = false; biz.value = ''; feats.forEach((f) => (f.checked = false));
+      apply();
+    }),
+  );
+  $$<HTMLButtonElement>('[data-view]').forEach((b) =>
+    b.addEventListener('click', () => {
+      list.dataset.viewMode = b.dataset.view!;
+      $$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }),
+  );
+
+  // Mobile filter drawer
+  const setPanel = (open: boolean) => {
+    panel.classList.toggle('open', open);
+    openBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('no-scroll', open);
+    if (open) { panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.querySelector<HTMLElement>('[data-close-filters]')!.focus(); }
+    else { panel.removeAttribute('role'); panel.removeAttribute('aria-modal'); openBtn.focus(); }
+  };
+  openBtn.addEventListener('click', () => setPanel(true));
+  $$('[data-close-filters]').forEach((b) => b.addEventListener('click', () => setPanel(false)));
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) setPanel(false); });
+
+  // Comparison selection: up to four plans, handed to the 12-month cost calculator.
+  const picks = $$<HTMLInputElement>('[data-compare-pick]');
+  const tray = $('[data-tray]');
+  const go = $<HTMLAnchorElement>('[data-tray-go]');
+  const syncTray = () => {
+    const chosen = picks.filter((p) => p.checked).map((p) => p.value);
+    picks.forEach((p) => (p.disabled = !p.checked && chosen.length >= 4));
+    tray.hidden = chosen.length === 0;
+    $('[data-tray-text]').textContent = `${chosen.length} selected`;
+    go.href = `/tools/software-cost-calculator/?plans=${chosen.join(',')}`;
+    go.toggleAttribute('aria-disabled', chosen.length < 2);
+    go.textContent = chosen.length < 2 ? 'Pick one more to compare' : `Compare ${chosen.length} plans`;
+  };
+  picks.forEach((p) => p.addEventListener('change', syncTray));
+  go.addEventListener('click', (e) => { if (go.hasAttribute('aria-disabled')) e.preventDefault(); });
+  $('[data-tray-clear]').addEventListener('click', () => { picks.forEach((p) => (p.checked = false)); syncTray(); });
+
+  const initial = new URLSearchParams(location.search).get('job');
+  if (initial) root.querySelector<HTMLButtonElement>(`[data-job="${CSS.escape(initial)}"]`)?.click();
+  apply();
+</script>

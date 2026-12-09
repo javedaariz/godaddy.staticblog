@@ -1,0 +1,380 @@
+---
+// Design A: Modern Indigo Marketplace. Local prototype only (see astro.config.mjs).
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/inter';
+import ProtoLayout from './parts/ProtoLayout.astro';
+import Icon from './parts/Icon.astro';
+import FinderForm from './parts/FinderForm.astro';
+import NewsletterBlock from './parts/NewsletterBlock.astro';
+import { loadHomeData } from '../lib/home-data';
+
+const data = await loadHomeData();
+const { comparisons, articles, aiGuides, aiPlanned, services, templates, coverage, categoriesList, tools, catalogue } = data;
+const lead = comparisons.find((c) => c.nicheKey === 'software') ?? comparisons[0];
+const catIcon: Record<string, string> = { '/ai-tools/': 'bot', '/software/': 'briefcase', '/automation/': 'workflow', '/developers/': 'code', '/mobiles/': 'phone', '/cars/': 'car' };
+const kinds = [...new Set(comparisons.map((c) => c.nicheKey))];
+const latestCheck = comparisons.map((c) => c.checked)[0];
+---
+<ProtoLayout design="a" name="Modern Indigo Marketplace" data={data} defaultTheme="light">
+  <!-- 5 + 6: hero with search-first discovery -->
+  <section class="a-hero">
+    <div class="a-hero-bg" aria-hidden="true"></div>
+    <div class="wrap a-hero-inner">
+      <p class="a-pill"><span class="a-dot"></span> Independent · UK prices · every source dated</p>
+      <h1>Find smarter tools. <span class="grad">Make better decisions.</span></h1>
+      <p class="a-lead">Explore AI tools, business software and technology that actually fits your needs.</p>
+      <form class="a-search" role="search" action="/sitemap/" data-hero-search>
+        <Icon name="search" size={22} />
+        <label class="skip" for="hero-q">Search comparisons, guides and tools</label>
+        <input id="hero-q" name="q" type="search" placeholder="Try “accounting software for sole traders”" autocomplete="off" />
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <div class="a-suggest" aria-label="Popular searches">
+        <span class="muted small">Popular:</span>
+        {['Accounting', 'Phones under £500', 'Making Tax Digital', 'ROI calculator', 'AI'].map((s) => <button type="button" class="chip" data-suggest={s.replace(' under £500', '')}>{s}</button>)}
+      </div>
+      <div class="a-cta">
+        <a class="btn btn-primary" href="/find/?niche=software">Find my software <Icon name="arrow" size={18} /></a>
+        <a class="btn btn-ghost" href="/comparisons/">Explore comparisons</a>
+      </div>
+      <ul class="a-facts" aria-label="What backs our suggestions">
+        <li><strong>{data.totalPlans}</strong> UK software plans with linked sources</li>
+        <li><strong>{comparisons.length}</strong> published comparisons</li>
+        <li>Prices last checked <strong>{latestCheck}</strong></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7: category shortcuts -->
+  <section class="wrap a-cats" aria-labelledby="cats-h">
+    <h2 id="cats-h" class="skip">Browse by category</h2>
+    <ul class="a-cat-row">
+      {categoriesList.map((c) => (
+        <li><a href={c.href} class="a-cat"><span class="a-cat-ic" style={`--h:${c.hue}`}><Icon name={catIcon[c.href]} /></span><span>{c.title}</span></a></li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 8: bento grid -->
+  <section class="section" aria-labelledby="bento-h">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow">Why people decide here</p><h2 id="bento-h">Decisions backed by evidence, not hype</h2></div></div>
+      <div class="bento">
+        <article class="card b-wide">
+          <p class="eyebrow"><Icon name="compare" size={16} /> Live comparison</p>
+          <h3><a href={lead.href}>{lead.title}</a></h3>
+          <p>{lead.question}</p>
+          <div class="b-table" aria-hidden="true">
+            {lead.names.map((n, i) => (
+              <div class="b-row"><span class="b-logo">{n[0]}</span><span>{n}</span>{i === 0 && <span class="chip chip-ok">{lead.topLabel}</span>}</div>
+            ))}
+          </div>
+          <div class="meta"><span><Icon name="clock" size={14} /> Prices checked {lead.checked}</span><span>{lead.evidence}</span></div>
+        </article>
+        <article class="card b-tall b-grad">
+          <Icon name="calculator" size={28} />
+          <h3><a href="/tools/software-cost-calculator/">True 12-month cost, not the headline price</a></h3>
+          <p>Introductory offers, annual billing, extra users and VAT, worked out in your browser.</p>
+          <div class="b-bars" aria-hidden="true"><span style="--v:40%"></span><span style="--v:70%"></span><span style="--v:55%"></span><span style="--v:90%"></span></div>
+        </article>
+        <article class="card">
+          <Icon name="shield" size={26} class="b-ic" />
+          <h3><a href="/editorial-policy/scoring/">Commission never ranks</a></h3>
+          <p>Affiliate links are labelled and are never read by the ranking code.</p>
+        </article>
+        <article class="card">
+          <Icon name="badge" size={26} class="b-ic" />
+          <h3><a href="/editorial-policy/">Unknown means unknown</a></h3>
+          <p>If a price or limit isn't published, we say so. Never £0, never “unlimited”.</p>
+        </article>
+        <article class="card b-wide2">
+          <Icon name="book" size={26} class="b-ic" />
+          <h3><a href="/editorial-policy/software-tests/">Tested or researched, always labelled</a></h3>
+          <p>Every comparison says how we reached it, and scores appear only where the evidence supports them.</p>
+        </article>
+        <article class="card b-wide2">
+          <Icon name="sheet" size={26} class="b-ic" />
+          <h3><a href={data.spreadsheet}>Free cost-comparison spreadsheet</a></h3>
+          <p>The same pricing rules as our calculator, in a file you can keep and edit. No sign-up.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9: Software Finder -->
+  <section class="section a-finder" id="finder" aria-labelledby="finder-h">
+    <div class="wrap a-split">
+      <div>
+        <p class="eyebrow">Intelligent Software Finder</p>
+        <h2 id="finder-h">Tell us the job. We'll show what fits your budget.</h2>
+        <p class="muted">Must-haves are hard requirements, and results are ordered by published weights. You see the first-year cost and the regular monthly price after any offer ends.</p>
+        <ul class="a-cover">
+          {coverage.map((c) => (
+            <li><span class="a-cover-n">{c.plans}</span><span><strong>{c.label}</strong> plans · {c.blurb}</span></li>
+          ))}
+        </ul>
+      </div>
+      <FinderForm data={data} id="fa" />
+    </div>
+  </section>
+
+  <!-- 10: featured comparisons + discovery marketplace preview -->
+  <section class="section" aria-labelledby="cmp-h">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow">Featured comparisons</p><h2 id="cmp-h">Side-by-side, with sources</h2><p>Each comparison says whether it is hands-on tested or research-based, and every price links to its source.</p></div><a class="link-arrow" href="/comparisons/">All comparisons <Icon name="arrow" size={16} /></a></div>
+      <div class="chips" role="group" aria-label="Filter comparisons" data-chips="cmp-grid">
+        <button type="button" aria-pressed="true" data-filter="all">All</button>
+        {kinds.map((k) => <button type="button" aria-pressed="false" data-filter={k}>{comparisons.find((c) => c.nicheKey === k)!.niche}</button>)}
+      </div>
+      <div class="grid" id="cmp-grid">
+        {comparisons.map((c) => (
+          <article class="card a-cmp" data-kind={c.nicheKey}>
+            <div class="a-cmp-top"><span class="chip">{c.niche} · {c.budget}</span><span class="chip">{c.evidence}</span></div>
+            <h3><a href={c.href}>{c.title}</a></h3>
+            <p>“{c.question}”</p>
+            <div class="a-avatars" aria-label={`${c.count} options compared`}>{c.names.map((n) => <span title={n}>{n[0]}</span>)}<small>{c.count} options</small></div>
+            <div class="a-pick"><span class="muted small">{c.topLabel}</span><strong>{c.topName}</strong><span class="a-price">{c.topPrice}</span></div>
+          </article>
+        ))}
+      </div>
+
+      <h3 class="a-subh">Software in our catalogue</h3>
+      <div class="a-catalogue">
+        {catalogue.map((p) => (
+          <article class="card a-prod">
+            <span class="a-prod-logo" aria-hidden="true">{p.initial}</span>
+            <div>
+              <h4><a href={`/find/?niche=software`}>{p.name}</a></h4>
+              <p>{p.category}</p>
+              <div class="meta">
+                {p.freePlan === true && <span class="chip chip-ok">Free plan</span>}
+                <span class={p.verification === 'unverified' ? 'chip chip-warn' : 'chip'}>{p.verification === 'partial' ? 'Prices verified' : p.verification === 'verified' ? 'Fully verified' : 'Not yet verified'}</span>
+                {p.lastVerified && <span>Checked {p.lastVerified}</span>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 11: AI tools directory -->
+  <section class="section a-alt" aria-labelledby="ai-h">
+    <div class="wrap a-split">
+      <div>
+        <p class="eyebrow"><Icon name="bot" size={16} /> AI tools directory</p>
+        <h2 id="ai-h">AI tools, judged on data and real cost</h2>
+        <p class="muted">What the tool does with your data, what it really costs per month, and whether it saves more time than it takes to check its work.</p>
+        <a class="btn btn-ghost" href="/ai-tools/">Open the AI Tools hub <Icon name="arrow" size={16} /></a>
+      </div>
+      <div class="a-ai">
+        {aiGuides.map((g) => (
+          <a class="a-ai-row" href={g.href}><span class="chip chip-ok">Published</span><span>{g.title}</span><Icon name="arrow" size={16} /></a>
+        ))}
+        {aiPlanned.slice(0, 4).map((t) => (
+          <div class="a-ai-row is-planned"><span class="chip">Being researched</span><span>{t}</span></div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 12: calculators -->
+  <section class="section" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow">Free interactive tools</p><h2 id="tools-h">Run the numbers before you subscribe</h2></div><a class="link-arrow" href="/tools/">All free tools <Icon name="arrow" size={16} /></a></div>
+      <div class="grid">
+        {tools.map((t, i) => (
+          <article class="card a-tool">
+            <span class="a-tool-ic"><Icon name={['sparkles', 'calculator', 'zap'][i]} size={22} /></span>
+            <span class="chip">{t.tag}</span>
+            <h3><a href={t.href}>{t.title}</a></h3>
+            <p>{t.blurb}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 13: latest articles -->
+  <section class="section a-alt" aria-labelledby="art-h">
+    <div class="wrap">
+      <div class="section-head"><div><p class="eyebrow">Latest guides</p><h2 id="art-h">Articles and buying guides</h2></div><a class="link-arrow" href="/blog/">All guides <Icon name="arrow" size={16} /></a></div>
+      <div class="grid">
+        {articles.slice(0, 6).map((a) => (
+          <article class="card a-art">
+            <div class="a-art-img" style={`--h:${a.hue}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={a.icon} /></svg></div>
+            <span class="chip">{a.category}</span>
+            <h3><a href={a.href}>{a.title}</a></h3>
+            <p>{a.description}</p>
+            <div class="meta"><span><Icon name="clock" size={14} /> {a.minutes} min read</span><span>Updated <time datetime={a.iso}>{a.updated}</time></span></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 + 15: digital products and services -->
+  <section class="section" aria-labelledby="prod-h">
+    <div class="wrap a-two">
+      <div class="card a-panel">
+        <p class="eyebrow"><Icon name="package" size={16} /> Templates and toolkits</p>
+        <h2 id="prod-h" class="h3">Digital products</h2>
+        <a class="a-free" href={data.spreadsheet}><Icon name="sheet" /><span><strong>Software cost-comparison spreadsheet</strong><small>Free download · .xlsx</small></span></a>
+        <ul class="a-list">
+          {templates.slice(0, 4).map((t) => (
+            <li><a href={t.href}>{t.title}</a><span class="chip">{t.available ? t.price : 'In preparation'}</span></li>
+          ))}
+        </ul>
+        <a class="link-arrow" href="/templates/">All templates <Icon name="arrow" size={16} /></a>
+      </div>
+      <div class="card a-panel a-panel-dark">
+        <p class="eyebrow"><Icon name="users" size={16} /> Technology consulting</p>
+        <h2 class="h3">Need help deciding or implementing?</h2>
+        <p>Fixed-price consulting with a written scope before any work starts.</p>
+        <ul class="a-list">
+          {services.slice(0, 5).map((s) => <li><a href={s.href}>{s.title}</a><span class="a-price">{s.price}</span></li>)}
+        </ul>
+        <a class="btn btn-primary" href="/services/">See all services</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16: newsletter -->
+  <section class="section" style="padding-top:0"><div class="wrap"><NewsletterBlock data={data} /></div></section>
+</ProtoLayout>
+
+<style is:global>
+  html[data-design='a'] {
+    --font-head: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+    --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
+    --head-tracking: -0.035em;
+    --radius: 12px; --radius-lg: 18px; --radius-xl: 24px; --radius-btn: 12px;
+    --primary: #6355E7; --secondary: #8B5CF6; --accent: #10B981;
+  }
+  html[data-design='a'][data-theme='light'] {
+    color-scheme: light;
+    --bg: #F8F9FC; --surface: #FFFFFF; --surface-2: #F1F2F8; --line: #E4E5EF; --line-strong: #CFD0E0;
+    --text: #2B2A45; --heading: #191831; --muted: #5D5B7A; --link: #5B4BDB; --ring: #8B5CF6;
+    --primary-fill: linear-gradient(135deg, #6355E7, #7C4DEB); --on-primary: #fff; --primary-soft: #EEECFD; --primary-text: #4C3FD0;
+    --eyebrow: #5B4BDB; --ok-soft: #E3F8EF; --ok-text: #047857; --warn-soft: #FFF4DB; --warn-text: #8A5300;
+    --hdr-bg: rgb(248 249 252 / 82%); --ftr-bg: #FFFFFF;
+    --logo-bg: linear-gradient(135deg, #6355E7, #8B5CF6); --logo-fg: #fff; --logo-accent: #6355E7;
+    --shadow: 0 1px 2px rgb(25 24 49 / 6%); --shadow-hover: 0 12px 32px -12px rgb(99 85 231 / 30%), 0 2px 6px rgb(25 24 49 / 6%);
+    --shadow-lg: 0 24px 60px -24px rgb(25 24 49 / 28%); --shadow-btn: 0 6px 18px -6px rgb(99 85 231 / 55%); --shadow-btn-hover: 0 10px 24px -8px rgb(99 85 231 / 65%);
+    --news-bg: linear-gradient(135deg, #191831, #2A2363 60%, #4A3AB8); --news-text: #fff; --news-muted: #D3D0F5;
+    --banner-bg: #191831; --banner-text: #E7E5FF;
+  }
+  html[data-design='a'][data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #10111B; --surface: #171826; --surface-2: #1E2032; --line: #292B42; --line-strong: #3A3D5A;
+    --text: #D7D7E8; --heading: #F3F3FA; --muted: #9B9AB5; --link: #A9A3FF; --ring: #A78BFA;
+    --primary-fill: linear-gradient(135deg, #6355E7, #8B5CF6); --on-primary: #fff; --primary-soft: #25224A; --primary-text: #BDB7FF;
+    --eyebrow: #A9A3FF; --ok-soft: #0E2E24; --ok-text: #34D399; --warn-soft: #2E2410; --warn-text: #F5C26B;
+    --hdr-bg: rgb(16 17 27 / 78%); --ftr-bg: #0C0D16;
+    --logo-bg: linear-gradient(135deg, #6355E7, #8B5CF6); --logo-fg: #fff; --logo-accent: #A9A3FF;
+    --shadow: none; --shadow-hover: 0 16px 40px -16px rgb(99 85 231 / 45%);
+    --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 60%); --shadow-btn: 0 6px 20px -6px rgb(99 85 231 / 70%); --shadow-btn-hover: 0 10px 28px -8px rgb(139 92 246 / 80%);
+    --news-bg: linear-gradient(135deg, #1B1A3A, #2A2363 60%, #4A3AB8); --news-text: #fff; --news-muted: #D3D0F5;
+    --banner-bg: #000; --banner-text: #C9C6F5;
+  }
+
+  .a-hero { position: relative; overflow: hidden; padding: clamp(3.5rem, 8vw, 7rem) 0 3rem; text-align: center; }
+  .a-hero-bg { position: absolute; inset: -20% -10% auto; height: 120%; background:
+      radial-gradient(40% 50% at 20% 20%, rgb(99 85 231 / 22%), transparent 70%),
+      radial-gradient(35% 45% at 80% 10%, rgb(139 92 246 / 20%), transparent 70%),
+      radial-gradient(30% 40% at 60% 70%, rgb(16 185 129 / 12%), transparent 70%);
+    filter: blur(10px); animation: a-drift 18s ease-in-out infinite alternate; }
+  .a-hero-bg::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(60% 55% at 50% 35%, #000, transparent); opacity: .55; }
+  @keyframes a-drift { to { transform: translate3d(2%, 3%, 0) scale(1.05); } }
+  .a-hero-inner { position: relative; }
+  .a-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 500; color: var(--text); box-shadow: var(--shadow); }
+  .a-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgb(16 185 129 / 20%); }
+  .a-hero h1 { max-width: 19ch; margin: 1.5rem auto 1rem; }
+  .grad { background: linear-gradient(100deg, #6355E7, #8B5CF6 55%, #10B981); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html[data-theme='dark'] .grad { background-image: linear-gradient(100deg, #A9A3FF, #C4B5FD 55%, #34D399); }
+  .a-lead { font-size: clamp(1.05rem, 1vw + .8rem, 1.3rem); color: var(--muted); max-width: 38rem; margin: 0 auto 2rem; }
+  .a-search { display: flex; align-items: center; gap: .6rem; max-width: 40rem; margin: 0 auto; padding: .45rem .45rem .45rem 1.1rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: var(--shadow-lg); color: var(--muted); transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  .a-search:focus-within { box-shadow: 0 0 0 4px rgb(99 85 231 / 25%), var(--shadow-lg); transform: scale(1.01); }
+  .a-search input { flex: 1; min-width: 0; border: 0; background: none; font: 500 1.05rem var(--font-body); color: var(--text); outline: none; }
+  .a-suggest { display: flex; gap: .45rem; justify-content: center; flex-wrap: wrap; align-items: center; margin: 1rem auto 2rem; }
+  .a-suggest .chip { cursor: pointer; min-height: 2rem; }
+  .a-suggest .chip:hover { border-color: var(--primary); color: var(--primary-text); }
+  .a-cta { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+  .a-facts { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 2rem; list-style: none; padding: 0; margin: 2.5rem 0 0; font-size: .9rem; color: var(--muted); }
+  .a-facts strong { color: var(--heading); }
+
+  .a-cat-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+  @media (min-width: 640px) { .a-cat-row { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1024px) { .a-cat-row { grid-template-columns: repeat(6, 1fr); } }
+  .a-cat { display: flex; align-items: center; gap: .7rem; padding: .9rem 1rem; min-height: 3.5rem; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--heading); font-weight: 600; font-size: .95rem; transition: transform var(--dur) var(--ease), border-color var(--dur); }
+  .a-cat:hover { transform: translateY(-2px); border-color: var(--primary); }
+  .a-cat-ic { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; flex: none; background: hsl(var(--h) 80% 95%); color: hsl(var(--h) 60% 38%); }
+  html[data-theme='dark'] .a-cat-ic { background: hsl(var(--h) 40% 18%); color: hsl(var(--h) 80% 78%); }
+
+  .bento { display: grid; gap: 1.1rem; grid-template-columns: 1fr; }
+  @media (min-width: 768px) { .bento { grid-template-columns: repeat(2, 1fr); } .b-wide { grid-column: span 2; } }
+  @media (min-width: 1024px) { .bento { grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(12rem, auto); } .b-wide { grid-column: span 2; grid-row: span 2; } .b-tall { grid-row: span 2; } .b-wide2 { grid-column: span 2; } }
+  .b-table { display: grid; gap: .5rem; margin: 1rem 0 1.25rem; }
+  .b-row { display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; border-radius: 12px; background: var(--surface-2); font-weight: 600; color: var(--heading); font-size: .95rem; }
+  .b-row .chip { margin-left: auto; }
+  .b-logo, .a-prod-logo { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9px; background: var(--primary-soft); color: var(--primary-text); font: 700 .95rem var(--font-head); flex: none; }
+  .b-grad { background: linear-gradient(160deg, #6355E7, #8B5CF6); border: 0; color: #fff; }
+  .b-grad h3 a, .b-grad p { color: #fff; } .b-grad p { opacity: .9; }
+  .b-bars { display: flex; align-items: end; gap: .5rem; height: 6rem; margin-top: 1rem; }
+  .b-bars span { flex: 1; height: var(--v); border-radius: 8px 8px 4px 4px; background: rgb(255 255 255 / 30%); transition: height var(--dur-slow) var(--ease); }
+  .b-tall:hover .b-bars span:nth-child(2) { height: 85%; } .b-tall:hover .b-bars span:nth-child(4) { height: 60%; }
+  .b-ic { color: var(--primary-text); margin-bottom: 1rem; }
+
+  .a-finder { background: linear-gradient(180deg, transparent, var(--primary-soft) 30%, transparent); }
+  .a-split { display: grid; gap: 2.5rem; align-items: center; }
+  @media (min-width: 960px) { .a-split { grid-template-columns: 1fr 1fr; gap: 4rem; } }
+  .a-cover { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .75rem; }
+  .a-cover li { display: flex; gap: .9rem; align-items: center; color: var(--muted); font-size: .95rem; }
+  .a-cover strong { color: var(--heading); }
+  .a-cover-n { display: grid; place-items: center; min-width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font: 700 1.1rem var(--font-head); color: var(--primary-text); }
+
+  .a-cmp-top { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  .a-avatars { display: flex; align-items: center; margin: .5rem 0 1rem; }
+  .a-avatars span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; margin-right: -.4rem; background: var(--primary-soft); color: var(--primary-text); border: 2px solid var(--surface); font: 700 .8rem var(--font-head); }
+  .a-avatars small { margin-left: 1rem; color: var(--muted); }
+  .a-pick { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; padding-top: 1rem; border-top: 1px dashed var(--line-strong); }
+  .a-pick .muted { grid-column: 1 / -1; }
+  .a-pick strong { color: var(--heading); }
+  .a-price { font: 700 1rem var(--font-head); color: var(--ok-text); }
+  .a-subh { margin: 3rem 0 1rem; }
+  .a-catalogue { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .a-prod { display: flex; gap: .9rem; padding: 1rem; }
+  .a-prod h4 { margin: 0; font-size: 1rem; } .a-prod h4 a { color: var(--heading); text-decoration: none; }
+  .a-prod p { margin: 0 0 .5rem; font-size: .85rem; }
+
+  .a-alt { background: var(--surface); border-block: 1px solid var(--line); }
+  .a-alt .card { background: var(--bg); }
+  .a-ai { display: grid; gap: .6rem; }
+  .a-ai-row { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: var(--radius-lg); background: var(--bg); border: 1px solid var(--line); color: var(--heading); text-decoration: none; font-weight: 600; transition: border-color var(--dur), transform var(--dur) var(--ease); }
+  .a-ai-row .ic { margin-left: auto; }
+  a.a-ai-row:hover { border-color: var(--primary); transform: translateX(4px); }
+  .a-ai-row.is-planned { color: var(--muted); font-weight: 500; border-style: dashed; }
+
+  .a-tool-ic { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--primary-fill); color: #fff; margin-bottom: 1rem; box-shadow: var(--shadow-btn); }
+  .a-tool .chip { margin-bottom: .75rem; }
+  .a-art-img { height: 9rem; margin: -1.4rem -1.4rem 1.1rem; border-radius: var(--radius-lg) var(--radius-lg) 0 0; display: grid; place-items: center; background: radial-gradient(80% 120% at 0% 0%, hsl(var(--h) 85% 88%), transparent), linear-gradient(135deg, hsl(var(--h) 70% 94%), #EEECFD); }
+  html[data-theme='dark'] .a-art-img { background: radial-gradient(80% 120% at 0% 0%, hsl(var(--h) 50% 28%), transparent), linear-gradient(135deg, hsl(var(--h) 30% 16%), #1E1B3D); }
+  .a-art-img svg { width: 3rem; height: 3rem; fill: none; stroke: hsl(var(--h) 55% 40%); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-theme='dark'] .a-art-img svg { stroke: hsl(var(--h) 80% 75%); }
+  .a-art .chip { margin-bottom: .6rem; }
+
+  .a-two { display: grid; gap: 1.25rem; }
+  @media (min-width: 900px) { .a-two { grid-template-columns: 1fr 1fr; } }
+  .a-panel:hover { transform: none; }
+  .a-panel .h3 { font-size: 1.5rem; }
+  .a-panel-dark { background: #191831; border-color: #191831; color: #D3D0F5; --heading: #fff; --link: #C4BEFF; --muted: #B7B4D9; }
+  .a-panel-dark p { color: #C9C6EC; }
+  .a-free { display: flex; gap: .8rem; align-items: center; padding: 1rem; border-radius: var(--radius); background: var(--ok-soft); color: var(--ok-text); text-decoration: none; margin: 1rem 0; }
+  .a-free strong { display: block; color: var(--heading); } .a-free small { color: var(--ok-text); font-weight: 600; }
+  .a-list { list-style: none; padding: 0; margin: 1rem 0 1.5rem; }
+  .a-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  .a-panel-dark .a-list li { border-color: #2E2C55; }
+  .a-list a { color: var(--heading); text-decoration: none; font-weight: 500; }
+  .a-list a:hover { text-decoration: underline; }
+  .a-panel-dark .a-price { color: #6EE7B7; white-space: nowrap; }
+</style>

@@ -95,7 +95,7 @@ export const niches: Record<NicheKey, Niche> = {
     blurb: 'Accounting, invoicing and booking software compared on what you will really pay: first-year cost, the regular price after offers, VAT and extra users.',
     description:
       'Business software for UK freelancers and small businesses compared on real costs, features, pros and cons, with dated prices from each provider.',
-    hue: 186,
+    hue: 248,
     icon: 'M4 5h16v11H4zM9 20h6M12 16v4M8 9l-2 1.5L8 12m8-3l2 1.5-2 1.5',
     priceUnit: '/month',
     budget: { min: 0, max: 50, step: 1 },

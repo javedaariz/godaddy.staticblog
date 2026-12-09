@@ -1,0 +1,293 @@
+---
+// Design C: Premium Technology Editorial. Local prototype only (see astro.config.mjs).
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
+import ProtoLayout from './parts/ProtoLayout.astro';
+import Icon from './parts/Icon.astro';
+import FinderForm from './parts/FinderForm.astro';
+import NewsletterBlock from './parts/NewsletterBlock.astro';
+import { loadHomeData } from '../lib/home-data';
+
+const data = await loadHomeData();
+const { comparisons, articles, aiGuides, aiPlanned, services, templates, categoriesList, tools } = data;
+const feature = comparisons.find((c) => c.nicheKey === 'software') ?? comparisons[0];
+const others = comparisons.filter((c) => c !== feature);
+const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
+---
+<ProtoLayout design="c" name="Premium Technology Editorial" data={data} defaultTheme="light">
+  <div class="c-dateline"><div class="wrap"><span>{today}</span><span>Independent suggestions for UK businesses · prices dated and sourced</span></div></div>
+
+  <section class="wrap c-hero">
+    <div class="c-hero-text">
+      <p class="c-kicker">The decision desk</p>
+      <h1>Find smarter tools. <em>Make better decisions.</em></h1>
+      <p class="c-dek">Explore AI tools, business software and technology that actually fits your needs.</p>
+      <form class="c-search" role="search" action="/sitemap/" data-hero-search>
+        <label for="hero-q">What are you deciding on?</label>
+        <div><input id="hero-q" type="search" placeholder="Accounting software, a phone under £500, an AI assistant…" autocomplete="off" /><button type="submit" aria-label="Search"><Icon name="arrow" /></button></div>
+      </form>
+      <div class="c-cta">
+        <a class="btn btn-primary" href="/find/?niche=software">Find my software</a>
+        <a class="link-arrow" href="/comparisons/">Explore comparisons <Icon name="arrow" size={16} /></a>
+      </div>
+    </div>
+
+    <article class="c-lead">
+      <a href={feature.href} class="c-cover" style={`--h:${feature.hue}`} aria-hidden="true" tabindex="-1">
+        <span class="c-cover-names">{feature.names.map((n) => <span>{n}</span>)}</span>
+        <svg viewBox="0 0 24 24"><path d={feature.icon} /></svg>
+      </a>
+      <p class="c-kicker">Cover story · {feature.niche}</p>
+      <h2><a href={feature.href}>{feature.title}</a></h2>
+      <p class="c-q">“{feature.question}”</p>
+      <p class="c-byline">By {data.site.author.name} · {feature.evidence} · Prices checked {feature.checked}</p>
+    </article>
+  </section>
+
+  <nav class="wrap c-sections" aria-label="Sections">
+    <ol>
+      {categoriesList.map((c, i) => <li><a href={c.href}><span>{String(i + 1).padStart(2, '0')}</span>{c.title}</a></li>)}
+    </ol>
+  </nav>
+
+  <section class="section wrap" aria-labelledby="cmp-h">
+    <header class="c-head"><h2 id="cmp-h">Comparisons</h2><p>Side-by-side, sourced, and never ranked by commission.</p><a class="link-arrow" href="/comparisons/">All <Icon name="arrow" size={16} /></a></header>
+    <div class="c-mag">
+      {others.map((c, i) => (
+        <article class:list={['c-story', { 'c-story-big': i === 0 }]}>
+          <div class="c-thumb" style={`--h:${c.hue}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.budget}</span></div>
+          <p class="c-kicker">{c.niche}</p>
+          <h3><a href={c.href}>{c.title}</a></h3>
+          <p>“{c.question}”</p>
+          <p class="c-verdict"><span>{c.topLabel}:</span> <strong>{c.topName}</strong>, {c.topPrice}</p>
+          <p class="c-byline">{c.count} options · {c.evidence} · Checked {c.checked}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="c-band" aria-labelledby="finder-h">
+    <div class="wrap c-finder">
+      <div>
+        <p class="c-kicker">The Software Finder</p>
+        <h2 id="finder-h">Three questions. An honest shortlist.</h2>
+        <p class="c-dek">Tell us the job, the budget and how many people will use it. We show the plans that fit, with the first-year cost and the regular price once any offer ends, each linked to the provider's own pricing page.</p>
+        <ul class="c-rules">
+          <li>Must-haves are hard requirements</li>
+          <li>Unknown prices stay unknown</li>
+          <li>Affiliate commission is never read by the ranking</li>
+        </ul>
+      </div>
+      <FinderForm data={data} id="fc" title="Find software that fits" />
+    </div>
+  </section>
+
+  <section class="section wrap c-cols" aria-label="Guides, AI and tools">
+    <div class="c-col-main">
+      <header class="c-head"><h2 id="art-h">Latest guides</h2><a class="link-arrow" href="/blog/">All guides <Icon name="arrow" size={16} /></a></header>
+      <ol class="c-list">
+        {articles.slice(0, 6).map((a) => (
+          <li>
+            <div class="c-list-art" style={`--h:${a.hue}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={a.icon} /></svg></div>
+            <div>
+              <p class="c-kicker">{a.category}</p>
+              <h3><a href={a.href}>{a.title}</a></h3>
+              <p>{a.description}</p>
+              <p class="c-byline">{a.minutes} min read · Updated <time datetime={a.iso}>{a.updated}</time></p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <aside class="c-col-side">
+      <section aria-labelledby="ai-h" class="c-box">
+        <h2 id="ai-h" class="c-box-h"><Icon name="bot" size={18} /> The AI desk</h2>
+        <ul>
+          {aiGuides.map((g) => <li><a href={g.href}>{g.title}</a></li>)}
+          {aiPlanned.slice(0, 3).map((t) => <li class="is-planned">{t} <em>in research</em></li>)}
+        </ul>
+        <a class="link-arrow" href="/ai-tools/">AI Tools hub <Icon name="arrow" size={16} /></a>
+      </section>
+      <section aria-labelledby="tools-h" class="c-box">
+        <h2 id="tools-h" class="c-box-h"><Icon name="calculator" size={18} /> Free tools</h2>
+        <ol class="c-tools">{tools.map((t) => <li><a href={t.href}>{t.title}</a><p>{t.blurb}</p></li>)}</ol>
+      </section>
+      <section aria-labelledby="dp-h" class="c-box">
+        <h2 id="dp-h" class="c-box-h"><Icon name="package" size={18} /> From the shop</h2>
+        <a class="c-free" href={data.spreadsheet}>Software cost-comparison spreadsheet <span>Free · .xlsx</span></a>
+        <ul>{templates.slice(0, 3).map((t) => <li><a href={t.href}>{t.title}</a> <em>{t.available ? t.price : 'in preparation'}</em></li>)}</ul>
+      </section>
+    </aside>
+  </section>
+
+  <section class="section wrap" aria-labelledby="svc-h">
+    <div class="c-services">
+      <div>
+        <p class="c-kicker">Consulting</p>
+        <h2 id="svc-h">Need a second opinion before you commit?</h2>
+        <p class="c-dek">Fixed-price technology consulting for small businesses and technical teams, with a written scope before any work starts.</p>
+        <a class="btn btn-primary" href="/services/">See all services</a>
+      </div>
+      <ul>{services.slice(0, 6).map((s) => <li><a href={s.href}><span>{s.title}</span><span>{s.price}</span></a><p>{s.summary}</p></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section wrap c-principles" aria-labelledby="pr-h">
+    <h2 id="pr-h" class="c-head-h">How we work</h2>
+    <ol>
+      <li><b>i.</b><h3>Provider prices, dated</h3><p>Every price links to the provider's page and shows the date we checked it.</p></li>
+      <li><b>ii.</b><h3>Unknown means unknown</h3><p>If a price or limit isn't published, we say so.</p></li>
+      <li><b>iii.</b><h3>Evidence before scores</h3><p>Pages are labelled hands-on tested or research-based.</p></li>
+      <li><b>iv.</b><h3>Commission never ranks</h3><p>Affiliate links are labelled. <a href="/disclosure/">How we make money</a>.</p></li>
+    </ol>
+  </section>
+
+  <section class="section" style="padding-top:0"><div class="wrap"><NewsletterBlock data={data} /></div></section>
+</ProtoLayout>
+
+<style is:global>
+  html[data-design='c'] {
+    --font-head: 'Fraunces Variable', Fraunces, Georgia, 'Times New Roman', serif;
+    --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
+    --head-tracking: -0.02em; --head-weight: 600;
+    --radius: 4px; --radius-lg: 6px; --radius-xl: 8px; --radius-btn: 999px; --radius-logo: 50%;
+    --max: 78rem;
+  }
+  html[data-design='c'][data-theme='light'] {
+    color-scheme: light;
+    --bg: #FAF8F4; --surface: #FFFFFF; --surface-2: #F2EEE6; --line: #E3DDD2; --line-strong: #CFC7B8;
+    --text: #1F1D1A; --heading: #0A0A0A; --muted: #6B665C; --link: #3D3A8C; --ring: #3D3A8C;
+    --primary: #3D3A8C; --primary-fill: #0A0A0A; --on-primary: #fff; --primary-soft: #ECEBF7; --primary-text: #3D3A8C;
+    --eyebrow: #B42318; --ok-soft: #E7F3EC; --ok-text: #17663A; --warn-soft: #FDF1DC; --warn-text: #8A5300;
+    --hdr-bg: rgb(250 248 244 / 92%); --ftr-bg: #F2EEE6;
+    --logo-bg: #0A0A0A; --logo-fg: #FAF8F4; --logo-accent: #B42318;
+    --shadow: none; --shadow-hover: none; --shadow-lg: 0 1px 0 var(--line);
+    --shadow-btn: none; --shadow-btn-hover: none;
+    --news-bg: #0A0A0A; --news-text: #FAF8F4; --news-muted: #CFC9BE;
+    --banner-bg: #0A0A0A; --banner-text: #E3DDD2;
+  }
+  html[data-design='c'][data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #141311; --surface: #1C1A17; --surface-2: #24221E; --line: #34312B; --line-strong: #4A463E;
+    --text: #E2DED6; --heading: #F0ECE4; --muted: #A8A29A; --link: #C9C5F7; --ring: #C9C5F7;
+    --primary: #C9C5F7; --primary-fill: #F0ECE4; --on-primary: #141311; --primary-soft: #2A2840; --primary-text: #C9C5F7;
+    --eyebrow: #E8B4A0; --ok-soft: #17291F; --ok-text: #86D19F; --warn-soft: #2E2410; --warn-text: #F5C26B;
+    --hdr-bg: rgb(20 19 17 / 92%); --ftr-bg: #100F0D;
+    --logo-bg: #F0ECE4; --logo-fg: #141311; --logo-accent: #E8B4A0;
+    --shadow: none; --shadow-hover: none; --shadow-lg: none; --shadow-btn: none; --shadow-btn-hover: none;
+    --news-bg: #F0ECE4; --news-text: #141311; --news-muted: #4A463E;
+    --banner-bg: #000; --banner-text: #CFC9BE;
+  }
+  html[data-design='c'] .hdr { backdrop-filter: none; border-bottom: 2px solid var(--heading); }
+  html[data-design='c'] .logo-word { font-family: var(--font-head); font-weight: 650; font-size: 1.3rem; }
+  html[data-design='c'] .nav-link { border-radius: 0; font-size: .9rem; }
+  html[data-design='c'] .nav-link:hover { background: none; text-decoration: underline; text-underline-offset: 6px; }
+  html[data-design='c'] .card:hover { transform: none; }
+  html[data-design='c'] .news h2 { font-family: var(--font-head); }
+  html[data-design='c'] .btn-primary:hover { transform: none; opacity: .88; }
+
+  .c-dateline { border-bottom: 1px solid var(--line); font-size: .78rem; color: var(--muted); letter-spacing: .02em; }
+  .c-dateline .wrap { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; flex-wrap: wrap; }
+  .c-kicker { font: 650 .74rem/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--eyebrow); margin-bottom: .6rem; }
+  .c-hero { display: grid; gap: 3rem; padding-block: clamp(2.5rem, 6vw, 5rem); border-bottom: 1px solid var(--line); }
+  @media (min-width: 1024px) { .c-hero { grid-template-columns: 1.15fr 1fr; gap: 4rem; align-items: start; } }
+  .c-hero h1 { font-size: clamp(2.8rem, 6vw + .5rem, 5.6rem); line-height: 1; letter-spacing: -0.035em; font-weight: 600; font-variation-settings: 'opsz' 144; }
+  .c-hero h1 em { font-style: italic; font-weight: 400; color: var(--primary-text); }
+  .c-dek { font-size: 1.15rem; line-height: 1.6; color: var(--muted); max-width: 36rem; }
+  .c-search { margin: 2rem 0 1.75rem; max-width: 36rem; }
+  .c-search label { display: block; font: 600 .85rem var(--font-body); color: var(--heading); margin-bottom: .4rem; }
+  .c-search div { display: flex; border-bottom: 2px solid var(--heading); transition: border-color var(--dur); }
+  .c-search div:focus-within { border-color: var(--primary); }
+  .c-search input { flex: 1; min-width: 0; border: 0; background: none; padding: .8rem 0; font: 400 1.15rem var(--font-head); color: var(--text); outline: none; }
+  .c-search button { width: 3rem; border: 0; background: none; color: var(--heading); cursor: pointer; display: grid; place-items: center; }
+  .c-cta { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+  .c-lead h2 { font-size: clamp(1.6rem, 2vw + 1rem, 2.3rem); line-height: 1.1; }
+  .c-lead h2 a, .c-story h3 a, .c-list h3 a { color: var(--heading); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--dur-slow) var(--ease); }
+  .c-lead h2 a:hover, .c-story h3 a:hover, .c-list h3 a:hover { background-size: 100% 1px; }
+  .c-q { font: italic 400 1.1rem/1.5 var(--font-head); color: var(--text); }
+  .c-byline { font-size: .8rem; color: var(--muted); }
+  .c-cover { position: relative; display: block; aspect-ratio: 16 / 10; margin-bottom: 1.25rem; overflow: hidden; border-radius: var(--radius-lg);
+    background: radial-gradient(90% 90% at 80% 10%, hsl(var(--h) 60% 75%), transparent 60%), radial-gradient(70% 80% at 10% 90%, hsl(calc(var(--h) + 60) 55% 70%), transparent 60%), hsl(var(--h) 30% 18%); }
+  .c-cover svg { position: absolute; right: 8%; bottom: 10%; width: 32%; height: auto; fill: none; stroke: rgb(255 255 255 / 85%); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; }
+  .c-cover-names { position: absolute; left: 7%; top: 10%; display: grid; gap: .2rem; font: 600 clamp(1.2rem, 2.4vw, 2rem)/1.05 var(--font-head); color: #fff; letter-spacing: -0.02em; }
+  .c-cover-names span:nth-child(even) { font-style: italic; font-weight: 400; opacity: .85; }
+
+  .c-sections { border-bottom: 1px solid var(--line); }
+  .c-sections ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 768px) { .c-sections ol { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1100px) { .c-sections ol { grid-template-columns: repeat(6, 1fr); } }
+  .c-sections a { display: flex; gap: .6rem; align-items: baseline; padding: 1.1rem .5rem 1.1rem 0; min-height: 3rem; color: var(--heading); text-decoration: none; font: 500 1.05rem var(--font-head); }
+  .c-sections a span { font: 600 .72rem var(--font-body); color: var(--eyebrow); }
+  .c-sections a:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+  .c-head { display: flex; align-items: baseline; gap: 1rem 1.5rem; flex-wrap: wrap; border-top: 2px solid var(--heading); padding-top: .9rem; margin-bottom: 2rem; }
+  .c-head h2, .c-head-h { font-size: 1.9rem; margin: 0; }
+  .c-head p { margin: 0; color: var(--muted); }
+  .c-head .link-arrow { margin-left: auto; }
+  .c-mag { display: grid; gap: 2.5rem; }
+  @media (min-width: 900px) { .c-mag { grid-template-columns: 1.6fr 1fr; } .c-story-big { grid-row: span 2; } }
+  .c-story h3 { font-size: 1.4rem; line-height: 1.15; }
+  .c-story-big h3 { font-size: clamp(1.7rem, 2vw + 1rem, 2.4rem); }
+  .c-story > p:not(.c-kicker):not(.c-byline):not(.c-verdict) { font: italic 400 1.05rem/1.5 var(--font-head); color: var(--text); }
+  .c-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); margin-bottom: 1rem; overflow: hidden; display: grid; place-items: center;
+    background: linear-gradient(135deg, hsl(var(--h) 45% 88%), hsl(calc(var(--h) + 40) 40% 80%)); }
+  html[data-theme='dark'] .c-thumb { background: linear-gradient(135deg, hsl(var(--h) 30% 22%), hsl(calc(var(--h) + 40) 25% 16%)); }
+  .c-story:not(.c-story-big) .c-thumb { aspect-ratio: 21 / 9; }
+  .c-story-big .c-thumb { aspect-ratio: 2 / 1; }
+  .c-thumb svg { width: 22%; fill: none; stroke: hsl(var(--h) 45% 30%); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-theme='dark'] .c-thumb svg { stroke: hsl(var(--h) 60% 75%); }
+  .c-thumb span { position: absolute; left: .75rem; bottom: .75rem; padding: .25rem .6rem; background: var(--bg); color: var(--heading); font-size: .75rem; font-weight: 600; border-radius: 999px; }
+  .c-verdict { padding: .7rem 0; border-block: 1px solid var(--line); font-size: .95rem; }
+  .c-verdict span { color: var(--muted); }
+
+  .c-band { background: var(--surface-2); border-block: 1px solid var(--line); padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .c-finder { display: grid; gap: 2.5rem; align-items: center; }
+  @media (min-width: 960px) { .c-finder { grid-template-columns: 1fr 1fr; gap: 5rem; } }
+  .c-finder h2 { font-size: clamp(2rem, 3vw + 1rem, 3rem); }
+  .c-rules { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .5rem; }
+  .c-rules li { padding-left: 1.5rem; position: relative; font-weight: 500; color: var(--heading); }
+  .c-rules li::before { content: '—'; position: absolute; left: 0; color: var(--eyebrow); }
+  html[data-design='c'] .finder { box-shadow: none; border: 2px solid var(--heading); border-radius: var(--radius-lg); }
+  html[data-design='c'] .finder h3 { font-family: var(--font-head); }
+
+  .c-cols { display: grid; gap: 3rem; }
+  @media (min-width: 1024px) { .c-cols { grid-template-columns: 2fr 1fr; gap: 4rem; } }
+  .c-list { list-style: none; padding: 0; margin: 0; }
+  .c-list li { display: grid; grid-template-columns: 1fr; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+  @media (min-width: 640px) { .c-list li { grid-template-columns: 11rem 1fr; gap: 1.5rem; } }
+  .c-list-art { aspect-ratio: 4 / 3; border-radius: var(--radius); display: grid; place-items: center; background: linear-gradient(135deg, hsl(var(--h) 40% 90%), hsl(calc(var(--h) + 30) 35% 84%)); }
+  html[data-theme='dark'] .c-list-art { background: linear-gradient(135deg, hsl(var(--h) 25% 22%), hsl(calc(var(--h) + 30) 20% 16%)); }
+  .c-list-art svg { width: 34%; fill: none; stroke: hsl(var(--h) 45% 32%); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-theme='dark'] .c-list-art svg { stroke: hsl(var(--h) 60% 75%); }
+  .c-list h3 { font-size: 1.45rem; line-height: 1.15; }
+  .c-list p { margin-bottom: .4rem; color: var(--muted); }
+  .c-box { border-top: 2px solid var(--heading); padding: 1rem 0 2rem; }
+  .c-box-h { display: flex; align-items: center; gap: .5rem; font-size: 1.3rem; }
+  .c-box ul { list-style: none; padding: 0; margin: 0 0 1rem; }
+  .c-box li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+  .c-box li a { color: var(--heading); text-decoration: none; font: 500 1.02rem/1.35 var(--font-head); }
+  .c-box li a:hover { text-decoration: underline; }
+  .c-box li.is-planned { color: var(--muted); font-family: var(--font-head); }
+  .c-box em { font: italic 400 .82rem var(--font-body); color: var(--muted); }
+  .c-tools { margin: 0; padding-left: 1.2rem; }
+  .c-tools li { padding: .5rem 0 .25rem; border: 0; }
+  .c-tools p { margin: .2rem 0 0; font-size: .88rem; color: var(--muted); }
+  .c-free { display: block; padding: .9rem 1rem; margin-bottom: .5rem; background: var(--ok-soft); color: var(--heading); text-decoration: none; font: 500 1rem var(--font-head); border-radius: var(--radius); }
+  .c-free span { display: block; font: 600 .78rem var(--font-body); color: var(--ok-text); margin-top: .2rem; }
+
+  .c-services { display: grid; gap: 2.5rem; border-top: 2px solid var(--heading); padding-top: 2rem; }
+  @media (min-width: 960px) { .c-services { grid-template-columns: 1fr 1.3fr; gap: 4rem; } }
+  .c-services ul { list-style: none; margin: 0; padding: 0; }
+  .c-services li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  .c-services li a { display: flex; justify-content: space-between; gap: 1rem; color: var(--heading); text-decoration: none; font: 500 1.2rem var(--font-head); }
+  .c-services li a span:last-child { font: 600 1rem var(--font-body); color: var(--ok-text); white-space: nowrap; }
+  .c-services li a:hover span:first-child { text-decoration: underline; }
+  .c-services li p { margin: .3rem 0 0; color: var(--muted); font-size: .92rem; }
+
+  .c-principles ol { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 2rem; }
+  @media (min-width: 768px) { .c-principles ol { grid-template-columns: repeat(4, 1fr); } }
+  .c-principles .c-head-h { border-top: 2px solid var(--heading); padding-top: .9rem; }
+  .c-principles b { font: italic 400 1.6rem var(--font-head); color: var(--eyebrow); }
+  .c-principles h3 { font-size: 1.2rem; margin-top: .5rem; }
+  .c-principles p { color: var(--muted); font-size: .95rem; }
+</style>

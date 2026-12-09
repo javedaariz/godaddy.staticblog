@@ -1,0 +1,18 @@
+---
+// Local index of the design prototypes. Never built for production (see astro.config.mjs).
+const designs = [
+  { href: '/preview/design-a/', name: 'A · Modern Indigo Marketplace', note: 'Clean white, indigo and purple gradients, bento grid, search-first. Light and dark.' },
+  { href: '/preview/design-b/', name: 'B · Futuristic AI Platform', note: 'Midnight dark, electric blue and purple, spotlight cards, dashboard-style panels.' },
+  { href: '/preview/design-c/', name: 'C · Premium Technology Editorial', note: 'Magazine layout, large serif headlines, strong readability, minimal navigation.' },
+];
+---
+<!doctype html>
+<html lang="en-GB">
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Design prototypes</title>
+  <style>body{font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;color:#191831}a{color:#5B4BDB;font-weight:600}li{margin:1rem 0}</style></head>
+  <body>
+    <h1>Homepage design prototypes</h1>
+    <p>Local preview only: these routes exist in <code>npm run dev</code> or a <code>PREVIEW_DESIGNS=1</code> build, are marked noindex and are never deployed.</p>
+    <ul>{designs.map((d) => <li><a href={d.href}>{d.name}</a><br />{d.note}</li>)}</ul>
+  </body>
+</html>

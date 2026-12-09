@@ -1,0 +1,134 @@
+---
+// Shell shared by the three homepage prototypes: head (always noindex), sticky header with
+// mega menu, theme toggle, global search dialog, mobile drawer and footer. Each design only
+// supplies its tokens and section styling, so the markup and behaviour are identical and the
+// comparison between designs is purely visual.
+import Icon from './Icon.astro';
+import './base.css';
+import type { HomeData } from '../../lib/home-data';
+
+interface Props { design: 'a' | 'b' | 'c'; name: string; data: HomeData; defaultTheme?: 'light' | 'dark' | 'system' }
+const { design, name, data, defaultTheme = 'system' } = Astro.props;
+const { site, nav } = data;
+const explore = [
+  { href: '/ai-tools/', label: 'AI Tools', note: 'Assistants, coding tools and private AI', icon: 'bot' },
+  { href: '/software/', label: 'Business Software', note: 'Accounting, invoicing and booking', icon: 'briefcase' },
+  { href: '/automation/', label: 'Automation', note: 'What to automate first and what it costs', icon: 'workflow' },
+  { href: '/developers/', label: 'Developer Hub', note: '.NET, cloud and architecture decisions', icon: 'code' },
+];
+const direct = [
+  { href: '/comparisons/', label: 'Comparisons' },
+  { href: '/tools/', label: 'Free Tools' },
+  { href: '/templates/', label: 'Templates' },
+  { href: '/services/', label: 'Services' },
+];
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en-GB" data-design={design} data-default-theme={defaultTheme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`Design ${design.toUpperCase()}: ${name} | ${site.name} prototype`}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content={`Local design prototype ${design.toUpperCase()} for ${site.name}. Not for production.`} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const d = document.documentElement;
+        const saved = localStorage.getItem('sb-theme');
+        const pref = d.dataset.defaultTheme;
+        const sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        d.dataset.theme = saved || (pref === 'system' ? sys : pref);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <aside class="proto-banner" aria-label="Prototype notice">Prototype {design.toUpperCase()} · {name} · <a href="/preview/">compare designs</a></aside>
+    <header class="hdr">
+      <div class="wrap hdr-bar">
+        <a class="logo" href="/" aria-label={`${site.name} home`}>
+          <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 21.5c1.6 1.4 3.9 2.2 6.6 2.2 3.6 0 6-1.7 6-4.4 0-2.5-1.8-3.6-5.4-4.3l-1.7-.3c-2-.4-2.8-1-2.8-2 0-1.2 1.2-2 3.1-2 1.8 0 3.3.6 4.4 1.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg></span>
+          <span class="logo-word">Suggestions<b>Blog</b></span>
+        </a>
+
+        <nav class="mainnav" aria-label="Main">
+          <ul>
+            <li class="has-mega">
+              <button class="nav-link" type="button" aria-expanded="false" aria-controls="mega-explore">Explore <Icon name="chevron" size={16} /></button>
+              <div class="mega" id="mega-explore" hidden>
+                <ul class="mega-grid">
+                  {explore.map((e) => (
+                    <li><a href={e.href}><span class="mega-ic"><Icon name={e.icon} /></span><span><strong>{e.label}</strong><small>{e.note}</small></span></a></li>
+                  ))}
+                </ul>
+                <a class="mega-foot" href="/find/?niche=software"><Icon name="sparkles" size={18} /> Not sure where to start? Answer three questions in the Software Finder <Icon name="arrow" size={16} /></a>
+              </div>
+            </li>
+            {direct.map((n) => <li><a class="nav-link" href={n.href}>{n.label}</a></li>)}
+          </ul>
+        </nav>
+
+        <div class="hdr-actions">
+          <button class="search-trigger" type="button" data-open-search aria-label="Search the site (Control K)">
+            <Icon name="search" size={18} /><span class="st-text">Search</span><kbd class="st-kbd">Ctrl K</kbd>
+          </button>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme">
+            <span class="t-sun"><Icon name="sun" size={18} /></span><span class="t-moon"><Icon name="moon" size={18} /></span>
+          </button>
+          <a class="btn btn-primary btn-sm hdr-cta" href="/find/?niche=software">Find my software</a>
+          <button class="icon-btn menu-btn" type="button" data-open-drawer aria-label="Open menu"><Icon name="menu" /></button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main"><slot /></main>
+
+    <footer class="ftr">
+      <div class="wrap">
+        <div class="ftr-grid">
+          <div class="ftr-brand">
+            <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 21.5c1.6 1.4 3.9 2.2 6.6 2.2 3.6 0 6-1.7 6-4.4 0-2.5-1.8-3.6-5.4-4.3l-1.7-.3c-2-.4-2.8-1-2.8-2 0-1.2 1.2-2 3.1-2 1.8 0 3.3.6 4.4 1.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg></span><span class="logo-word">Suggestions<b>Blog</b></span></a>
+            <p>{site.slogan} Independent software comparisons, free calculators and practical guides for UK businesses. Every price dated and sourced.</p>
+          </div>
+          <div><h2 class="ftr-h">Explore</h2><ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul></div>
+          <div><h2 class="ftr-h">Tools</h2><ul><li><a href="/find/">Software Finder</a></li><li><a href="/tools/software-cost-calculator/">Cost calculator</a></li><li><a href="/tools/ai-automation-roi-calculator/">ROI calculator</a></li><li><a href="/ask/">Ask for a suggestion</a></li></ul></div>
+          <div><h2 class="ftr-h">Trust</h2><ul><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/editorial-policy/scoring/">How we rank</a></li><li><a href="/disclosure/">How we make money</a></li><li><a href={`/authors/${site.author.slug}/`}>Author</a></li></ul></div>
+          <div><h2 class="ftr-h">Company</h2><ul><li><a href="/about/">About</a></li><li><a href="/contact/">Contact</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/rss.xml">RSS</a></li></ul></div>
+        </div>
+        <p class="ftr-copy">© {year} {site.name}. General information only, not financial, tax or legal advice. Affiliate links are always labelled and never change rankings.</p>
+      </div>
+    </footer>
+
+    <dialog class="drawer" id="drawer" aria-label="Menu">
+      <div class="drawer-head">
+        <span class="logo-word">Suggestions<b>Blog</b></span>
+        <button class="icon-btn" type="button" data-close aria-label="Close menu"><Icon name="x" /></button>
+      </div>
+      <nav aria-label="Mobile">
+        <ul>
+          {explore.map((e) => <li><a href={e.href}><Icon name={e.icon} size={18} />{e.label}</a></li>)}
+          {direct.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        </ul>
+      </nav>
+      <a class="btn btn-primary drawer-cta" href="/find/?niche=software">Find my software</a>
+    </dialog>
+
+    <dialog class="search" id="search" aria-label="Search">
+      <div class="search-box">
+        <Icon name="search" />
+        <input id="search-input" type="search" role="combobox" aria-expanded="false" placeholder="Search comparisons, guides, tools…" autocomplete="off" aria-label="Search the site" aria-controls="search-results" aria-autocomplete="list" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul id="search-results" role="listbox" aria-label="Results"></ul>
+      <p class="search-empty" hidden>No pages match yet. Try “accounting”, “phones” or “ROI”, or <a href="/ask/">ask us for a suggestion</a>.</p>
+    </dialog>
+
+    <script type="application/json" id="search-index" set:html={JSON.stringify(data.searchIndex)} />
+    <script>
+      import { initProto } from './proto-client';
+      initProto();
+    </script>
+  </body>
+</html>

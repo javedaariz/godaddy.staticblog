@@ -1,0 +1,34 @@
+---
+// Intelligent Software Finder entry. Submits to the existing /find/ page with the same query
+// parameters as the live homepage form, so no finder logic is duplicated.
+import Icon from './Icon.astro';
+import type { HomeData } from '../../lib/home-data';
+interface Props { data: HomeData; id?: string; title?: string }
+const { data, id = 'f', title = 'Software Finder' } = Astro.props;
+---
+<form class="finder" action="/find/" method="get" aria-labelledby={`${id}-h`}>
+  <h3 id={`${id}-h`}><Icon name="sparkles" /> {title}</h3>
+  <input type="hidden" name="niche" value="software" />
+  <input type="hidden" name="vat" value="ex" />
+  <fieldset class="field" style="border:0;padding:0;margin:0 0 1rem">
+    <legend class="label" style="margin-bottom:.4rem">What do you need?</legend>
+    <div class="seg">
+      {data.coverage.map((c, i) => (
+        <>
+          <input type="radio" name="job" id={`${id}-job-${c.key}`} value={c.key} checked={i === 0} />
+          <label for={`${id}-job-${c.key}`}>{c.label}</label>
+        </>
+      ))}
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for={`${id}-budget`}>Monthly budget <output id={`${id}-budget-out`} for={`${id}-budget`}>£20</output></label>
+    <input id={`${id}-budget`} name="budget" type="range" min="0" max="100" step="1" value="20" data-out={`${id}-budget-out`} />
+  </div>
+  <div class="field">
+    <label for={`${id}-seats`}>How many people will use it?</label>
+    <input id={`${id}-seats`} name="seats" type="number" inputmode="numeric" min="1" max="500" value="1" />
+  </div>
+  <button class="btn btn-primary" type="submit">Show matching plans <Icon name="arrow" size={18} /></button>
+  <p class="finder-note"><Icon name="shield" size={16} /> {data.totalPlans} UK plans, each linked to its pricing page with the date we checked it. Commission never changes the order.</p>
+</form>

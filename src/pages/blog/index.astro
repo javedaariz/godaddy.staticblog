@@ -13,6 +13,7 @@ const posts = (await getCollection('posts', live)).sort((a, b) => +b.data.update
     <div class="chips" aria-label="Topics">
       {categoryKeys.map((k) => <a href={`/${k}/`}>{categories[k].title}</a>)}
     </div>
+    <h2 class="sr">All guides</h2>
     <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
   </div>
 </Base>

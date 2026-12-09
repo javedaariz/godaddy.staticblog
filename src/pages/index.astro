@@ -1,198 +1,257 @@
 ---
-import { live } from '../lib/content';
-// Homepage. Every section below the hero renders only when it has genuine content.
-import { getCollection } from 'astro:content';
+// Homepage (Design A, Modern Indigo Marketplace). Every section is built from published
+// content; sections with nothing genuine to show are left out.
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import HomeFinder from '../components/HomeFinder.astro';
 import Newsletter from '../components/Newsletter.astro';
-import SuggestionCard from '../components/suggest/SuggestionCard.astro';
-import PostCard from '../components/PostCard.astro';
-import { site } from '../data/site';
-import { niches } from '../data/niches';
-import { sections, type SectionKey } from '../data/sections';
-import { softwarePlans, jobs, type Job } from '../data/software-plans';
-import { calculate } from '../lib/pricing.ts';
-import { gbp, servicePrice } from '../lib/format.ts';
+import { loadHomeData } from '../lib/home-data';
+import '../styles/home.css';
 
-const comparisons = (await getCollection('suggestions', (s) => live(s) && s.data.niche === 'software')).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
-const posts = await getCollection('posts', live);
-const sectionPosts = (k: SectionKey) =>
-  posts.filter((p) => sections[k].categories.includes(p.data.category) || (sections[k].posts ?? []).includes(p.id)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
-const automation = sectionPosts('automation').slice(0, 3);
-const developer = sectionPosts('developers').slice(0, 3);
-const services = (await getCollection('services', (s) => !s.data.draft)).sort((a, b) => a.data.order - b.data.order);
-const products = (await getCollection('digital-products', (p) => !p.data.draft && p.data.status === 'available')).sort((a, b) => a.data.order - b.data.order);
-
-// Honest coverage numbers for the finder, computed from the plan data.
-const coverage = (Object.keys(jobs) as Job[]).map((k) => {
-  const plans = softwarePlans.filter((p) => p.jobs.includes(k));
-  return { key: k, label: jobs[k].label, plans: plans.length, priced: plans.filter((p) => calculate(p.pricing, 1, 'ex').complete).length };
-});
-const totalPlans = softwarePlans.length;
-
-const categoriesList = [
-  { href: '/ai-tools/', title: sections['ai-tools'].title, blurb: 'Choosing AI assistants, coding tools and private AI without losing control of your data or costs.', icon: sections['ai-tools'].icon },
-  { href: '/software/', title: niches.software.title, blurb: 'Accounting, invoicing and booking software compared on what you will really pay.', icon: niches.software.icon },
-  { href: '/automation/', title: sections.automation.title, blurb: 'What to automate first in a small business, what it costs and how to keep it reliable.', icon: sections.automation.icon },
-  { href: '/developers/', title: sections.developers.title, blurb: '.NET migration, cloud hosting and architecture decisions for technical teams.', icon: sections.developers.icon },
-];
+const data = await loadHomeData();
+const { site, comparisons, articles, aiGuides, aiPlanned, services, templates, coverage, categoriesList, tools, catalogue } = data;
+const lead = comparisons.find((c) => c.nicheKey === 'software') ?? comparisons[0];
+const catIcon: Record<string, string> = { '/ai-tools/': 'bot', '/software/': 'briefcase', '/automation/': 'workflow', '/developers/': 'code', '/mobiles/': 'phone', '/cars/': 'car' };
+const kinds = [...new Set(comparisons.map((c) => c.nicheKey))];
+const latestCheck = comparisons[0]?.checked;
+// Same rule as the Newsletter component: shown once a provider is configured (or in dev).
+const showNewsletter = Boolean(site.newsletterAction) || import.meta.env.DEV;
 ---
 <Base title={site.name} description={site.description}>
-  <section class="hero navy-hero home-hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">{site.slogan}</p>
-        <h1>Find the right software for your business and budget.</h1>
-        <p class="lead">Discover practical AI tools, business software, independent comparisons and free calculators designed for UK businesses and technology professionals.</p>
-        <div class="row">
-          <a class="btn" href="#finder-entry">Find software</a>
-          <a class="btn ghost on-navy" href="/comparisons/">Browse comparisons</a>
+  <div class="home">
+    <section class="h-hero">
+      <div class="h-hero-bg" aria-hidden="true"></div>
+      <div class="wrap h-hero-inner">
+        <p class="h-pill"><span class="h-dot" aria-hidden="true"></span> Independent · UK prices · every source dated</p>
+        <h1>Find smarter tools. <span class="h-grad">Make better decisions.</span></h1>
+        <p class="h-lead">Explore AI tools, business software and technology that actually fits your needs.</p>
+        <form class="h-search" role="search" action="/sitemap/" data-hero-search>
+          <Icon name="search" size={22} />
+          <label class="sr" for="hero-q">Search comparisons, guides and tools</label>
+          <input id="hero-q" name="q" type="search" placeholder="Try “accounting software for sole traders”" autocomplete="off" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+        <div class="h-suggest">
+          <span class="muted small" id="pop-l">Popular:</span>
+          <ul aria-labelledby="pop-l">
+            {[['Accounting', 'accounting'], ['Phones under £500', 'phones'], ['Making Tax Digital', 'making tax digital'], ['ROI calculator', 'roi'], ['AI', 'ai']].map(([l, q]) => <li><button type="button" class="h-chip" data-suggest={q}>{l}</button></li>)}
+          </ul>
         </div>
+        <div class="h-cta">
+          <a class="btn" href="/find/?niche=software">Find my software <Icon name="arrow" size={18} /></a>
+          <a class="btn ghost" href="/comparisons/">Explore comparisons</a>
+        </div>
+        <ul class="h-facts" aria-label="What backs our suggestions">
+          <li><strong>{data.totalPlans}</strong> UK software plans with linked sources</li>
+          <li><strong>{comparisons.length}</strong> published comparisons</li>
+          {latestCheck && <li>Prices last checked <strong>{latestCheck}</strong></li>}
+        </ul>
       </div>
+    </section>
 
-      <form class="finder-entry" id="finder-entry" action="/find/" method="get" aria-labelledby="fe-h">
-        <h2 id="fe-h" class="h3">Software Finder</h2>
-        <p class="small muted">Tell us the job, your budget and team size. We show the plans that fit, with first-year and regular costs.</p>
-        <input type="hidden" name="niche" value="software" />
-        <div class="field">
-          <label for="fe-job">What do you need?</label>
-          <select id="fe-job" name="job">
-            {coverage.map((c) => <option value={c.key}>{c.label} software</option>)}
-          </select>
-        </div>
-        <div class="fe-row">
-          <div class="field">
-            <label for="fe-budget">Monthly budget (£)</label>
-            <input id="fe-budget" name="budget" type="number" inputmode="numeric" min="0" max="1000" step="1" value="20" />
-          </div>
-          <div class="field">
-            <label for="fe-seats">Users</label>
-            <input id="fe-seats" name="seats" type="number" inputmode="numeric" min="1" max="500" step="1" value="1" />
-          </div>
-        </div>
-        <input type="hidden" name="vat" value="ex" />
-        <button class="btn" type="submit">Show matching plans</button>
-        <small class="muted">{totalPlans} plans from UK pricing pages, each with its source and the date we checked it.</small>
-      </form>
-    </div>
-  </section>
-
-  <section class="block">
-    <div class="wrap">
-      <div class="section-head"><h2>Explore by category</h2></div>
-      <div class="grid cat-grid">
+    <nav class="wrap h-cats" aria-label="Browse by category">
+      <ul>
         {categoriesList.map((c) => (
-          <article class="card cat-card">
-            <span class="hub-ic" style="--h:174" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={c.icon} /></svg></span>
-            <h3><a href={c.href}>{c.title}</a></h3>
-            <p>{c.blurb}</p>
-          </article>
+          <li><a href={c.href} class="h-cat"><span class="h-cat-ic" style={`--h:${c.hue}`}><Icon name={catIcon[c.href]} /></span><span>{c.title}</span></a></li>
         ))}
-      </div>
-    </div>
-  </section>
+      </ul>
+    </nav>
 
-  {comparisons.length > 0 && (
-    <section class="block alt">
+    <section class="h-section" aria-labelledby="bento-h">
       <div class="wrap">
-        <div class="section-head"><h2>Independent comparisons</h2><a href="/comparisons/">All comparisons →</a></div>
-        <p class="muted section-intro">Each comparison states whether it is hands-on tested or research-based, and every price links to its source. Commission never affects the order.</p>
-        <div class="grid">{comparisons.slice(0, 3).map((s) => <SuggestionCard s={s} />)}</div>
+        <div class="h-head"><div><p class="eyebrow">Why people decide here</p><h2 id="bento-h">Decisions backed by evidence, not hype</h2></div></div>
+        <div class="bento">
+          {lead && (
+            <article class="card b-wide">
+              <p class="eyebrow"><Icon name="compare" size={16} /> Live comparison</p>
+              <h3><a href={lead.href}>{lead.title}</a></h3>
+              <p>{lead.question}</p>
+              <ul class="b-table" aria-label="Options compared">
+                {lead.names.map((n, i) => (
+                  <li><span class="b-logo" aria-hidden="true">{n[0]}</span><span>{n}</span>{i === 0 && <span class="h-tag ok">{lead.topLabel}</span>}</li>
+                ))}
+              </ul>
+              <div class="meta"><span><Icon name="clock" size={14} /> Prices checked {lead.checked}</span><span>{lead.evidence}</span></div>
+            </article>
+          )}
+          <article class="card b-tall b-grad">
+            <Icon name="calculator" size={28} />
+            <h3><a href="/tools/software-cost-calculator/">True 12-month cost, not the headline price</a></h3>
+            <p>Introductory offers, annual billing, extra users and VAT, worked out in your browser.</p>
+            <div class="b-bars" aria-hidden="true"><span style="--v:40%"></span><span style="--v:70%"></span><span style="--v:55%"></span><span style="--v:90%"></span></div>
+          </article>
+          <article class="card">
+            <Icon name="shield" size={26} class="b-ic" />
+            <h3><a href="/editorial-policy/scoring/">Commission never ranks</a></h3>
+            <p>Affiliate links are labelled and are never read by the ranking code.</p>
+          </article>
+          <article class="card">
+            <Icon name="badge" size={26} class="b-ic" />
+            <h3><a href="/editorial-policy/">Unknown means unknown</a></h3>
+            <p>If a price or limit isn't published, we say so. Never £0, never “unlimited”.</p>
+          </article>
+          <article class="card b-wide2">
+            <Icon name="book" size={26} class="b-ic" />
+            <h3><a href="/editorial-policy/software-tests/">Tested or researched, always labelled</a></h3>
+            <p>Every comparison says how we reached it, and scores appear only where the evidence supports them.</p>
+          </article>
+          <article class="card b-wide2">
+            <Icon name="sheet" size={26} class="b-ic" />
+            <h3><a href={data.spreadsheet}>Free cost-comparison spreadsheet</a></h3>
+            <p>The same pricing rules as our calculator, in a file you can keep and edit. No sign-up.</p>
+          </article>
+        </div>
       </div>
     </section>
-  )}
 
-  <section class="block">
-    <div class="wrap">
-      <div class="section-head"><h2>Free calculators</h2><a href="/tools/">All free tools →</a></div>
-      <div class="grid">
-        <article class="card">
-          <span class="badge">Free tool</span>
-          <h3><a href="/tools/software-cost-calculator/">12-month software cost calculator</a></h3>
-          <p>Put two to four plans side by side: introductory prices, annual billing, extra users, add-ons and VAT. Get the first-year total and the regular monthly cost.</p>
-          <div class="meta">Runs in your browser · free spreadsheet version</div>
-        </article>
-        <article class="card">
-          <span class="badge">Free tool</span>
-          <h3><a href="/tools/ai-automation-roi-calculator/">AI and automation ROI calculator</a></h3>
-          <p>See whether an automation pays for itself, with the value of time saved kept separate from the cash you actually save.</p>
-          <div class="meta">Runs in your browser · methodology shown</div>
-        </article>
-        <article class="card">
-          <span class="badge">Free tool</span>
-          <h3><a href="/find/?niche=software">Software Finder</a></h3>
-          <p>{coverage.map((c) => `${c.label}: ${c.plans} plans`).join(' · ')}. Must-haves are hard requirements; results are ranked by published weights.</p>
-          <div class="meta">No sign-up needed</div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  {automation.length > 0 && (
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head"><h2>Business automation</h2><a href="/automation/">Automation hub →</a></div>
-        <div class="grid">{automation.map((p) => <PostCard post={p} />)}</div>
+    <section class="h-section h-finder" id="finder" aria-labelledby="finder-h">
+      <div class="wrap h-split">
+        <div>
+          <p class="eyebrow">Intelligent Software Finder</p>
+          <h2 id="finder-h">Tell us the job. We'll show what fits your budget.</h2>
+          <p class="muted">Must-haves are hard requirements, and results are ordered by published weights. You see the first-year cost and the regular monthly price after any offer ends.</p>
+          <ul class="h-cover">
+            {coverage.map((c) => <li><span class="h-cover-n">{c.plans}</span><span><strong>{c.label}</strong> plans · {c.blurb}</span></li>)}
+          </ul>
+        </div>
+        <HomeFinder data={data} />
       </div>
     </section>
-  )}
 
-  {developer.length > 0 && (
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head"><h2>For developers</h2><a href="/developers/">Developer Hub →</a></div>
-        <div class="grid">{developer.map((p) => <PostCard post={p} />)}</div>
+    {comparisons.length > 0 && (
+      <section class="h-section" aria-labelledby="cmp-h">
+        <div class="wrap">
+          <div class="h-head"><div><p class="eyebrow">Featured comparisons</p><h2 id="cmp-h">Side-by-side, with sources</h2><p>Each comparison says whether it is hands-on tested or research-based, and every price links to its source. Commission never affects the order.</p></div><a class="h-more" href="/comparisons/">All comparisons <Icon name="arrow" size={16} /></a></div>
+          {kinds.length > 1 && (
+            <div class="h-filter" role="group" aria-label="Filter comparisons" data-chips="cmp-grid">
+              <button type="button" aria-pressed="true" data-filter="all">All</button>
+              {kinds.map((k) => <button type="button" aria-pressed="false" data-filter={k}>{comparisons.find((c) => c.nicheKey === k)!.niche}</button>)}
+            </div>
+          )}
+          <div class="h-grid" id="cmp-grid" aria-live="polite">
+            {comparisons.map((c) => (
+              <article class="card h-cmp" data-kind={c.nicheKey}>
+                <div class="h-cmp-top"><span class="h-tag">{c.niche} · {c.budget}</span><span class="h-tag">{c.evidence}</span></div>
+                <h3><a href={c.href}>{c.title}</a></h3>
+                <p>“{c.question}”</p>
+                <div class="h-avatars"><span class="h-av" aria-hidden="true">{c.names.map((n) => <span>{n[0]}</span>)}</span><small>{c.count} options compared</small></div>
+                <div class="h-pick"><span class="muted small">{c.topLabel}</span><strong>{c.topName}</strong><span class="h-price">{c.topPrice}</span></div>
+              </article>
+            ))}
+          </div>
+
+          <div class="h-subrow"><h3 class="h-subh">Software in our catalogue</h3><a class="h-more" href="/discover/">Browse the directory <Icon name="arrow" size={16} /></a></div>
+          <ul class="h-catalogue">
+            {catalogue.map((p) => (
+              <li class="card h-prod">
+                <span class="b-logo" aria-hidden="true">{p.initial}</span>
+                <div>
+                  <h4><a href="/discover/">{p.name}</a></h4>
+                  <p>{p.category}</p>
+                  <div class="meta">
+                    {p.freePlan === true && <span class="h-tag ok">Free plan</span>}
+                    <span class={p.verification === 'unverified' ? 'h-tag warn' : 'h-tag'}>{p.verification === 'partial' ? 'Prices verified' : p.verification === 'verified' ? 'Fully verified' : 'Not yet verified'}</span>
+                    {p.lastVerified && <span>Checked {p.lastVerified}</span>}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    <section class="h-section h-alt" aria-labelledby="ai-h">
+      <div class="wrap h-split">
+        <div>
+          <p class="eyebrow"><Icon name="bot" size={16} /> AI tools directory</p>
+          <h2 id="ai-h">AI tools, judged on data and real cost</h2>
+          <p class="muted">What the tool does with your data, what it really costs per month, and whether it saves more time than it takes to check its work.</p>
+          <a class="btn ghost" href="/ai-tools/">Open the AI Tools hub <Icon name="arrow" size={16} /></a>
+        </div>
+        <ul class="h-ai">
+          {aiGuides.map((g) => <li><a class="h-ai-row" href={g.href}><span class="h-tag ok">Published</span><span>{g.title}</span><Icon name="arrow" size={16} /></a></li>)}
+          {aiPlanned.slice(0, 4).map((t) => <li class="h-ai-row is-planned"><span class="h-tag">Being researched</span><span>{t}</span></li>)}
+        </ul>
       </div>
     </section>
-  )}
 
-  {products.length > 0 && (
-    <section class="block">
+    <section class="h-section" aria-labelledby="tools-h">
       <div class="wrap">
-        <div class="section-head"><h2>Templates and toolkits</h2><a href="/templates/">All templates →</a></div>
-        <div class="grid">
-          {products.map((p) => (
-            <article class="card"><span class="badge">Template</span><h3><a href={`/templates/${p.id}/`}>{p.data.title}</a></h3><p>{p.data.summary}</p><div class="meta price">{gbp(p.data.price)}</div></article>
+        <div class="h-head"><div><p class="eyebrow">Free interactive tools</p><h2 id="tools-h">Run the numbers before you subscribe</h2></div><a class="h-more" href="/tools/">All free tools <Icon name="arrow" size={16} /></a></div>
+        <div class="h-grid">
+          {tools.map((t, i) => (
+            <article class="card h-tool">
+              <span class="h-tool-ic" aria-hidden="true"><Icon name={['sparkles', 'calculator', 'zap'][i]} size={22} /></span>
+              <span class="h-tag">{t.tag}</span>
+              <h3><a href={t.href}>{t.title}</a></h3>
+              <p>{t.blurb}</p>
+            </article>
           ))}
         </div>
       </div>
     </section>
-  )}
 
-  {services.length > 0 && (
-    <section class="block">
-      <div class="wrap">
-        <div class="consult">
-          <div>
-            <p class="eyebrow">Services</p>
-            <h2>Need help deciding or implementing?</h2>
-            <p>Fixed-price technology consulting for small businesses and technical teams, with a written scope before any work starts.</p>
+    {articles.length > 0 && (
+      <section class="h-section h-alt" aria-labelledby="art-h">
+        <div class="wrap">
+          <div class="h-head"><div><p class="eyebrow">Latest guides</p><h2 id="art-h">Articles and buying guides</h2></div><a class="h-more" href="/blog/">All guides <Icon name="arrow" size={16} /></a></div>
+          <div class="h-grid">
+            {articles.slice(0, 6).map((a) => (
+              <article class="card h-art">
+                <div class="h-art-img" style={`--h:${a.hue}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={a.icon} /></svg></div>
+                <span class="h-tag">{a.category}</span>
+                <h3><a href={a.href}>{a.title}</a></h3>
+                <p>{a.description}</p>
+                <div class="meta"><span><Icon name="clock" size={14} /> {a.minutes} min read</span><span>Updated <time datetime={a.iso}>{a.updated}</time></span></div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="h-section" aria-label="Templates and consulting">
+      <div class="wrap h-two">
+        <div class="card h-panel">
+          <p class="eyebrow"><Icon name="package" size={16} /> Templates and toolkits</p>
+          <h2 class="h3">Digital products</h2>
+          <a class="h-free" href={data.spreadsheet}><Icon name="sheet" /><span><strong>Software cost-comparison spreadsheet</strong><small>Free download · .xlsx</small></span></a>
+          {templates.length > 0 && (
+            <ul class="h-list">
+              {templates.slice(0, 4).map((t) => <li><a href={t.href}>{t.title}</a><span class="h-tag">{t.available ? t.price : 'In preparation'}</span></li>)}
+            </ul>
+          )}
+          <a class="h-more" href="/templates/">All templates <Icon name="arrow" size={16} /></a>
+        </div>
+        {services.length > 0 && (
+          <div class="card h-panel h-panel-dark">
+            <p class="eyebrow"><Icon name="users" size={16} /> Technology consulting</p>
+            <h2 class="h3">Need help deciding or implementing?</h2>
+            <p>Fixed-price consulting for small businesses and technical teams, with a written scope before any work starts.</p>
+            <ul class="h-list">{services.slice(0, 5).map((s) => <li><a href={s.href}>{s.title}</a><span class="h-price">{s.price}</span></li>)}</ul>
             <a class="btn" href="/services/">See all services</a>
           </div>
-          <ul class="consult-list">
-            {services.slice(0, 4).map((s) => (
-              <li><a href={`/services/${s.id}/`}><span>{s.data.title}</span><span class="price">{servicePrice(s.data.price)}</span></a></li>
-            ))}
-          </ul>
+        )}
+      </div>
+    </section>
+
+    <section class="h-section h-how" aria-labelledby="how-h">
+      <div class="wrap">
+        <div class="h-head"><div><p class="eyebrow">How we work</p><h2 id="how-h">Four rules behind every suggestion</h2></div><a class="h-more" href="/editorial-policy/">Editorial policy <Icon name="arrow" size={16} /></a></div>
+        <ol class="h-steps">
+          <li><b>1</b><h3>Provider prices, dated</h3><p>Every price links to the provider's page and shows the date we checked it.</p></li>
+          <li><b>2</b><h3>Unknown means unknown</h3><p>If a price or limit isn't published, we say so. We never fill a gap with £0 or "unlimited".</p></li>
+          <li><b>3</b><h3>Evidence before scores</h3><p>We label every page hands-on tested or research-based, and only score what we have evidence for.</p></li>
+          <li><b>4</b><h3>Commission never ranks</h3><p>Affiliate links are labelled and never change the order of results. <a href="/disclosure/">How we make money</a>.</p></li>
+        </ol>
+        <div class="authorbox home-author">
+          <span class="avatar" aria-hidden="true">{site.author.name[0]}</span>
+          <div><a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a> · {site.author.role}<p>{site.author.bio}</p></div>
         </div>
       </div>
     </section>
-  )}
 
-  <section class="block how">
-    <div class="wrap">
-      <div class="section-head"><h2>How we work</h2><a href="/editorial-policy/">Editorial policy →</a></div>
-      <ol class="how-steps">
-        <li><b>1</b><h3>Provider prices, dated</h3><p>Every price links to the provider's page and shows the date we checked it.</p></li>
-        <li><b>2</b><h3>Unknown means unknown</h3><p>If a price or limit isn't published, we say so. We never fill a gap with £0 or "unlimited".</p></li>
-        <li><b>3</b><h3>Evidence before scores</h3><p>We label every page hands-on tested or research-based, and only score what we have evidence for.</p></li>
-        <li><b>4</b><h3>Commission never ranks</h3><p>Affiliate links are labelled and never change the order of results. <a href="/disclosure/">How we make money</a>.</p></li>
-      </ol>
-      <div class="authorbox home-author">
-        <span class="avatar" aria-hidden="true">{site.author.name[0]}</span>
-        <div><a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a> · {site.author.role}<p>{site.author.bio}</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block"><div class="wrap"><Newsletter /></div></section>
+    {showNewsletter && <section class="h-section" style="padding-top:0"><div class="wrap"><Newsletter /></div></section>}
+  </div>
 </Base>

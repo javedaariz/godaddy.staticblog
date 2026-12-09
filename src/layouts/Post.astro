@@ -61,23 +61,26 @@ import Disclosure from '../components/Disclosure.astro';
         <span>{minutes} min read</span>
       </p>
     </header>
-    <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
+    <div class="progress" data-progress aria-hidden="true"></div>
+    <div class:list={['layout', 'article-layout', { 'with-toc': toc.length >= 3 }]}>
+      <div class="article-main" data-progress-target>
+      <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
 
-    <div class="answer"><b class="label">The short answer</b><p>{d.summary}</p></div>
+      <div class="answer"><b class="label">The short answer</b><p>{d.summary}</p></div>
 
-    {d.affiliate && <Disclosure kind="affiliate" />}
-    {d.handsOn === 'no' && <p class="notice"><strong>Overview, not a review:</strong> we have not hands-on tested the products mentioned here. Treat this as a starting list and check prices and features on each provider's site.</p>}
-    {notice === 'finance' && <p class="notice"><strong>General information, not financial advice.</strong> Rules and rates change. Check GOV.UK or speak to a regulated adviser or accountant before you act.</p>}
-    {notice === 'health' && <p class="notice"><strong>Not medical advice.</strong> This is general information. For personal health questions, speak to your GP, pharmacist or NHS 111.</p>}
+      {d.affiliate && <Disclosure kind="affiliate" />}
+      {d.handsOn === 'no' && <p class="notice"><strong>Overview, not a review:</strong> we have not hands-on tested the products mentioned here. Treat this as a starting list and check prices and features on each provider's site.</p>}
+      {notice === 'finance' && <p class="notice"><strong>General information, not financial advice.</strong> Rules and rates change. Check GOV.UK or speak to a regulated adviser or accountant before you act.</p>}
+      {notice === 'health' && <p class="notice"><strong>Not medical advice.</strong> This is general information. For personal health questions, speak to your GP, pharmacist or NHS 111.</p>}
 
-    {(d.category === 'freelancer-finance' || d.category === 'tech-ai') && (
-      <aside class="tool-callout">
-        <strong>Choosing software?</strong> Compare first-year and regular costs in the <a href="/tools/software-cost-calculator/">12-month software cost calculator</a>, or find plans within your budget in the <a href="/find/?niche=software&job=accounting">Software Finder</a>.
-      </aside>
-    )}
+      {(d.category === 'freelancer-finance' || d.category === 'tech-ai') && (
+        <aside class="tool-callout">
+          <strong>Choosing software?</strong> Compare first-year and regular costs in the <a href="/tools/software-cost-calculator/">12-month software cost calculator</a>, or find plans within your budget in the <a href="/find/?niche=software&job=accounting">Software Finder</a>.
+        </aside>
+      )}
 
-    <div class:list={['layout', { 'with-toc': toc.length >= 3 }]}>
-      <article class="prose"><Content /></article>
+        <article class="prose"><Content /></article>
+      </div>
       {toc.length >= 3 && (
         <aside class="toc" aria-label="On this page"><b>On this page</b>{toc.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</aside>
       )}

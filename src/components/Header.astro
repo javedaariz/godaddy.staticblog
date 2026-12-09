@@ -1,24 +1,80 @@
 ---
+// Sticky header: wordmark, "Explore" mega menu, section links, global search (Ctrl/Cmd K or /),
+// theme toggle, primary call to action and a mobile drawer. Behaviour: src/scripts/site.ts.
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
 import { site, nav, headerCta } from '../data/site';
 const path = Astro.url.pathname;
 const current = (href: string) => (path === href || (href !== '/' && path.startsWith(href)) ? 'page' : undefined);
+const explore = [
+  { href: '/ai-tools/', note: 'Assistants, coding tools and private AI', icon: 'bot' },
+  { href: '/software/', note: 'Accounting, invoicing and booking', icon: 'briefcase' },
+  { href: '/automation/', note: 'What to automate first and what it costs', icon: 'workflow' },
+  { href: '/developers/', note: '.NET, cloud and architecture decisions', icon: 'code' },
+].map((e) => ({ ...e, label: nav.find((n) => n.href === e.href)!.label }));
+const direct = nav.filter((n) => !explore.some((e) => e.href === n.href));
+const exploreActive = explore.some((e) => current(e.href));
 ---
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="/" aria-label={`${site.name} home`}><i aria-hidden="true">S</i><span>{site.name}</span></a>
-    <nav class="nav" aria-label="Main">
-      {nav.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
-      <a class="btn sm" href={headerCta.href}>{headerCta.label}</a>
+<header class="hdr">
+  <div class="wrap hdr-bar">
+    <Logo label={`${site.name} home`} />
+    <nav class="mainnav" aria-label="Main">
+      <ul>
+        <li class="has-mega">
+          <button class:list={['nav-link', { active: exploreActive }]} type="button" aria-expanded="false" aria-controls="mega-explore">Explore <Icon name="chevron" size={16} /></button>
+          <div class="mega" id="mega-explore" hidden>
+            <ul class="mega-grid">
+              {explore.map((e) => (
+                <li><a href={e.href} aria-current={current(e.href)}><span class="mega-ic"><Icon name={e.icon} /></span><span><strong>{e.label}</strong><small>{e.note}</small></span></a></li>
+              ))}
+            </ul>
+            <div class="mega-foots"><a class="mega-foot" href="/discover/"><Icon name="template" size={18} /> Browse the software directory</a><a class="mega-foot" href="/find/?niche=software"><Icon name="sparkles" size={18} /> Try the Software Finder</a></div>
+          </div>
+        </li>
+        {direct.map((n) => <li><a class="nav-link" href={n.href} aria-current={current(n.href)}>{n.label}</a></li>)}
+      </ul>
     </nav>
-    <details class="mobile">
-      <summary class="menu-btn">Menu</summary>
-      <nav aria-label="Mobile">
-        {nav.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
-        <hr />
-        <a href={headerCta.href} class="strong">{headerCta.label}</a>
-        <a href="/about/" class="sub">About</a>
-        <a href="/blog/" class="sub">All guides</a>
-      </nav>
-    </details>
+    <div class="hdr-actions">
+      <button class="search-trigger" type="button" data-open-search aria-label="Search the site (Control K)" aria-keyshortcuts="Control+K Meta+K /">
+        <Icon name="search" size={18} /><span class="st-text">Search</span><kbd class="st-kbd">Ctrl K</kbd>
+      </button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme">
+        <span class="t-sun"><Icon name="sun" size={18} /></span><span class="t-moon"><Icon name="moon" size={18} /></span>
+      </button>
+      <a class="btn sm hdr-cta" href={`${headerCta.href}?niche=software`}>Find my software</a>
+      <button class="icon-btn menu-btn" type="button" data-open-drawer aria-label="Open menu" aria-controls="drawer"><Icon name="menu" /></button>
+    </div>
   </div>
 </header>
+
+<dialog class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawer-head">
+    <span class="logo-word">Suggestions<b>Blog</b></span>
+    <button class="icon-btn" type="button" data-close aria-label="Close menu"><Icon name="x" /></button>
+  </div>
+  <nav aria-label="Mobile">
+    <ul>
+      {explore.map((e) => <li><a href={e.href} aria-current={current(e.href)}><Icon name={e.icon} size={18} />{e.label}</a></li>)}
+      {direct.map((n) => <li><a href={n.href} aria-current={current(n.href)}>{n.label}</a></li>)}
+    </ul>
+    <ul class="drawer-sub">
+      <li><a href="/blog/">All guides</a></li>
+      <li><a href="/ask/">Ask for a suggestion</a></li>
+      <li><a href="/about/">About</a></li>
+    </ul>
+  </nav>
+  <a class="btn drawer-cta" href={`${headerCta.href}?niche=software`}>Find my software</a>
+</dialog>
+
+<dialog class="search" id="search" aria-label="Search the site">
+  <div class="search-box">
+    <Icon name="search" />
+    <input id="search-input" type="search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" placeholder="Search comparisons, guides, tools…" autocomplete="off" aria-label="Search the site" />
+    <kbd>Esc</kbd>
+  </div>
+  <div class="search-loading" hidden aria-hidden="true"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+  <ul id="search-results" role="listbox" aria-label="Results"></ul>
+  <p class="search-empty" hidden>No pages match yet. Try “accounting”, “phones” or “ROI”, or <a href="/ask/">ask us for a suggestion</a>.</p>
+  <p class="search-error" role="alert" hidden>Search couldn't load. Browse the <a href="/sitemap/">sitemap</a> instead.</p>
+  <p class="search-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</p>
+</dialog>
