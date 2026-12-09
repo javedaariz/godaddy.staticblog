@@ -47,6 +47,9 @@ const product = z.object({
   pros: z.array(z.string()).min(1),
   cons: z.array(z.string()).min(1),
   link: z.string().url().optional(),
+  // 'affiliate' only when the programme is approved in src/data/affiliate.ts. Rendered with
+  // rel="sponsored" and a visible "Affiliate link" label. Default: ordinary official link.
+  linkType: z.enum(['official', 'affiliate']).default('official'),
 });
 
 const suggestions = defineCollection({
@@ -112,4 +115,62 @@ const suggestions = defineCollection({
     }),
 });
 
-export const collections = { posts, suggestions };
+// Consulting services. Prices are configurable here; the page shows exactly what is entered.
+const services = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/services' }),
+  schema: z.object({
+    title: z.string().max(70),
+    description: z.string().min(70).max(160),
+    /** One-sentence outcome shown on cards. */
+    summary: z.string().min(40),
+    order: z.number().default(100),
+    /** Price in whole pounds. null = priced on request. `from` shows "From £x". */
+    price: z.object({ amount: z.number().int().positive().nullable(), from: z.boolean().default(false) }),
+    /** Realistic timeline, e.g. "Report within 5 working days of the call". */
+    timeline: z.string(),
+    format: z.string(),
+    forWho: z.array(z.string()).min(1),
+    scope: z.array(z.string()).min(1),
+    deliverables: z.array(z.string()).min(1),
+    exclusions: z.array(z.string()).min(1),
+    /** Related site sections, used for cross-links. */
+    sections: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
+// Templates and digital products. A product can only be bought when status is
+// 'available', which requires a hosted checkout URL, licence and refund terms.
+const digitalProducts = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/digital-products' }),
+  schema: z
+    .object({
+      title: z.string().max(70),
+      description: z.string().min(70).max(160),
+      summary: z.string().min(40),
+      order: z.number().default(100),
+      /** proposed = idea with a planned price; in-progress = being written; available = on sale. */
+      status: z.enum(['proposed', 'in-progress', 'available', 'retired']),
+      /** Whole pounds. For proposed/in-progress products this is the planned price. */
+      price: z.number().positive(),
+      audience: z.array(z.string()).min(1),
+      /** What the product will contain. For unfinished products this is the plan, labelled as such. */
+      contents: z.array(z.string()).min(1),
+      format: z.string(),
+      /** Hosted checkout page (merchant of record). Only for status 'available'. */
+      checkoutUrl: z.string().url().optional(),
+      licence: z.string().optional(),
+      refunds: z.string().optional(),
+      sampleUrl: z.string().optional(),
+      updates: z.array(z.object({ date: z.coerce.date(), note: z.string() })).default([]),
+      draft: z.boolean().default(false),
+    })
+    .refine((d) => d.status !== 'available' || (d.checkoutUrl && d.licence && d.refunds), {
+      message: 'An available product needs checkoutUrl, licence and refunds',
+    })
+    .refine((d) => d.status === 'available' || !d.checkoutUrl, {
+      message: 'Only an available product may have a checkoutUrl',
+    }),
+});
+
+export const collections = { posts, suggestions, services, 'digital-products': digitalProducts };

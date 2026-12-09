@@ -1,11 +1,14 @@
 export const site = {
   name: 'Suggestions Blog',
-  tagline: 'Find the right software for your UK business and budget',
+  /** Brand positioning line. */
+  slogan: 'Smarter Software. Better Business.',
+  tagline: 'Find the right software for your business and budget',
   url: 'https://www.suggestionsblog.co.uk',
   description:
-    'Compare accounting, invoicing and booking software for UK freelancers and small businesses, with first-year and regular costs, plus car and phone suggestions.',
+    'Practical AI tools, business software, independent comparisons and free calculators for UK businesses and technology professionals.',
   // EDIT: shown on every article. Do not add credentials you do not hold.
   author: {
+    slug: 'javed',
     name: 'Javed',
     role: 'Editor and writer',
     bio: 'Javed writes Suggestions Blog. He researches each topic from official UK sources, manufacturer data and expert reviews, and explains it in plain English. He is not a regulated financial adviser, accountant or medical professional.',
@@ -17,6 +20,10 @@ export const site = {
   // EDIT: form service URL for the "Ask for a suggestion" form (Formspree, Basin, Getform...).
   // If empty, the form opens the reader's email app addressed to contactEmail instead.
   askAction: import.meta.env.PUBLIC_ASK_ACTION ?? '',
+  // EDIT: form service URL for consulting enquiries (Formspree, Basin, Tally...). Only the
+  // public endpoint goes here. Empty = enquiries fall back to email (contactEmail), or the
+  // form is hidden on the live site if that is empty too.
+  enquiryAction: import.meta.env.PUBLIC_ENQUIRY_ACTION ?? '',
   // EDIT: public form endpoint that emails the comparison spreadsheet (see README:
   // "Spreadsheet by email"). Only the endpoint URL goes here, never an API key.
   // Empty = the spreadsheet is offered as a direct download only.
@@ -85,11 +92,17 @@ export const categories: Record<
 
 export const categoryKeys = Object.keys(categories) as CategoryKey[];
 
+// Primary navigation (Phase 1 information architecture). Keep to these eight sections.
 export const nav = [
-  { href: '/software/', label: 'Software' },
-  { href: '/find/', label: 'Budget Finder' },
-  { href: '/tools/software-cost-calculator/', label: 'Cost calculator' },
-  { href: '/cars/', label: 'Cars' },
-  { href: '/mobiles/', label: 'Mobiles' },
-  { href: '/blog/', label: 'Guides' },
+  { href: '/ai-tools/', label: 'AI Tools' },
+  { href: '/software/', label: 'Business Software' },
+  { href: '/automation/', label: 'Automation' },
+  { href: '/comparisons/', label: 'Comparisons' },
+  { href: '/tools/', label: 'Free Tools' },
+  { href: '/developers/', label: 'Developer Hub' },
+  { href: '/templates/', label: 'Templates' },
+  { href: '/services/', label: 'Services' },
 ];
+
+/** Header call to action. */
+export const headerCta = { href: '/find/', label: 'Find software' };

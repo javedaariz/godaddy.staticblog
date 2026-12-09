@@ -1,17 +1,21 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { site, categories, categoryKeys } from '../../data/site';
+import { site, nav, categories, categoryKeys } from '../../data/site';
 ---
-<Base title="About" description="Who writes Suggestions Blog, what it covers and how to trust it.">
+<Base title="About" description="Who writes Suggestions Blog, what it covers, how it is funded and how to check that our comparisons and prices can be trusted.">
   <div class="wrap page prose">
     <h1>About {site.name}</h1>
-    <p>{site.name} explains UK tax, money and work changes in plain English for freelancers and remote workers. Every article opens with the answer, shows when it was published and last updated, and links to the official source.</p>
+    <p class="lead-text">{site.slogan}</p>
+    <p>{site.name} helps UK small businesses, freelancers and technology professionals choose software and make technology decisions with confidence. We compare business software on what you will really pay, build free calculators that run in your browser, and write practical guides on AI, automation and software architecture.</p>
+    <p>Every comparison shows where its prices came from and when we checked them, and says whether it is based on hands-on testing or research. Older guides on money, health and learning remain available below.</p>
     <h2>Who writes it</h2>
-    <p><strong>{site.author.name}</strong>, {site.author.role.toLowerCase()}. {site.author.bio}</p>
+    <p><a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a>, {site.author.role.toLowerCase()}. {site.author.bio}</p>
     <h2>What it covers</h2>
+    <ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul>
+    <p>Older guides:</p>
     <ul>{categoryKeys.map((k) => <li><a href={`/${k}/`}>{categories[k].title}</a>: {categories[k].blurb}</li>)}</ul>
     <h2>How to trust it</h2>
-    <p>Read the <a href="/editorial-policy/">editorial policy</a> to see how facts are checked, how often articles are reviewed and how corrections work. Spotted a mistake? <a href="/contact/">Tell us</a>.</p>
+    <p>Read the <a href="/editorial-policy/">editorial policy</a>, the <a href="/editorial-policy/scoring/">scoring methodology</a> and <a href="/disclosure/">how we make money</a> to see how facts are checked, how products are ranked and how corrections work. Spotted a mistake? <a href="/contact/">Tell us</a>.</p>
     <h2>Please note</h2>
     <p>Content is general information, not professional advice. For decisions that matter, speak to a qualified professional.</p>
   </div>

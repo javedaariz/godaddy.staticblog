@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { site } from '../../data/site';
+const a = site.author;
+---
+<Base title="Authors" description="Who researches and writes Suggestions Blog, and how to check their work: author profiles, editorial policy and scoring methodology.">
+  <div class="wrap page">
+    <Breadcrumbs items={[{ name: 'Authors', href: '/authors/' }]} />
+    <h1>Authors</h1>
+    <article class="authorbox" style="border:0;margin:0;padding:0">
+      <span class="avatar" aria-hidden="true">{a.name[0]}</span>
+      <div><a href={`/authors/${a.slug}/`}><strong>{a.name}</strong></a> · {a.role}<p>{a.bio}</p></div>
+    </article>
+  </div>
+</Base>

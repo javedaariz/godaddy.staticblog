@@ -83,6 +83,14 @@ Until it's set, the calculator offers the spreadsheet as a direct download only.
 
 `docs/testing/accounting-software-trial.md` is the repeatable trial script (published at `/editorial-policy/software-tests/`). Record results in the `testing` section of the accounting comparison's front matter. Scores go in `scoring.scores`. An overall score shows only when every criterion has one.
 
+## Services, templates and affiliate links (Phase 1)
+
+- **Services:** one file per service in `src/content/services/`. Price is `price: { amount: 149, from: false }` (whole pounds; `amount: null` = priced on request). Set `draft: true` to hide one. The enquiry form posts to `PUBLIC_ENQUIRY_ACTION`.
+- **Templates:** `src/content/digital-products/`. `status: proposed | in-progress | available | retired`. Only `available` shows a Buy button, and the build refuses it without an allow-listed hosted `checkoutUrl`, `licence` and `refunds`. Non-available product pages are `noindex`.
+- **Affiliate links:** register the programme in `src/data/affiliate.ts` (no commission data: this repo is public). Set a product's `linkType: affiliate` only when its programme is `approved`; the build fails otherwise. Affiliate links render with `rel="sponsored"` and an "Affiliate link" label, and the page gets a disclosure above the first link.
+- **Hubs:** AI Tools, Automation and Developer Hub content lives in `src/data/sections.ts`. A hub stays `noindex` until it lists a published article.
+- **Checks:** `npm run check` (types), `npm test` (unit), `npm run build` (also link and SEO checks). See `docs/`.
+
 ## Add or edit a guide article
 
 Create `src/content/posts/your-topic-slug.md`. The file name becomes the URL: `/<category>/<file-name>/`.

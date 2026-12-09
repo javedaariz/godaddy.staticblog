@@ -1,0 +1,56 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { reviewCriteria, finderWeights, categoryCriteria } from '../../../data/scoring';
+const custom = Object.entries(categoryCriteria);
+---
+<Base title="How we rank and score" description="The published methodology behind our software rankings and review scores: criteria, weights, evidence rules, and why commission never counts.">
+  <div class="wrap page prose">
+    <Breadcrumbs items={[{ name: 'Editorial policy', href: '/editorial-policy/' }, { name: 'Scoring methodology', href: '/editorial-policy/scoring/' }]} />
+    <h1>How we rank and score</h1>
+    <p class="muted">Last updated 9 December 2026</p>
+
+    <h2>Three rules that always apply</h2>
+    <ol>
+      <li><strong>Commission never counts.</strong> Affiliate relationships are not an input to any ranking, score or shortlist. The ranking code has no access to affiliate data, and an automated test checks that.</li>
+      <li><strong>No evidence, no score.</strong> A criterion is only scored when we have evidence for it. An overall score is published only when every criterion has one. Otherwise we show the evidence we have and say what is missing.</li>
+      <li><strong>Unknown means unknown.</strong> If a provider does not publish a price, limit or feature, we show "not confirmed". We never fill gaps with zero, "unlimited" or a guess.</li>
+    </ol>
+
+    <h2>Evidence levels</h2>
+    <table>
+      <thead><tr><th>Label</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Hands-on tested</td><td>We used the product to complete the tasks in a published test script and recorded the results.</td></tr>
+        <tr><td>Partially verified</td><td>We completed some of the test tasks; the page says which.</td></tr>
+        <tr><td>Research-based</td><td>Based on the provider's own published information and other named sources. Not hands-on tested.</td></tr>
+        <tr><td>Pending verification</td><td>A fact we have not yet been able to confirm. Shown as "needs review".</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Review scores</h2>
+    <p>Each criterion is scored from 0 to 10 and the overall score is the weighted average. Where a product category needs different criteria, we publish that category's methodology here.</p>
+    <table>
+      <thead><tr><th>Criterion</th><th>Weight</th><th>What we look at</th></tr></thead>
+      <tbody>{reviewCriteria.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody>
+    </table>
+    {custom.map(([cat, list]) => (
+      <>
+        <h3>{cat}</h3>
+        <table><thead><tr><th>Criterion</th><th>Weight</th><th>What we look at</th></tr></thead><tbody>{list.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody></table>
+      </>
+    ))}
+
+    <h2>How the Software Finder ranks results</h2>
+    <p>Your must-have requirements are <strong>eligibility rules</strong>, not bonus points: a plan that does not confirm every must-have is never shown as a match. Plans that might qualify but have unconfirmed details are listed separately as "needs checking".</p>
+    <p>Eligible plans are then ordered using these weights:</p>
+    <table>
+      <thead><tr><th>Factor</th><th>Weight</th><th>Meaning</th></tr></thead>
+      <tbody>{finderWeights.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody>
+    </table>
+    <p class="small muted">The current finder orders eligible plans by regular monthly cost. The weighted ranking above is being introduced in the next update; this page will say when it is live.</p>
+
+    <h2>Prices</h2>
+    <p>Prices come from each provider's own UK pricing page, with the page linked and the date we checked it. We show whether a price includes or excludes VAT, any introductory offer and how long it lasts, and the regular price afterwards.</p>
+  </div>
+</Base>

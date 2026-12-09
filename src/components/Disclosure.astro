@@ -1,0 +1,11 @@
+---
+// Page-level commercial disclosure, shown above the first commercial link (ASA/CAP: identify
+// advertising before readers engage with it). Link-level labels come from OutboundLink.
+interface Props { kind: 'affiliate' | 'services' }
+const { kind } = Astro.props;
+---
+{kind === 'affiliate' ? (
+  <p class="notice disclosure"><strong>Advertising disclosure:</strong> this page contains affiliate links, each labelled "Affiliate link". If you buy through one we may earn a commission, at no extra cost to you. Commission never affects our rankings, scores or which products we include. <a href="/disclosure/">How we make money</a>.</p>
+) : (
+  <p class="notice disclosure"><strong>Our own services:</strong> we also sell consulting. Recommendations on this site are made the same way whether or not they relate to a service we offer. <a href="/disclosure/">How we make money</a>.</p>
+)}

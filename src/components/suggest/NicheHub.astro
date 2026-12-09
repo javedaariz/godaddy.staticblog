@@ -5,6 +5,7 @@ import NicheIcon from './NicheIcon.astro';
 import SuggestionCard from './SuggestionCard.astro';
 import Finder from './Finder.astro';
 import AskBox from './AskBox.astro';
+import Breadcrumbs from '../Breadcrumbs.astro';
 import { finderItems } from '../../data/finder';
 import { niches, nicheKeys, type NicheKey } from '../../data/niches';
 import { site } from '../../data/site';
@@ -15,14 +16,15 @@ const list = (await getCollection('suggestions', (s) => !s.data.draft && s.data.
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const items = await finderItems(niche);
-const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${n.title} suggestions`, description: n.description, url: `${site.url}/${niche}/`, inLanguage: 'en-GB' };
+const heading = n.heading ?? `${n.title} suggestions`;
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: heading, description: n.description, url: `${site.url}/${niche}/`, inLanguage: 'en-GB' };
 ---
-<Base title={`${n.title} suggestions`} description={n.description} noindex={list.length === 0} jsonLd={[ld]}>
+<Base title={heading} description={n.description} noindex={list.length === 0} jsonLd={[ld]}>
   <section class="niche-hero" style={`--h:${n.hue}`}>
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:0"><a href="/">Home</a> / {n.title}</nav>
+      <Breadcrumbs items={[...(niche === 'software' ? [] : [{ name: 'Comparisons', href: '/comparisons/' }]), { name: n.title, href: `/${niche}/` }]} />
       <NicheIcon niche={niche} size="lg" />
-      <h1>{n.title} suggestions</h1>
+      <h1>{heading}</h1>
       <p class="lead">{n.blurb}</p>
       <div class="chips">
         {nicheKeys.map((k) => <a href={`/${k}/`} aria-current={k === niche ? 'page' : undefined}>{niches[k].title}</a>)}

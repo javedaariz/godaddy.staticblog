@@ -5,8 +5,8 @@ const show = live || import.meta.env.DEV;
 ---
 {show && (
   <aside class:list={['signup', { 'dev-only': !live }]} aria-labelledby="signup-h">
-    <h2 id="signup-h">One useful email a week</h2>
-    <p>The UK tax and work changes that matter to freelancers, in plain English, with the date to act by. No spam, unsubscribe any time.</p>
+    <h2 id="signup-h">Smarter software, one email at a time</h2>
+    <p>New comparisons, price changes worth knowing about, and practical automation and AI tips for UK businesses. Occasional, no spam, unsubscribe any time.</p>
     <form action={site.newsletterAction || '#'} method="post" target="_blank" onsubmit={live ? undefined : 'return false'}>
       <label class="skip" for="nl-email">Email address</label>
       <input id="nl-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email" />

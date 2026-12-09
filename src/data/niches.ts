@@ -28,6 +28,8 @@ export interface Niche {
   planned: string[];
   /** Shown on every suggestion in this niche. */
   notice?: string;
+  /** Optional hub page H1 and <title>. Defaults to "<title> suggestions". */
+  heading?: string;
 }
 
 export const niches: Record<NicheKey, Niche> = {
@@ -87,12 +89,13 @@ export const niches: Record<NicheKey, Niche> = {
     notice: 'Phone prices move every week. We show the lowest price we found from a major UK retailer on the date shown.',
   },
   software: {
-    title: 'Software',
+    title: 'Business Software',
     short: 'Software',
-    blurb: 'Which app or tool is right for you? Head-to-head software comparisons with real prices.',
+    heading: 'Business software for UK small businesses',
+    blurb: 'Accounting, invoicing and booking software compared on what you will really pay: first-year cost, the regular price after offers, VAT and extra users.',
     description:
-      'Software suggestions and comparisons: accounting, productivity and AI tools compared on price, features, pros and cons.',
-    hue: 268,
+      'Business software for UK freelancers and small businesses compared on real costs, features, pros and cons, with dated prices from each provider.',
+    hue: 186,
     icon: 'M4 5h16v11H4zM9 20h6M12 16v4M8 9l-2 1.5L8 12m8-3l2 1.5-2 1.5',
     priceUnit: '/month',
     budget: { min: 0, max: 50, step: 1 },
@@ -107,9 +110,12 @@ export const niches: Record<NicheKey, Niche> = {
     },
     specRows: ['Plan', 'Regular price', 'Introductory offer', 'Billing', 'Users', 'MTD for Income Tax', 'VAT returns', 'Receipt capture', 'Invoice limit', 'Free option', 'Best feature', 'Watch out for'],
     planned: [
-      'Notion vs Obsidian vs OneNote for notes',
-      'Best password managers for families',
-      'ChatGPT vs Claude vs Gemini for everyday work',
+      'Best accounting software for UK freelancers',
+      'Best free invoicing software in the UK',
+      'Xero vs QuickBooks for UK businesses',
+      'Best CRM software for UK small businesses',
+      'Best booking software for small businesses',
+      'Best software stack for a one-person business',
     ],
     notice: 'Prices exclude VAT unless stated. We show the regular price after any introductory offer, and list the offer separately.',
   },

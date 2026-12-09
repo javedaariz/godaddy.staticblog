@@ -1,0 +1,74 @@
+---
+// Landing page for a Phase 1 section (AI Tools, Automation, Developer Hub).
+// Indexed only once it lists at least one published article; until then it is noindex
+// and the sitemap leaves it out (the sitemap filter skips every noindex page).
+import { getCollection, getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import PostCard from './PostCard.astro';
+import Newsletter from './Newsletter.astro';
+import { sections, type SectionKey } from '../data/sections';
+import { servicePrice } from '../lib/format.ts';
+interface Props { k: SectionKey }
+const { k } = Astro.props;
+const s = sections[k];
+const posts = (await getCollection('posts', (p) => !p.data.draft && (s.categories.includes(p.data.category) || (s.posts ?? []).includes(p.id)))).sort(
+  (a, b) => +b.data.updatedDate - +a.data.updatedDate,
+);
+const service = s.service ? await getEntry('services', s.service) : undefined;
+---
+<Base title={s.title} description={s.description} noindex={posts.length === 0}>
+  <section class="niche-hero" style="--h:200">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: s.title, href: `/${k}/` }]} />
+      <span class="hub-ic lg" style="--h:174" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={s.icon} /></svg></span>
+      <h1 class="page-title">{s.heading}</h1>
+      <p class="lead">{s.lead}</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="block">
+      <div class="hub-two">
+        <div class="soon checklist">
+          <h2 class="h3">{s.checklist.title}</h2>
+          <ol>{s.checklist.items.map((x) => <li>{x}</li>)}</ol>
+        </div>
+        <div class="hub-side">
+          {s.related.length > 0 && (
+            <div>
+              <h2 class="h3">Free tools</h2>
+              <ul class="link-list">{s.related.map((r) => <li><a href={r.href}>{r.label}</a><span class="small muted">{r.note}</span></li>)}</ul>
+            </div>
+          )}
+          {service && !service.data.draft && (
+            <aside class="cta-card">
+              <span class="small muted">Need a hand?</span>
+              <h2 class="h3"><a href={`/services/${service.id}/`}>{service.data.title}</a></h2>
+              <p class="small">{service.data.summary}</p>
+              <span class="price">{servicePrice(service.data.price)}</span>
+            </aside>
+          )}
+        </div>
+      </div>
+    </section>
+
+    {posts.length > 0 && (
+      <section class="block" style="padding-top:0">
+        <div class="section-head"><h2>Guides</h2></div>
+        <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
+      </section>
+    )}
+
+    {s.planned.length > 0 && (
+      <section class="block" style="padding-top:0">
+        <div class="soon">
+          <h2 class="h3">Being researched</h2>
+          <p class="small muted">These guides are in our research queue. They will be published only once the facts and prices are checked.</p>
+          <ul>{s.planned.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      </section>
+    )}
+  </div>
+  <section class="block"><div class="wrap"><Newsletter /></div></section>
+</Base>

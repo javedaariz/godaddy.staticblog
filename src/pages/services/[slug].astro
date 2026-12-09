@@ -1,0 +1,71 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EnquiryForm from '../../components/EnquiryForm.astro';
+import { servicePrice } from '../../lib/format.ts';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('services', (s) => !s.data.draft)).sort((a, b) => a.data.order - b.data.order);
+  return all.map((s) => ({ params: { slug: s.id }, props: { s, all } }));
+}
+const { s, all } = Astro.props as { s: CollectionEntry<'services'>; all: CollectionEntry<'services'>[] };
+const d = s.data;
+const { Content } = await render(s);
+const url = `${site.url}/services/${s.id}/`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: d.title,
+  description: d.description,
+  url,
+  areaServed: { '@type': 'Country', name: 'United Kingdom' },
+  provider: { '@type': 'Organization', name: site.name, url: site.url },
+  ...(d.price.amount !== null && !d.price.from ? { offers: { '@type': 'Offer', price: String(d.price.amount), priceCurrency: 'GBP' } } : {}),
+};
+const others = all.filter((x) => x.id !== s.id).slice(0, 3);
+---
+<Base title={d.title} description={d.description} jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Services', href: '/services/' }, { name: d.title, href: `/services/${s.id}/` }]} />
+    <div class="service-layout">
+      <div>
+        <p class="eyebrow">Service</p>
+        <h1 class="page-title">{d.title}</h1>
+        <p class="lead-text">{d.summary}</p>
+        <div class="prose"><Content /></div>
+
+        <section class="svc-sec"><h2>Who it is for</h2><ul>{d.forWho.map((x) => <li>{x}</li>)}</ul></section>
+        <section class="svc-sec"><h2>What is included</h2><ul>{d.scope.map((x) => <li>{x}</li>)}</ul></section>
+        <section class="svc-sec"><h2>What you receive</h2><ul class="ticks">{d.deliverables.map((x) => <li>{x}</li>)}</ul></section>
+        <section class="svc-sec"><h2>Not included</h2><ul class="crosses">{d.exclusions.map((x) => <li>{x}</li>)}</ul></section>
+      </div>
+      <aside class="price-box" aria-label="Price and timeline">
+        <span class="small muted">Price</span>
+        <strong class="price-big">{servicePrice(d.price)}</strong>
+        <dl>
+          <dt>Format</dt><dd>{d.format}</dd>
+          <dt>Timeline</dt><dd>{d.timeline}</dd>
+        </dl>
+        <a class="btn" href="#enquire">Enquire about this service</a>
+        <small class="muted">Scope and price are confirmed in writing before any work starts.</small>
+      </aside>
+    </div>
+  </div>
+
+  <section class="block" id="enquire">
+    <div class="wrap narrow"><EnquiryForm services={all.map((x) => ({ slug: x.id, title: x.data.title }))} selected={s.id} /></div>
+  </section>
+
+  <section class="block" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head"><h2>Other services</h2><a href="/services/">All services</a></div>
+      <div class="grid">
+        {others.map((o) => (
+          <article class="card service-card"><span class="price-tag">{servicePrice(o.data.price)}</span><h3><a href={`/services/${o.id}/`}>{o.data.title}</a></h3><p>{o.data.summary}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

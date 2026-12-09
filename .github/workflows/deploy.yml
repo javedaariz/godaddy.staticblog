@@ -24,6 +24,7 @@ jobs:
           PUBLIC_NEWSLETTER_ACTION: ${{ vars.PUBLIC_NEWSLETTER_ACTION }}
           PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
           PUBLIC_ASK_ACTION: ${{ vars.PUBLIC_ASK_ACTION }}
+          PUBLIC_ENQUIRY_ACTION: ${{ vars.PUBLIC_ENQUIRY_ACTION }}
           PUBLIC_SPREADSHEET_FORM_ACTION: ${{ vars.PUBLIC_SPREADSHEET_FORM_ACTION }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

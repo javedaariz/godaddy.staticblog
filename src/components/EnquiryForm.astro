@@ -1,0 +1,125 @@
+---
+// Consulting enquiry form.
+// - Posts to a hosted form service (PUBLIC_ENQUIRY_ACTION), which stores the enquiry, filters spam
+//   and sends the notification. Nothing is stored by this site.
+// - With no service but a contact email, it opens the visitor's email app instead.
+// - With neither, it is hidden on the live site and shown only in development, clearly marked.
+import { site } from '../data/site';
+import { budgetRanges, LIMITS } from '../lib/enquiry.ts';
+interface Props { services: { slug: string; title: string }[]; selected?: string; uid?: string }
+const { services, selected, uid = 'enq' } = Astro.props;
+const action = site.enquiryAction;
+const email = site.contactEmail;
+const mode = action ? 'service' : email ? 'mailto' : 'off';
+const show = mode !== 'off' || import.meta.env.DEV;
+---
+{show ? (
+  <form
+    class:list={['ask-form', 'enquiry-form', { 'dev-only': mode === 'off' }]}
+    method="post"
+    action={action || undefined}
+    data-enquiry={mode}
+    data-mailto={mode === 'mailto' ? email : undefined}
+    data-services={JSON.stringify(services.map((s) => s.slug))}
+    novalidate
+    aria-labelledby={`${uid}-h`}
+  >
+    <h2 id={`${uid}-h`} class="h3">Send an enquiry</h2>
+    <p class="small muted">We reply to genuine enquiries within 2 working days. Sending an enquiry does not commit you to anything.</p>
+    <div class="field">
+      <label for={`${uid}-name`}>Name</label>
+      <input id={`${uid}-name`} name="name" autocomplete="name" maxlength={LIMITS.name} required aria-describedby={`${uid}-name-err`} />
+      <small class="err" id={`${uid}-name-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-email`}>Business email</label>
+      <input id={`${uid}-email`} name="email" type="email" autocomplete="email" required aria-describedby={`${uid}-email-err`} />
+      <small class="err" id={`${uid}-email-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-company`}>Company <span class="muted">(optional)</span></label>
+      <input id={`${uid}-company`} name="company" autocomplete="organization" maxlength={LIMITS.company} aria-describedby={`${uid}-company-err`} />
+      <small class="err" id={`${uid}-company-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-service`}>Service</label>
+      <select id={`${uid}-service`} name="service" required aria-describedby={`${uid}-service-err`}>
+        <option value="">Choose a service</option>
+        {services.map((s) => <option value={s.slug} selected={s.slug === selected}>{s.title}</option>)}
+      </select>
+      <small class="err" id={`${uid}-service-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-budget`}>Budget range</label>
+      <select id={`${uid}-budget`} name="budget" required aria-describedby={`${uid}-budget-err`}>
+        <option value="">Choose a range</option>
+        {Object.entries(budgetRanges).map(([k, v]) => <option value={k}>{v}</option>)}
+      </select>
+      <small class="err" id={`${uid}-budget-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-desc`}>What do you need help with?</label>
+      <textarea id={`${uid}-desc`} name="description" rows="5" maxlength={LIMITS.descriptionMax} required aria-describedby={`${uid}-desc-note ${uid}-desc-err`}></textarea>
+      <small class="muted" id={`${uid}-desc-note`}><strong>Do not include</strong> passwords, access keys, source code or customer personal data. Describe the situation instead.</small>
+      <small class="err" id={`${uid}-desc-err`} hidden></small>
+    </div>
+    <div class="hp" aria-hidden="true">
+      <label for={`${uid}-website`}>Leave this empty</label>
+      <input id={`${uid}-website`} name="website" tabindex="-1" autocomplete="off" />
+    </div>
+    <label class="check small"><input type="checkbox" name="marketing" value="yes" /> Also send me the occasional newsletter (optional, you can unsubscribe at any time)</label>
+    <button class="btn" type="submit">Send enquiry</button>
+    <p class="small" role="status" aria-live="polite" data-enquiry-status></p>
+    <small class="muted">We use these details only to reply to your enquiry and, if it goes ahead, to provide the service. See the <a href="/privacy/">privacy policy</a>.</small>
+    {mode === 'off' && <small>DEV PREVIEW ONLY: set PUBLIC_ENQUIRY_ACTION (form service URL) or PUBLIC_CONTACT_EMAIL. Hidden on the live site until then.</small>}
+  </form>
+) : (
+  <p class="notice">Enquiries are not open yet. Please check back soon.</p>
+)}
+
+<script>
+  import { validateEnquiry, type Enquiry } from '../lib/enquiry.ts';
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-enquiry]')) {
+    const mode = form.dataset.enquiry;
+    const services: string[] = JSON.parse(form.dataset.services || '[]');
+    const status = form.querySelector<HTMLElement>('[data-enquiry-status]')!;
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const fields = ['name', 'email', 'company', 'service', 'budget', 'description'] as const;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = new FormData(form);
+      const entry = Object.fromEntries([...d.entries()].map(([k, v]) => [k, String(v)])) as unknown as Enquiry;
+      const r = validateEnquiry(entry, services);
+      let first: HTMLElement | null = null;
+      for (const key of fields) {
+        const input = form.elements.namedItem(key) as HTMLElement | null;
+        const err = input ? document.getElementById(`${input.id}-err`) : null;
+        const msg = r.errors[key];
+        input?.setAttribute('aria-invalid', msg ? 'true' : 'false');
+        if (err) { err.textContent = msg ?? ''; err.hidden = !msg; }
+        if (msg && !first) first = input;
+      }
+      if (r.spam) { status.className = 'small ok'; status.textContent = 'Thanks, your enquiry has been sent.'; form.reset(); return; }
+      if (!r.ok) { first?.focus(); return; }
+      if (mode === 'off') { status.className = 'small no'; status.textContent = 'Not connected yet (development preview).'; return; }
+      if (mode === 'mailto') {
+        const body = ['name', 'email', 'company', 'service', 'budget', 'description'].map((k) => `${k}: ${d.get(k) ?? ''}`).join('\n');
+        location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent('Enquiry: ' + d.get('service'))}&body=${encodeURIComponent(body)}`;
+        return;
+      }
+      btn.disabled = true; status.className = 'small'; status.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: d, headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(String(res.status));
+        status.className = 'small ok';
+        status.textContent = 'Thanks, your enquiry has been sent. We will reply by email within 2 working days.';
+        form.reset();
+        // Keep the button disabled after success to prevent duplicate submissions.
+      } catch {
+        btn.disabled = false;
+        status.className = 'small no';
+        status.textContent = 'Sorry, your enquiry could not be sent just now. Please try again in a few minutes.';
+      }
+    });
+  }
+</script>

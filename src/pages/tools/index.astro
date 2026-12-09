@@ -1,31 +1,52 @@
 ---
 import Base from '../../layouts/Base.astro';
-const tools = [
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+// Business tools first. Legacy general calculators stay available but are secondary.
+const business = [
+  { name: '12-month software cost calculator', href: '/tools/software-cost-calculator/', desc: 'Compare what software really costs over a year: introductory offers, annual billing, extra users, add-ons and VAT. Includes a free spreadsheet.', badge: 'Business' },
+  { name: 'Budget Finder', href: '/find/?niche=software', desc: 'Find accounting, invoicing and booking plans that fit your monthly budget, team size and must-have features.', badge: 'Business' },
+];
+const planned = ['AI automation ROI calculator', 'IT contractor rate calculator', 'AI model usage cost calculator', 'Legacy application migration cost estimator', 'Cloud vs on-premises cost calculator', 'Business automation readiness assessment'];
+const other = [
   ['Loan EMI calculator', '/loan_emi_calculator.html', 'Estimate monthly repayments on a loan.'],
-  ['Tip calculator', '/tip_calculator.html', 'Split a bill and work out a tip.'],
-  ['Currency converter', '/currency_converter.html', 'Convert between currencies using live rates.'],
+  ['Currency converter', '/currency_converter.html', 'Convert between currencies. Fetches live rates from a third-party service.'],
   ['Date difference calculator', '/date_difference_calculator.html', 'Days, months and years between two dates.'],
-  ['Age calculator', '/age_calculator.html', 'Work out an exact age from a date of birth.'],
   ['Time zone converter', '/time_zone_converter.html', 'Compare times across the world for remote teams.'],
   ['Unit converter', '/unit_converter.html', 'Convert length, weight, temperature and more.'],
-  ['BMI calculator', '/bmi_calculator.html', 'Body mass index. General information, not medical advice.'],
+  ['Tip calculator', '/tip_calculator.html', 'Split a bill and work out a tip.'],
+  ['Age calculator', '/age_calculator.html', 'Work out an exact age from a date of birth.'],
   ['Calculator', '/calculator.html', 'A simple calculator.'],
   ['Scientific calculator', '/calculator_scientific.html', 'Trigonometry, powers and logs.'],
 ];
 ---
-<Base title="Free tools" description="Free calculators: a 12-month software cost calculator for small businesses, plus loan EMI, currency, dates, time zones, units and more.">
-  <div class="wrap page" style="max-width:none">
-    <h1>Free tools</h1>
-    <p class="muted">Simple calculators that run in your browser. They are illustrative, so check important results independently.</p>
-    <article class="feature" style="margin-bottom:1.4rem">
-      <span class="badge">New · For freelancers and small businesses</span>
-      <h3><a href="/tools/software-cost-calculator/">12-month software cost calculator</a></h3>
-      <p>Compare what software really costs over a year: introductory offers, annual billing, extra users, add-ons and VAT. Includes a free spreadsheet.</p>
-    </article>
+<Base title="Free tools and calculators" description="Free business tools for UK small businesses: a 12-month software cost calculator and a budget finder, plus everyday calculators. No sign-up needed.">
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Free Tools</p>
+      <h1 class="page-title">Free tools for business decisions</h1>
+      <p class="lead-text">Calculators that run entirely in your browser: nothing you type is sent to us. Each one explains its assumptions so you can check the maths.</p>
+    </header>
     <div class="grid">
-      {tools.map(([name, href, desc]) => (
-        <article class="card"><h3><a href={href}>{name}</a></h3><p>{desc}</p></article>
+      {business.map((t) => (
+        <article class="card feature-card"><span class="badge">{t.badge}</span><h2 class="h3"><a href={t.href}>{t.name}</a></h2><p>{t.desc}</p></article>
       ))}
     </div>
+
+    <section class="block">
+      <div class="soon">
+        <h2 class="h3">Being built</h2>
+        <p class="small muted">Each tool will be published with its methodology and tested calculations. Tax-related tools only once the rules for the tax year are verified.</p>
+        <ul>{planned.map((x) => <li>{x}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="block" style="padding-top:0">
+      <div class="section-head"><h2>Other calculators</h2></div>
+      <div class="grid">
+        {other.map(([name, href, desc]) => <article class="card"><h3><a href={href}>{name}</a></h3><p>{desc}</p></article>)}
+      </div>
+      <p class="small muted" style="margin-top:1rem">These everyday calculators are illustrative; check important results independently.</p>
+    </section>
   </div>
 </Base>

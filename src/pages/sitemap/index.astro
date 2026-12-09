@@ -1,24 +1,28 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { categories, categoryKeys } from '../../data/site';
+import { categories, categoryKeys, nav, site } from '../../data/site';
 import { niches, nicheKeys } from '../../data/niches';
 const sugg = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const services = (await getCollection('services', (x) => !x.data.draft)).sort((a, b) => a.data.order - b.data.order);
 const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => a.data.title.localeCompare(b.data.title));
 ---
-<Base title="Sitemap" description="Every page and article on Suggestions Blog.">
+<Base title="Sitemap" description="Every section, comparison, guide, tool and service page on Suggestions Blog, in one list for quick browsing.">
   <div class="wrap page prose">
     <h1>Sitemap</h1>
     <h2>Pages</h2>
     <ul>
-      <li><a href="/">Home</a></li><li><a href="/blog/">Guides</a></li><li><a href="/find/">Budget finder</a></li><li><a href="/ask/">Ask for a suggestion</a></li><li><a href="/tools/">Free tools</a></li>
-      <li><a href="/about/">About</a></li><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/contact/">Contact</a></li>
+      <li><a href="/">Home</a></li>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      <li><a href="/blog/">All guides</a></li><li><a href="/find/">Budget finder</a></li><li><a href="/tools/software-cost-calculator/">Software cost calculator</a></li><li><a href="/ask/">Ask for a suggestion</a></li>
+      <li><a href="/about/">About</a></li><li><a href={`/authors/${site.author.slug}/`}>Author</a></li><li><a href="/editorial-policy/">Editorial policy</a></li><li><a href="/editorial-policy/scoring/">How we rank and score</a></li><li><a href="/disclosure/">How we make money</a></li><li><a href="/contact/">Contact</a></li>
       <li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li>
     </ul>
+    <h2><a href="/services/">Services</a></h2>
+    <ul>{services.map((x) => <li><a href={`/services/${x.id}/`}>{x.data.title}</a></li>)}</ul>
     {nicheKeys.map((k) => {
       const ss = sugg.filter((s) => s.data.niche === k);
       return (<>
-        <h2><a href={`/${k}/`}>{niches[k].title} suggestions</a></h2>
+        <h2><a href={`/${k}/`}>{niches[k].title}</a></h2>
         {ss.length ? <ul>{ss.map((s) => <li><a href={`/${k}/${s.id}/`}>{s.data.title}</a></li>)}</ul> : <p class="muted">Coming soon.</p>}
       </>);
     })}

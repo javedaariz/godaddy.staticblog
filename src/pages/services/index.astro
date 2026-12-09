@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EnquiryForm from '../../components/EnquiryForm.astro';
+import { servicePrice } from '../../lib/format.ts';
+
+const services = (await getCollection('services', (s) => !s.data.draft)).sort((a, b) => a.data.order - b.data.order);
+const opts = services.map((s) => ({ slug: s.id, title: s.data.title }));
+---
+<Base title="Technology consulting services" description="Fixed-price technology consulting for UK small businesses: automation, AI, software architecture, .NET migration and cloud cost reviews.">
+  <section class="hero navy-hero">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'Services', href: '/services/' }]} />
+      <p class="eyebrow">Services</p>
+      <h1>Practical technology help, at a fixed price</h1>
+      <p class="lead">Independent advice and implementation for small businesses and technical teams: automation, private AI, software architecture and legacy .NET migration. Every engagement has a written scope, clear deliverables and stated exclusions.</p>
+      <div class="row"><a class="btn" href="#enquire">Send an enquiry</a><a class="btn ghost on-navy" href="/services/technology-consultation/">Start with a £49 consultation</a></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="grid services-grid">
+        {services.map((s) => (
+          <article class="card service-card">
+            <span class="price-tag">{servicePrice(s.data.price)}</span>
+            <h2 class="h3"><a href={`/services/${s.id}/`}>{s.data.title}</a></h2>
+            <p>{s.data.summary}</p>
+            <div class="meta">{s.data.format}</div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="block how">
+    <div class="wrap">
+      <div class="section-head"><h2>How it works</h2></div>
+      <ol class="how-steps">
+        <li><b>1</b><h3>Enquire</h3><p>Tell us what you need. Describe the situation; never send passwords, code or customer data.</p></li>
+        <li><b>2</b><h3>Agree the scope</h3><p>We confirm the scope, deliverables, timeline and fixed price in writing before any work starts.</p></li>
+        <li><b>3</b><h3>Delivery</h3><p>You get the written deliverables listed on each service page, plus a walkthrough where stated.</p></li>
+      </ol>
+      <p class="small muted" style="margin-top:1rem">Prices are for the scope described on each page. Anything outside it is quoted separately and agreed with you first. Advice is technical, not legal, tax or financial advice.</p>
+    </div>
+  </section>
+
+  <section class="block" id="enquire">
+    <div class="wrap narrow"><EnquiryForm services={opts} /></div>
+  </section>
+</Base>

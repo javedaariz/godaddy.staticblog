@@ -12,7 +12,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm test       # pricing regression tests
-      - run: npm run build   # also runs the internal link check
+      - run: npm audit --audit-level=high   # fail on known high/critical vulnerabilities
+      - run: npm run check  # astro + TypeScript type check
+      - run: npm test       # unit tests: pricing, finder, outbound links, enquiry, redirects
+      - run: npm run build   # also runs the internal link and SEO checks
       - uses: actions/upload-artifact@v4
         with: { name: site-preview, path: dist, retention-days: 7 }

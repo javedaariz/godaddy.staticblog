@@ -1,0 +1,13 @@
+---
+// Renders an outbound product link. Paid (affiliate) links get rel="sponsored" and a visible
+// "Affiliate link" label next to the button, so readers see it is advertising before they click.
+import { outbound } from '../lib/outbound.ts';
+import { programmes } from '../data/affiliate';
+interface Props { href: string; type?: 'official' | 'affiliate'; label?: string; product?: string; class?: string }
+const { href, type = 'official', label = 'Visit website', product, class: cls = 'btn ghost' } = Astro.props;
+const link = outbound(href, type, programmes);
+---
+<span class="outbound">
+  <a class={cls} href={link.href} rel={link.rel} target="_blank" data-outbound={link.sponsored ? 'affiliate' : 'official'} data-product={product}>{label}<span class="sr"> (opens in a new tab)</span></a>
+  {link.label && <span class="ad-label" title="We may earn a commission if you buy through this link. It does not affect our rankings.">{link.label}</span>}
+</span>
