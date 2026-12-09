@@ -1,0 +1,23 @@
+---
+// Newsletter sign-up. Mirrors src/components/Newsletter.astro: posts to the configured provider
+// only; until PUBLIC_NEWSLETTER_ACTION is set the form is inert and labelled as a preview.
+import Icon from './Icon.astro';
+import type { HomeData } from '../home-data';
+const { data } = Astro.props as { data: HomeData };
+const live = Boolean(data.site.newsletterAction);
+---
+<aside class="news" aria-labelledby="nl-h">
+  <div>
+    <p class="eyebrow" style="color:inherit"><Icon name="mail" size={16} /> Newsletter</p>
+    <h2 id="nl-h">Smarter software, one email at a time</h2>
+    <p>New comparisons, price changes worth knowing about, and practical AI and automation tips for UK businesses. Occasional, no spam, unsubscribe any time.</p>
+  </div>
+  <div>
+    <form action={data.site.newsletterAction || '#'} method="post" target="_blank" onsubmit={live ? undefined : 'return false'}>
+      <label class="skip" for="nl-email">Email address</label>
+      <input class="in" id="nl-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+      <button class="btn btn-primary" type="submit">Subscribe</button>
+    </form>
+    <small>We use your email only to send the newsletter. See the <a href="/privacy/">privacy policy</a>.{!live && ' Preview: sign-up switches on once PUBLIC_NEWSLETTER_ACTION is set.'}</small>
+  </div>
+</aside>
