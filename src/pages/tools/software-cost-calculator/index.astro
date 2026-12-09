@@ -62,7 +62,7 @@ const ld = {
         <li><strong>Free vs unknown.</strong> Tick "Free plan" only for a genuinely free plan. A blank price is treated as unknown, never as £0.</li>
         <li><strong>Estimates only.</strong> Results are rounded to the penny and use 20% VAT. Card-processing fees, taxes other than VAT and price changes after the first year are not included. Always check the provider's terms.</li>
       </ul>
-      <p>Want a version you can edit and keep? <a href="#spreadsheet">Get the spreadsheet</a>. Looking for a plan? Try the <a href="/find/?niche=software">Budget Finder</a> or read the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a>.</p>
+      <p>Want a version you can edit and keep? <a href="#spreadsheet">Get the spreadsheet</a>. Looking for a plan? Try the <a href="/find/?niche=software">Software Finder</a> or read the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a>.</p>
     </section>
 
     <SpreadsheetOffer />
@@ -116,7 +116,7 @@ const ld = {
 </Base>
 
 <script>
-  import { calculate, fmt, parsePounds, type PlanPrice, type AddOn, type VatBasis } from '../../../lib/pricing.ts';
+  import { calculate, fmt, parsePounds, perUser, type PlanPrice, type AddOn, type VatBasis } from '../../../lib/pricing.ts';
 
   interface Preset { id: string; label: string; pricing: PlanPrice; checked: string | null; source: string | null; limits: string[]; conditions: string | null }
   const presets: Preset[] = JSON.parse(document.getElementById('calc-presets')!.textContent!);
@@ -279,6 +279,7 @@ const ld = {
           <div><dt>${due}</dt><dd>${r.initialDue !== null ? fmt(r.initialDue) : '—'}<small> ${vatL}</small></dd></div>
           <div><dt>First-year total</dt><dd>${r.firstYear !== null ? fmt(r.firstYear) : '—'}<small> ${vatL}</small></dd></div>
           <div><dt>After the offer</dt><dd>${r.regularMonthly !== null ? `${fmt(r.regularMonthly)}<small>/month equivalent</small>` : '—'}${plan.billing === 'annual' && r.regularAnnual !== null ? `<small class="block">Billed ${fmt(r.regularAnnual)} a year</small>` : ''}</dd></div>
+          ${seats > 1 ? `<div><dt>Per user</dt><dd>${perUser(r, seats).monthly !== null ? `${fmt(perUser(r, seats).monthly!)}<small>/month after the offer</small>` : '—'}</dd></div>` : ''}
         </dl>
         ${r.breakdown.length ? `<details ${r.complete ? '' : 'open'}><summary>First-year breakdown</summary><ul class="breakdown">${r.breakdown.map((l) => `<li><span>${esc(l.label)}</span><span>${fmt(l.amount)}</span></li>`).join('')}${r.complete ? `<li class="total"><span>Total, ${vatL}</span><span>${fmt(r.firstYear!)}</span></li>` : ''}</ul></details>` : ''}`;
     }
@@ -289,8 +290,8 @@ const ld = {
     }
     const cheapest = Math.min(...done.map((x) => x.r.firstYear!));
     const cheapestReg = Math.min(...done.map((x) => x.r.regularMonthly!));
-    summary.innerHTML = `<div class="compare-wrap" tabindex="0" role="region" aria-label="Plan comparison"><table class="compare"><thead><tr><th scope="col">Plan</th><th scope="col">Due today</th><th scope="col">First year</th><th scope="col">Difference</th><th scope="col">Monthly after offer</th><th scope="col">Difference</th></tr></thead><tbody>${done
-      .map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${fmt(x.r.initialDue!)}</td><td><strong>${fmt(x.r.firstYear!)}</strong></td><td>${x.r.firstYear === cheapest ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.firstYear! - cheapest)}`}</td><td>${fmt(x.r.regularMonthly!)}</td><td>${x.r.regularMonthly === cheapestReg ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.regularMonthly! - cheapestReg)}/month`}</td></tr>`)
+    summary.innerHTML = `<div class="compare-wrap" tabindex="0" role="region" aria-label="Plan comparison"><table class="compare"><thead><tr><th scope="col">Plan</th><th scope="col">Due today</th><th scope="col">First year</th><th scope="col">Difference</th><th scope="col">Monthly after offer</th><th scope="col">Difference</th>${seats > 1 ? '<th scope="col">Per user, monthly</th>' : ''}</tr></thead><tbody>${done
+      .map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${fmt(x.r.initialDue!)}</td><td><strong>${fmt(x.r.firstYear!)}</strong></td><td>${x.r.firstYear === cheapest ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.firstYear! - cheapest)}`}</td><td>${fmt(x.r.regularMonthly!)}</td><td>${x.r.regularMonthly === cheapestReg ? '<span class="ok">Cheapest</span>' : `+${fmt(x.r.regularMonthly! - cheapestReg)}/month`}</td>${seats > 1 ? `<td>${fmt(perUser(x.r, seats).monthly!)}</td>` : ''}</tr>`)
       .join('')}</tbody></table></div><p class="small muted">All figures ${vat === 'inc' ? 'include' : 'exclude'} VAT, for ${seats} ${seats === 1 ? 'user' : 'users'}. Estimates only.</p>`;
   }
 

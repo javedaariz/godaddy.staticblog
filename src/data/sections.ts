@@ -47,8 +47,9 @@ export const sections: Record<SectionKey, Section> = {
       ],
     },
     related: [
+      { href: '/tools/ai-automation-roi-calculator/', label: 'AI and automation ROI calculator', note: 'Check whether an AI tool pays for itself in cash, not just time.' },
       { href: '/tools/software-cost-calculator/', label: '12-month software cost calculator', note: 'Compare subscription costs, including annual billing and extra users.' },
-      { href: '/find/?niche=software', label: 'Budget Finder', note: 'Find software plans within a monthly budget.' },
+      { href: '/find/?niche=software', label: 'Software Finder', note: 'Find software plans within a monthly budget.' },
     ],
     planned: [
       'Best AI tools for UK small businesses',
@@ -79,6 +80,7 @@ export const sections: Record<SectionKey, Section> = {
       ],
     },
     related: [
+      { href: '/tools/ai-automation-roi-calculator/', label: 'AI and automation ROI calculator', note: 'Hours freed, cash savings and payback for one automation.' },
       { href: '/tools/software-cost-calculator/', label: '12-month software cost calculator', note: 'Work out the yearly cost of the tools in your stack.' },
       { href: '/software/', label: 'Business software', note: 'Accounting, invoicing and booking software compared.' },
     ],

@@ -112,8 +112,14 @@ const categoriesList = [
         </article>
         <article class="card">
           <span class="badge">Free tool</span>
-          <h3><a href="/find/?niche=software">Budget Finder</a></h3>
-          <p>{coverage.map((c) => `${c.label}: ${c.plans} plans`).join(' · ')}. Must-have features are treated as requirements, not nice-to-haves.</p>
+          <h3><a href="/tools/ai-automation-roi-calculator/">AI and automation ROI calculator</a></h3>
+          <p>See whether an automation pays for itself, with the value of time saved kept separate from the cash you actually save.</p>
+          <div class="meta">Runs in your browser · methodology shown</div>
+        </article>
+        <article class="card">
+          <span class="badge">Free tool</span>
+          <h3><a href="/find/?niche=software">Software Finder</a></h3>
+          <p>{coverage.map((c) => `${c.label}: ${c.plans} plans`).join(' · ')}. Must-haves are hard requirements; results are ranked by published weights.</p>
           <div class="meta">No sign-up needed</div>
         </article>
       </div>

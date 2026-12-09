@@ -1,0 +1,157 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { defaults, rules, moneyFields, type RoiInput } from '../../../lib/roi.ts';
+import { site } from '../../../data/site';
+
+const fields: { key: keyof RoiInput; hint: string; step: string; suffix?: string }[][] = [
+  [
+    { key: 'people', hint: 'Everyone who does this task today.', step: '1' },
+    { key: 'hoursPerWeek', hint: 'Average time each person spends on it.', step: '0.5', suffix: 'hours' },
+    { key: 'automationPercent', hint: 'Be conservative: most automations remove part of a task, not all of it.', step: '5', suffix: '%' },
+    { key: 'hourlyCost', hint: 'Salary plus employer costs, or your own charge-out rate.', step: '0.01' },
+    { key: 'workingWeeks', hint: '46 allows for holidays and bank holidays.', step: '1', suffix: 'weeks' },
+  ],
+  [
+    { key: 'toolMonthly', hint: 'Subscription for the automation or AI tool, in the VAT basis you budget in.', step: '0.01' },
+    { key: 'setupCost', hint: 'Anything paid to someone else to set it up.', step: '0.01' },
+    { key: 'setupHours', hint: 'Your own time to set it up and test it.', step: '0.5', suffix: 'hours' },
+    { key: 'maintenanceHoursPerMonth', hint: 'Checking output, fixing failures, updating it.', step: '0.5', suffix: 'hours' },
+  ],
+  [
+    { key: 'cashConversionPercent', hint: 'How much of the freed time becomes money: extra paid work, less overtime, a hire you avoid. If it just makes the week easier, that is 0%.', step: '5', suffix: '%' },
+    { key: 'directSavingsMonthly', hint: 'Subscriptions or services you cancel because of it.', step: '0.01' },
+  ],
+];
+const legends = ['The task today', 'What the automation costs', 'What turns into cash'];
+const val = (k: keyof RoiInput) => (moneyFields.includes(k) ? (defaults[k] / 100).toFixed(2) : String(defaults[k]));
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AI and automation ROI calculator',
+  url: `${site.url}/tools/ai-automation-roi-calculator/`,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (runs in the browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+---
+<Base title="AI and automation ROI calculator" description="Work out whether an AI or automation tool pays for itself: hours freed, real cash savings versus productivity value, payback period and first-year return." jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }, { name: 'AI and automation ROI calculator', href: '/tools/ai-automation-roi-calculator/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Free tool</p>
+      <h1 class="page-title">AI and automation ROI calculator</h1>
+      <p class="lead-text">Will automating a task pay for itself? This calculator keeps two numbers apart that are often blurred: the <strong>value of time saved</strong>, and the <strong>cash</strong> you actually save. Everything runs in your browser; nothing you enter is sent anywhere.</p>
+    </header>
+
+    <div class="calc-grid">
+      <form class="calc-form" data-roi novalidate aria-label="ROI inputs">
+        {fields.map((group, gi) => (
+          <fieldset>
+            <legend>{legends[gi]}</legend>
+            <div class="two">
+              {group.map((f) => {
+                const money = moneyFields.includes(f.key);
+                return (
+                  <div class="field">
+                    <label for={`roi-${f.key}`}>{rules[f.key].label}{money ? ' (£)' : f.suffix ? ` (${f.suffix})` : ''}</label>
+                    <input id={`roi-${f.key}`} name={f.key} type="number" inputmode="decimal" step={f.step} min={money ? 0 : rules[f.key].min} max={money ? rules[f.key].max / 100 : rules[f.key].max} value={val(f.key)} aria-describedby={`roi-${f.key}-hint roi-${f.key}-err`} />
+                    <small class="muted" id={`roi-${f.key}-hint`}>{f.hint}</small>
+                    <small class="err" id={`roi-${f.key}-err`} hidden></small>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+        <button type="reset" class="btn ghost">Reset to the example</button>
+      </form>
+
+      <section class="roi-out" aria-live="polite" aria-labelledby="roi-res-h">
+        <h2 id="roi-res-h" class="h3">Results</h2>
+        <div data-roi-out><p class="muted">Results appear here as you type.</p></div>
+      </section>
+    </div>
+
+    <section class="block prose" id="method">
+      <h2>How it is calculated</h2>
+      <ol>
+        <li><strong>Hours freed per year</strong> = people × hours per week × share automated × working weeks, minus maintenance hours (monthly × 12).</li>
+        <li><strong>Productivity value</strong> = hours freed × cost of an hour. This is what the time is worth to you. It is <em>not</em> money saved unless you do something with the time.</li>
+        <li><strong>Cash savings</strong> = productivity value × share turned into cash, plus costs cancelled × 12.</li>
+        <li><strong>First-year costs</strong> = subscription × 12 + one-off setup cost + your setup hours × cost of an hour.</li>
+        <li><strong>Net cash, first year</strong> = cash savings − first-year costs. <strong>Ongoing</strong> years leave out setup.</li>
+        <li><strong>Payback</strong> = setup costs ÷ (monthly cash savings − monthly subscription). If the monthly figure is zero or negative, it never pays back in cash.</li>
+        <li><strong>Cash return, first year</strong> = net cash in the first year ÷ first-year costs.</li>
+      </ol>
+      <h3>Assumptions and limits</h3>
+      <ul>
+        <li>Savings are spread evenly through the year. Real automations often take a few weeks to bed in.</li>
+        <li>It does not include the cost of mistakes the automation makes, or the value of fewer human errors. If either matters, adjust the share automated or the maintenance hours.</li>
+        <li>VAT: enter the subscription in whatever basis you budget in. VAT-registered businesses usually use prices excluding VAT.</li>
+        <li>It is an estimate to support a decision, not financial advice.</li>
+      </ul>
+      <h3>Related</h3>
+      <ul>
+        <li><a href="/automation/">How to pick your first automation</a></li>
+        <li><a href="/tools/software-cost-calculator/">12-month software cost calculator</a>, to price the tool itself</li>
+        <li><a href="/services/automation-assessment/">Automation assessment</a>: if you'd like help identifying what to automate (£149, fixed price)</li>
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { calculateRoi, validate, moneyFields, type RoiInput } from '../../../lib/roi.ts';
+  import { fmt } from '../../../lib/pricing.ts';
+  const form = document.querySelector<HTMLFormElement>('[data-roi]')!;
+  const out = document.querySelector<HTMLElement>('[data-roi-out]')!;
+  const hrs = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} hours`;
+  const signed = (p: number) => (p < 0 ? `−${fmt(-p)}` : fmt(p));
+
+  const run = () => {
+    const raw: Partial<Record<keyof RoiInput, number>> = {};
+    for (const el of form.querySelectorAll<HTMLInputElement>('input')) {
+      const k = el.name as keyof RoiInput;
+      const t = el.value.trim();
+      const n = t === '' ? NaN : Number(t);
+      raw[k] = moneyFields.includes(k) && Number.isFinite(n) ? Math.round(n * 100) : n;
+    }
+    const v = validate(raw);
+    for (const el of form.querySelectorAll<HTMLInputElement>('input')) {
+      const msg = v.errors[el.name as keyof RoiInput];
+      const err = document.getElementById(`${el.id}-err`)!;
+      err.textContent = msg ?? ''; err.hidden = !msg;
+      el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+    if (!v.ok) { out.innerHTML = '<p class="err">Check the highlighted fields to see results.</p>'; return; }
+    const r = calculateRoi(v.value);
+    const payback = r.paybackMonths === null ? 'Never, in cash' : r.paybackMonths === 0 ? 'Immediately' : `${r.paybackMonths.toLocaleString('en-GB')} months`;
+    out.innerHTML = `
+      <dl class="roi-cards">
+        <div class="roi-card cash"><dt>Cash savings per year</dt><dd>${signed(r.cashSavingsYear)}<small>Money you actually keep, from the share you said turns into cash</small></dd></div>
+        <div class="roi-card cash"><dt>Net cash, first year</dt><dd class="${r.netCashFirstYear < 0 ? 'no' : ''}">${signed(r.netCashFirstYear)}<small>After the subscription and setup. Later years: ${signed(r.netCashOngoingYear)}</small></dd></div>
+        <div class="roi-card"><dt>Cash payback</dt><dd>${payback}<small>${r.cashRoiFirstYearPercent === null ? 'No costs entered' : `First-year cash return ${r.cashRoiFirstYearPercent.toLocaleString('en-GB')}%`}</small></dd></div>
+        <div class="roi-card"><dt>Productivity value per year</dt><dd>${signed(r.productivityValueYear)}<small>What ${hrs(r.netHoursYear)} of time is worth. Not cash unless you use the time.</small></dd></div>
+      </dl>
+      ${r.netHoursYear < 0 ? '<p class="notice">Maintenance takes more time than the automation saves at these inputs.</p>' : ''}
+      ${r.cashSavingsYear < r.ongoingYearCosts && r.productivityValueYear > r.ongoingYearCosts ? '<p class="notice">It saves time worth more than it costs, but on these inputs it does not pay for itself in cash. Whether it is worth it depends on what you do with the time.</p>' : ''}
+      <details open><summary>Workings</summary>
+        <table class="roi-table"><tbody>
+          <tr><td>Hours saved per year (before maintenance)</td><td>${hrs(r.grossHoursYear)}</td></tr>
+          <tr><td>Maintenance per year</td><td>−${hrs(r.maintenanceHoursYear)}</td></tr>
+          <tr><td>Hours freed per year</td><td>${hrs(r.netHoursYear)}</td></tr>
+          <tr><td>Productivity value</td><td>${signed(r.productivityValueYear)}</td></tr>
+          <tr><td>Cash savings (converted time + cancelled costs)</td><td>${signed(r.cashSavingsYear)}</td></tr>
+          <tr><td>Setup (paid + your time)</td><td>${fmt(r.setupTotal)}</td></tr>
+          <tr><td>Subscription per year</td><td>${fmt(r.ongoingYearCosts)}</td></tr>
+          <tr><td>First-year costs</td><td>${fmt(r.firstYearCosts)}</td></tr>
+          <tr><td><strong>Net cash, first year</strong></td><td><strong>${signed(r.netCashFirstYear)}</strong></td></tr>
+          <tr><td>Net value including time, first year</td><td>${signed(r.netValueFirstYear)}</td></tr>
+        </tbody></table>
+      </details>`;
+  };
+  form.addEventListener('input', run);
+  form.addEventListener('reset', () => setTimeout(run, 0));
+  run();
+</script>

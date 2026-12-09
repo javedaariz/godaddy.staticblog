@@ -5,10 +5,10 @@ import AskBox from '../../components/suggest/AskBox.astro';
 import { finderItems } from '../../data/finder';
 const items = await finderItems();
 ---
-<Base title="Budget Finder" description="Tell us your budget and what matters most. The finder shows the best cars, phones and software from our comparisons that fit, best match first.">
+<Base title="Software Finder" description="Tell us your budget, team size and must-have features. The Software Finder ranks plans by fit and explains why, and also covers cars and phones from our comparisons.">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / Budget Finder</nav>
-    <h1 class="page-title">Budget Finder</h1>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / Software Finder</nav>
+    <h1 class="page-title">Software Finder</h1>
     <p class="lead muted" style="max-width:44rem">Software plans for UK businesses, plus the cars and phones from our comparisons. Pick what you're shopping for, set your budget and tick what matters most.</p>
     <Finder items={items} heading="What are you shopping for?" intro="Software results show the first-year cost and the regular monthly cost after any introductory offer." />
     <AskBox />

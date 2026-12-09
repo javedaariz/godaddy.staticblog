@@ -15,3 +15,7 @@
 | D10 | 2026-12-09 | Digital products are "proposed" with planned prices; a Buy button only renders for status `available` with an allow-listed hosted checkout URL, licence and refund terms (enforced by the content schema) | Adopted | |
 | D11 | 2026-12-09 | Affiliate links: direct links (no cloaking), `rel="sponsored"` plus visible label only when the programme is approved; build fails otherwise. All programmes currently `not-applied` | Adopted | |
 | D12 | 2026-12-09 | Sitemap excludes any page whose built HTML is noindex (replaces the hard-coded empty-hub list) | Adopted | |
+| D13 | 2026-12-09 | Finder match score (0–100) is separate from the editorial review score and never labelled "best"; ties broken by lower first-year cost | Adopted | Explained at `/editorial-policy/scoring/#finder` |
+| D14 | 2026-12-09 | A must-have that is unconfirmed for a plan sends it to "needs checking" rather than excluding or ranking it | Adopted | Unknowns are shown, never guessed |
+| D15 | 2026-12-09 | `/find/` renamed "Software Finder" (URL unchanged; still covers cars and phones) | Adopted | No redirect needed |
+| D16 | 2026-12-09 | ROI calculator inputs are not written to the URL | Adopted | Salary and cost figures can be sensitive business data |

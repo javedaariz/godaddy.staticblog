@@ -41,14 +41,21 @@ const custom = Object.entries(categoryCriteria);
       </>
     ))}
 
-    <h2>How the Software Finder ranks results</h2>
+    <h2 id="finder">How the Software Finder ranks results</h2>
     <p>Your must-have requirements are <strong>eligibility rules</strong>, not bonus points: a plan that does not confirm every must-have is never shown as a match. Plans that might qualify but have unconfirmed details are listed separately as "needs checking".</p>
     <p>Eligible plans are then ordered using these weights:</p>
     <table>
       <thead><tr><th>Factor</th><th>Weight</th><th>Meaning</th></tr></thead>
       <tbody>{finderWeights.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody>
     </table>
-    <p class="small muted">The current finder orders eligible plans by regular monthly cost. The weighted ranking above is being introduced in the next update; this page will say when it is live.</p>
+    <p>Each factor is scored from 0 to 1 and combined into a match score out of 100:</p>
+    <ul>
+      <li><strong>Features, security and integrations:</strong> the share of your "nice to have" items in that group the plan confirms. If you chose none, every plan scores full marks for that factor.</li>
+      <li><strong>Budget:</strong> any plan within budget scores at least 0.5; the further below your budget, the higher, up to 1 for a free plan.</li>
+      <li><strong>Team size:</strong> 1 when your team fits the users included in the price, lower the more of the first-year cost goes on extra users.</li>
+    </ul>
+    <p>Ties go to the cheaper plan. A plan whose price or a must-have detail is unconfirmed is shown under "needs checking", never ranked as a match. When nothing fits, we show up to three closest alternatives with the requirements they miss and how far over budget they are.</p>
+    <p>A high match score means the plan fits what you told us, using only the facts we could confirm. It is not a review score and does not mean the product is the best overall.</p>
 
     <h2>Prices</h2>
     <p>Prices come from each provider's own UK pricing page, with the page linked and the date we checked it. We show whether a price includes or excludes VAT, any introductory offer and how long it lasts, and the regular price afterwards.</p>
