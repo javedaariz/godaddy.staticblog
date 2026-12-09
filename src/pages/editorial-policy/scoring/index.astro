@@ -1,8 +1,8 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
-import { reviewCriteria, finderWeights, categoryCriteria } from '../../../data/scoring';
-const custom = Object.entries(categoryCriteria);
+import { reviewCriteria, finderWeights, categoryCriteria, categoryLabels, type ReviewCategory } from '../../../data/scoring';
+const custom = Object.entries(categoryCriteria) as [ReviewCategory, typeof reviewCriteria][];
 ---
 <Base title="How we rank and score" description="The published methodology behind our software rankings and review scores: criteria, weights, evidence rules, and why commission never counts.">
   <div class="wrap page prose">
@@ -29,14 +29,14 @@ const custom = Object.entries(categoryCriteria);
     </table>
 
     <h2>Review scores</h2>
-    <p>Each criterion is scored from 0 to 10 and the overall score is the weighted average. Where a product category needs different criteria, we publish that category's methodology here.</p>
+    <p>Each criterion is scored from 0 to 10 and the overall score is the weighted average. <strong>A review only shows an overall score when the evidence is hands-on and every criterion has been scored.</strong> Research-based, partial and pending reviews show their findings without a score. Categories with their own methodology are listed below the default.</p>
     <table>
       <thead><tr><th>Criterion</th><th>Weight</th><th>What we look at</th></tr></thead>
       <tbody>{reviewCriteria.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody>
     </table>
     {custom.map(([cat, list]) => (
       <>
-        <h3>{cat}</h3>
+        <h3 id={`category-${cat}`}>{categoryLabels[cat]}</h3>
         <table><thead><tr><th>Criterion</th><th>Weight</th><th>What we look at</th></tr></thead><tbody>{list.map((c) => <tr><td>{c.label}</td><td>{c.weight}%</td><td>{c.what}</td></tr>)}</tbody></table>
       </>
     ))}

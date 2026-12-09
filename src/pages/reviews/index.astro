@@ -1,0 +1,37 @@
+---
+import { getCollection } from 'astro:content';
+import { live } from '../../lib/content';
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { categoryLabels } from '../../data/scoring';
+import { evidenceLabels } from '../../lib/review-score';
+import { fmtDate } from '../../lib/format';
+import { site } from '../../data/site';
+
+const all = (await getCollection('reviews', live)).sort((a, b) => +b.data.updatedDate - +a.data.updatedDate);
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Software reviews', url: `${site.url}/reviews/`, inLanguage: 'en-GB' };
+---
+<Base title="Software reviews" description="Single-product reviews of UK business software and AI tools, each labelled with how it was tested, the plan used and the date prices were checked." noindex={all.length === 0} jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Reviews', href: '/reviews/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Reviews</p>
+      <h1 class="page-title">Software reviews</h1>
+      <p class="lead-text">Every review says whether it is based on hands-on testing or desk research. An overall score only appears when we have completed hands-on testing and scored every criterion. <a href="/editorial-policy/scoring/">How we score</a>.</p>
+    </header>
+    {all.length === 0 ? (
+      <p class="muted">No reviews are published yet. In the meantime, see our <a href="/comparisons/">comparisons</a>.</p>
+    ) : (
+      <div class="grid">
+        {all.map((r) => (
+          <article class="card">
+            <span class="badge">{categoryLabels[r.data.category]}</span>
+            <h3><a href={`/reviews/${r.id}/`}>{r.data.title}</a></h3>
+            <p>{r.data.summary}</p>
+            <p class="meta">{evidenceLabels[r.data.evidence.level]} · Updated {fmtDate(r.data.updatedDate)}</p>
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</Base>

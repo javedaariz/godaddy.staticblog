@@ -1,0 +1,18 @@
+---
+// Shows a notice for pages being re-checked, and a loud banner in local preview mode
+// for pages that are not published (those pages are also noindex).
+import { isPreviewOnly, statusLabels, type Status } from '../lib/editorial';
+interface Props { status: Status; pubDate?: Date; updateNote?: string }
+const { status, pubDate, updateNote } = Astro.props;
+const preview = isPreviewOnly({ status, pubDate });
+---
+{preview && (
+  <div class="ed-notice ed-preview" role="note" data-unpublished-preview>
+    <strong>Unpublished preview: {statusLabels[status]}.</strong> This page is not on the live site.
+  </div>
+)}
+{!preview && status === 'needs-update' && (
+  <div class="ed-notice" role="note">
+    <strong>We're re-checking this page.</strong> {updateNote ?? "Some prices or details may have changed since it was last updated. Check the provider's own site before you buy."}
+  </div>
+)}

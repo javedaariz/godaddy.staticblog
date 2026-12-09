@@ -1,0 +1,16 @@
+name: Content update
+description: A published page has out-of-date prices or facts.
+title: "[Update] "
+labels: ["content", "needs-update"]
+body:
+  - type: input
+    id: url
+    attributes: { label: Page URL, placeholder: https://www.suggestionsblog.co.uk/... }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What has changed, description: Include the source link and the date you saw it. }
+    validations: { required: true }
+  - type: markdown
+    attributes:
+      value: If readers could be misled meanwhile, set the page's `status` to `needs-update` with an `updateNote`. It stays live with a notice.

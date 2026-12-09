@@ -1,4 +1,5 @@
 ---
+import { live } from '../lib/content';
 // Landing page for a Phase 1 section (AI Tools, Automation, Developer Hub).
 // Indexed only once it lists at least one published article; until then it is noindex
 // and the sitemap leaves it out (the sitemap filter skips every noindex page).
@@ -12,7 +13,7 @@ import { servicePrice } from '../lib/format.ts';
 interface Props { k: SectionKey }
 const { k } = Astro.props;
 const s = sections[k];
-const posts = (await getCollection('posts', (p) => !p.data.draft && (s.categories.includes(p.data.category) || (s.posts ?? []).includes(p.id)))).sort(
+const posts = (await getCollection('posts', (p) => live(p) && (s.categories.includes(p.data.category) || (s.posts ?? []).includes(p.id)))).sort(
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const service = s.service ? await getEntry('services', s.service) : undefined;

@@ -1,6 +1,18 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { statuses } from './lib/editorial';
+import { reviewCategories, criteriaFor } from './data/scoring';
+
+// Editorial lifecycle shared by posts, suggestions and reviews (see src/lib/editorial.ts).
+// Old files without `status` are treated as published.
+const lifecycle = {
+  status: z.enum(statuses).default('published'),
+  /** Date the page must be re-checked by. Shown in the content freshness report. */
+  reviewBy: z.coerce.date().optional(),
+  /** Short note shown on the page while status is needs-update. */
+  updateNote: z.string().optional(),
+};
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
@@ -19,6 +31,9 @@ const posts = defineCollection({
     affiliate: z.boolean().default(false),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
+    /** Writing template used (docs/content-templates/). */
+    type: z.enum(['guide', 'news', 'pricing-guide', 'tutorial', 'case-study', 'developer-tutorial', 'architecture-guide']).default('guide'),
+    ...lifecycle,
   }),
 });
 
@@ -109,9 +124,68 @@ const suggestions = defineCollection({
       affiliate: z.boolean().default(false),
       featured: z.boolean().default(false),
       draft: z.boolean().default(false),
+      /** Writing template used (docs/content-templates/). */
+      type: z.enum(['comparison', 'best-of', 'alternatives']).default('comparison'),
+      ...lifecycle,
     })
     .refine((d) => d.picks.every((p) => d.products.some((x) => x.id === p.product)), {
       message: 'Every pick must name a product id from products',
+    }),
+});
+
+// Single-product reviews. A score is only shown when evidence is hands-on and every
+// criterion of the category's methodology is scored (src/lib/review-score.ts).
+const reviewTask = z.object({
+  task: z.string(),
+  status: z.enum(['done', 'not-started', 'blocked', 'not-available']),
+  outcome: z.string().optional(),
+});
+const reviews = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/reviews' }),
+  schema: z
+    .object({
+      title: z.string().max(70),
+      description: z.string().min(70).max(160),
+      summary: z.string().min(60, 'Write a 2-3 sentence direct answer'),
+      /** Product name as the provider writes it. */
+      product: z.string(),
+      /** Catalogue id in src/data/products.ts, when the product is in the catalogue. */
+      productId: z.string().optional(),
+      category: z.enum(reviewCategories),
+      verdict: z.string(),
+      bestFor: z.string(),
+      notFor: z.string(),
+      pros: z.array(z.string()).min(1),
+      cons: z.array(z.string()).min(1),
+      evidence: z.object({
+        /** hands-on = every trial task done; partial = some; research = desk research; pending = not yet verified. */
+        level: z.enum(['hands-on', 'partial', 'research', 'pending']),
+        /** Plan or edition we used or researched. null = not confirmed. */
+        plan: z.string().nullable(),
+        /** How we got access, e.g. "Free trial, own account". Never a supplier-provided account without saying so. */
+        access: z.string().nullable(),
+        testedFrom: z.coerce.date().nullable().default(null),
+        testedTo: z.coerce.date().nullable().default(null),
+        tasks: z.array(reviewTask).default([]),
+      }),
+      /** 0-10 per criterion key of the category's methodology. */
+      scores: z.record(z.string(), z.number().min(0).max(10)).default({}),
+      pricesChecked: z.coerce.date(),
+      sources: z.array(z.object({ title: z.string(), url: z.string().url() })).min(1),
+      link: z.string().url().optional(),
+      linkType: z.enum(['official', 'affiliate']).default('official'),
+      pubDate: z.coerce.date(),
+      updatedDate: z.coerce.date(),
+      ...lifecycle,
+    })
+    .refine((d) => Object.keys(d.scores).every((k) => criteriaFor(d.category).some((c) => c.key === k)), {
+      message: "Score keys must match the category's criteria in src/data/scoring.ts",
+    })
+    .refine((d) => d.evidence.level !== 'hands-on' || (d.evidence.testedFrom && d.evidence.tasks.length > 0 && d.evidence.tasks.every((t) => t.status === 'done')), {
+      message: 'hands-on evidence needs a test date and every task done',
+    })
+    .refine((d) => !['research', 'pending'].includes(d.evidence.level) || d.evidence.tasks.every((t) => t.status !== 'done'), {
+      message: 'research or pending evidence cannot list completed test tasks',
     }),
 });
 
@@ -173,4 +247,4 @@ const digitalProducts = defineCollection({
     }),
 });
 
-export const collections = { posts, suggestions, services, 'digital-products': digitalProducts };
+export const collections = { posts, suggestions, reviews, services, 'digital-products': digitalProducts };

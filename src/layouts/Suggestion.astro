@@ -1,4 +1,7 @@
 ---
+import EditorialNotice from '../components/EditorialNotice.astro';
+import { isPreviewOnly } from '../lib/editorial';
+import { live } from '../lib/content';
 import type { CollectionEntry } from 'astro:content';
 import { render, getCollection } from 'astro:content';
 import Base from './Base.astro';
@@ -26,7 +29,7 @@ const ranked = scored ? [...d.products].sort((a, b) => b.score! - a.score!) : d.
 const evidence = d.evidence ?? (d.handsOn === 'yes' ? 'tested' : 'research');
 const priced = d.products.map((p) => p.price).filter((x): x is number => x !== null);
 const pickFor = (id: string) => d.picks.filter((p) => p.product === id).map((p) => p.label).join(' · ') || undefined;
-const related = (await getCollection('suggestions', (x) => !x.data.draft && x.data.niche === d.niche && x.id !== s.id)).slice(0, 3);
+const related = (await getCollection('suggestions', (x) => live(x) && x.data.niche === d.niche && x.id !== s.id)).slice(0, 3);
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -61,7 +64,7 @@ const ld = [
 ];
 import Disclosure from '../components/Disclosure.astro';
 ---
-<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld}>
+<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>
   <div class="wrap suggestion" style={`--h:${n.hue}`}>
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href={`/${d.niche}/`}>{n.title}</a></nav>
 
@@ -76,6 +79,7 @@ import Disclosure from '../components/Disclosure.astro';
         <span>{d.products.length} options compared</span>
       </p>
     </header>
+    <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
 
     <div class="answer"><b class="label">Our suggestion</b><p>{d.summary}</p></div>
 

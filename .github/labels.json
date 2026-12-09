@@ -1,0 +1,12 @@
+[
+  {"name": "content", "color": "0E8A16", "description": "Editorial content"},
+  {"name": "stage:brief", "color": "C5DEF5", "description": "Brief written, not started"},
+  {"name": "stage:draft", "color": "BFD4F2", "description": "Being written"},
+  {"name": "stage:review", "color": "D4C5F9", "description": "Editorial review"},
+  {"name": "stage:fact-check", "color": "F9D0C4", "description": "Facts, prices and sources being checked"},
+  {"name": "stage:ready", "color": "0E8A16", "description": "Ready to publish"},
+  {"name": "needs-update", "color": "FBCA04", "description": "Published page needs re-checking"},
+  {"name": "price-check", "color": "FEF2C0", "description": "Plan price or offer changed"},
+  {"name": "content-health", "color": "FBCA04", "description": "Weekly content health report"},
+  {"name": "broken-link", "color": "D93F0B", "description": "Broken external link"}
+]

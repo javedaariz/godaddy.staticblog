@@ -1,11 +1,12 @@
 ---
+import { live } from '../../lib/content';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { categories, categoryKeys, nav, site } from '../../data/site';
 import { niches, nicheKeys } from '../../data/niches';
-const sugg = (await getCollection('suggestions', (s) => !s.data.draft)).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const sugg = (await getCollection('suggestions', live)).sort((a, b) => a.data.title.localeCompare(b.data.title));
 const services = (await getCollection('services', (x) => !x.data.draft)).sort((a, b) => a.data.order - b.data.order);
-const posts = (await getCollection('posts', (p) => !p.data.draft)).sort((a, b) => a.data.title.localeCompare(b.data.title));
+const posts = (await getCollection('posts', live)).sort((a, b) => a.data.title.localeCompare(b.data.title));
 ---
 <Base title="Sitemap" description="Every section, comparison, guide, tool and service page on Suggestions Blog, in one list for quick browsing.">
   <div class="wrap page prose">

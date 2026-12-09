@@ -6,8 +6,8 @@ Resume point for any new session. Update at the end of every working session.
 | --- | --- | --- | --- |
 | 0 Audit | Merged (PR 6) | | Seven Phase 0 docs |
 | 1 Revenue-ready website | Merged (PR 7) | | Built on Option A (static + hosted services) and GitHub Pages while D1–D4 are open |
-| 2 Interactive tools | **In review** | `claude/project-thread-siua2z` | Software Finder weighted ranking, product catalogue with price history, ROI calculator, per-user costs |
-| 3 Editorial platform | Not started | | |
+| 2 Interactive tools | Merged (PR 14, deploy fixed in PR 15) | | Software Finder weighted ranking, product catalogue with price history, ROI calculator, per-user costs |
+| 3 Editorial platform | **In review** | `claude/project-thread-siua2z` | Lifecycle, templates, reviews, freshness and link reports, 30 briefs, issue templates |
 | 4 Monetisation | Not started | | Needs provider accounts (forms, newsletter, checkout, affiliate networks) |
 | 5 Release readiness | Not started | | |
 
@@ -30,4 +30,19 @@ Not done (deliberately): saved comparisons, email results and PDF export (need a
 
 ## Next step
 
-Owner reviews the Phase 2 PR, answers D1–D4. Then Phase 3 on the same branch name after merge.
+## Phase 3 summary
+
+Done:
+- **Editorial lifecycle** (`src/lib/editorial.ts`): `status` on posts, comparisons and reviews: brief → draft → in-review → fact-check → published → needs-update → archived. Only published and needs-update are built; future `pubDate` is held back. `needs-update` pages show a notice. `SHOW_UNPUBLISHED=1 npm run dev` previews unpublished pages locally (noindex, red banner); the SEO check fails any production build that contains one.
+- **Content types and templates:** `type` field on posts (guide, news, pricing-guide, tutorial, case-study, developer-tutorial, architecture-guide) and comparisons (comparison, best-of, alternatives). Writing templates for all ten page types in `docs/content-templates/`.
+- **Reviews** collection and `/reviews/` pages: evidence level (hands-on, partial, research, pending), plan, access, dates and task log. Category methodologies for accounting, AI tools, automation and developer tools in `src/data/scoring.ts` (each sums to 100, published on the scoring page). An overall score shows only with hands-on evidence and every criterion scored. The schema rejects hands-on without a date and completed tasks, and research/pending reviews that list completed tasks. No reviews are published yet, so `/reviews/` is noindex and out of the sitemap.
+- **Freshness report** (`npm run report:freshness`): plan prices older than 90 days, comparison/review prices, pages past `reviewBy` or not updated for 180 days. Shown in every CI run's summary.
+- **External link checker** (`npm run check:external`) and a weekly **Content health** workflow that opens or updates one issue when something is due.
+- **30 editorial briefs** in `editorial/briefs/` (outside `src/content`, never built), validated by tests; `docs/content-calendar.md` is generated from them (`npm run calendar`).
+- **GitHub:** issue templates (content brief, content update, price change, bug), PR template, and 10 labels (created).
+
+Not done: branch protection (API blocked here; steps in `manual-actions.md`), browser CMS (optional, needs a decision).
+
+## Next step
+
+Owner reviews the Phase 3 PR, turns on branch protection, answers D1/D2. Then Phase 4 (needs provider accounts) or start writing from the calendar.

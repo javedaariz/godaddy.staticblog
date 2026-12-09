@@ -1,0 +1,86 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+import { live } from '../../../lib/content';
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import EditorialNotice from '../../../components/EditorialNotice.astro';
+import OutboundLink from '../../../components/OutboundLink.astro';
+import Disclosure from '../../../components/Disclosure.astro';
+import { categoryLabels } from '../../../data/scoring';
+import { reviewScore, evidenceLabels } from '../../../lib/review-score';
+import { isPreviewOnly } from '../../../lib/editorial';
+import { fmtDate } from '../../../lib/format';
+import { site } from '../../../data/site';
+
+export async function getStaticPaths() {
+  const all = await getCollection('reviews', live);
+  return all.map((r) => ({ params: { slug: r.id }, props: { r } }));
+}
+interface Props { r: CollectionEntry<'reviews'> }
+const { r } = Astro.props;
+const d = r.data;
+const { Content } = await render(r);
+const score = reviewScore(d.category, d.scores, d.evidence.level);
+const url = `${site.url}/reviews/${r.id}/`;
+const taskLabel = { done: 'Done', 'not-started': 'Not started', blocked: 'Blocked', 'not-available': 'Not available on this plan' } as const;
+// Article markup only. We never publish Review/AggregateRating structured data.
+const ld = [{
+  '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.description,
+  datePublished: d.pubDate.toISOString(), dateModified: d.updatedDate.toISOString(), inLanguage: 'en-GB', mainEntityOfPage: url,
+  author: { '@type': 'Person', name: site.author.name, url: `${site.url}/authors/${site.author.slug}/` },
+  publisher: { '@type': 'Organization', name: site.name, url: site.url },
+}];
+---
+<Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>
+  <div class="wrap" style="max-width:calc(var(--prose) + 3rem)">
+    <Breadcrumbs items={[{ name: 'Reviews', href: '/reviews/' }, { name: d.product, href: `/reviews/${r.id}/` }]} />
+    <header class="article-head">
+      <span class="badge">{categoryLabels[d.category]}</span>
+      <h1 style="margin-top:.6rem">{d.title}</h1>
+      <p class="byline">
+        <span>By <a href={`/authors/${site.author.slug}/`}><strong>{site.author.name}</strong></a></span>
+        <span>Updated <time datetime={d.updatedDate.toISOString()}>{fmtDate(d.updatedDate)}</time></span>
+        <span>Prices checked {fmtDate(d.pricesChecked)}</span>
+      </p>
+    </header>
+    <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
+    {d.linkType === 'affiliate' && <Disclosure kind="affiliate" />}
+
+    <p class="lead-text">{d.summary}</p>
+
+    <section class="review-box" aria-labelledby="evidence-h">
+      <h2 id="evidence-h">How we reviewed it</h2>
+      <p><strong>{evidenceLabels[d.evidence.level]}.</strong> Plan: {d.evidence.plan ?? 'not confirmed'}. Access: {d.evidence.access ?? 'not stated'}.
+        {d.evidence.testedFrom && <> Tested {fmtDate(d.evidence.testedFrom)}{d.evidence.testedTo && <> to {fmtDate(d.evidence.testedTo)}</>}.</>}
+      </p>
+      {d.evidence.tasks.length > 0 && (
+        <table><thead><tr><th>Task</th><th>Status</th><th>What happened</th></tr></thead>
+          <tbody>{d.evidence.tasks.map((t) => <tr><td>{t.task}</td><td>{taskLabel[t.status]}</td><td>{t.outcome ?? ''}</td></tr>)}</tbody></table>
+      )}
+    </section>
+
+    <section class="review-box" aria-labelledby="score-h">
+      <h2 id="score-h">Score</h2>
+      {score.overall !== null ? <p class="review-score"><strong>{score.overall.toFixed(1)}</strong> / 10</p> : <p>{score.reason}</p>}
+      <table><thead><tr><th>Criterion</th><th>Weight</th><th>Score</th></tr></thead>
+        <tbody>{score.rows.map((row) => <tr><td>{row.label}</td><td>{row.weight}%</td><td>{row.score === null ? 'Not scored' : `${row.score} / 10`}</td></tr>)}</tbody></table>
+      <p class="small muted"><a href={`/editorial-policy/scoring/#category-${d.category}`}>Methodology for {categoryLabels[d.category].toLowerCase()}</a></p>
+    </section>
+
+    <div class="pros-cons">
+      <div><h2>Pros</h2><ul>{d.pros.map((x) => <li>{x}</li>)}</ul></div>
+      <div><h2>Cons</h2><ul>{d.cons.map((x) => <li>{x}</li>)}</ul></div>
+    </div>
+
+    <h2>Verdict</h2>
+    <p>{d.verdict}</p>
+    <p><strong>Good fit for:</strong> {d.bestFor}<br /><strong>Look elsewhere if:</strong> {d.notFor}</p>
+    {d.link && <p><OutboundLink href={d.link} type={d.linkType} label={`Visit ${d.product}`} product={d.productId} /></p>}
+
+    <article class="prose"><Content /></article>
+
+    <h2>Sources</h2>
+    <ul>{d.sources.map((s) => <li><a href={s.url} rel="noopener">{s.title}</a></li>)}</ul>
+  </div>
+</Base>

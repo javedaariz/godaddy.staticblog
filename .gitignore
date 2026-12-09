@@ -4,3 +4,4 @@ dist/
 public/_redirects
 .env
 .DS_Store
+external-links-report.md
