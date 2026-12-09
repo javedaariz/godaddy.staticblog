@@ -6,6 +6,9 @@ type Entry = { t: string; u: string; k: string; x?: string };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function initSite() {
+  // Tool forms update as you type; pressing Enter must not reload the page.
+  document.querySelectorAll<HTMLFormElement>('form[data-no-submit]').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
+
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -101,6 +104,8 @@ export function initSite() {
   document.querySelectorAll<HTMLElement>('[data-open-search]').forEach((b) => b.addEventListener('click', () => openSearch()));
   input.addEventListener('input', render);
   input.addEventListener('keydown', (e) => {
+    // A search field swallows the first Escape to clear its text; close the dialog straight away.
+    if (e.key === 'Escape') { e.preventDefault(); dlg.close(); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
     if (e.key === 'Enter') {

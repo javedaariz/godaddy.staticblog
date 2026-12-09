@@ -31,4 +31,7 @@
 | D22 | 2026-12-09 | Analytics: cookieless only, off by default, fixed event allow-list with per-event property allow-list | Adopted | Provider (Plausible or Cloudflare) is the owner's choice (D6) |
 | D23 | 2026-12-09 | Newsletter sign-up only shows when double opt-in is confirmed by a separate variable | Adopted | Avoids promising a confirmation email that isn't sent |
 | D24 | 2026-12-09 | Approved affiliate programmes must record network, terms, website channel and a check within 365 days before links can be paid | Adopted | |
+| D25 | 2026-12-09 | Content Security Policy as a `<meta>` tag via Astro `security.csp`; inline style attributes allowed, inline scripts only by hash | Adopted | Headers (frame-ancestors, HSTS) wait for D2 |
+| D26 | 2026-12-09 | Browser and accessibility tests run in the required CI job, so a failing journey blocks merging once branch protection is on | Adopted | |
+| D27 | 2026-12-09 | Lighthouse runs on demand (manual workflow), results labelled lab data | Adopted | Field data needs analytics or Search Console |
 

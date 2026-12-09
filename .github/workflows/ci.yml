@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches-ignore: [main]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,9 +15,15 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm audit --audit-level=high   # fail on known high/critical vulnerabilities
+      - run: npm run check:secrets          # no keys, tokens or .env files in the repo
       - run: npm run check  # astro + TypeScript type check
-      - run: npm test       # unit tests: pricing, finder, outbound links, enquiry, redirects
+      - run: npm test       # unit tests: pricing, finder, editorial, analytics, outbound links, enquiry, redirects
       - run: npm run build   # also runs the internal link and SEO checks
       - run: npm run -s report:freshness   # informational: shows in the job summary, never fails
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e   # browser journeys, accessibility (axe), injection and CSP checks, desktop + mobile
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
       - uses: actions/upload-artifact@v7
         with: { name: site-preview, path: dist, retention-days: 7 }

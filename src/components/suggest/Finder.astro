@@ -33,7 +33,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
     <h2 id={`${uid}-h`}>{heading}</h2>
     <p class="muted">{intro}</p>
   </div>
-  <form class="finder-form" onsubmit="return false" novalidate data-track-complete="finder_completed">
+  <form class="finder-form" data-no-submit novalidate data-track-complete="finder_completed">
     {!fixed && (
       <fieldset class="seg">
         <legend>I'm looking for</legend>
