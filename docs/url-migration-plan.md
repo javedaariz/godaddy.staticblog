@@ -102,7 +102,7 @@ All entries in `src/data/redirects.mjs` (`/blog-postN.html`, `/blog-post-N.html`
 
 ### Repository files not deployed
 
-The 41 root-level `.html` files, `topics/`, `Knowledge_Hub_Website/`, the root `tourist-spots-explorer/`, `assets/`, root `robots.txt` and `sitemap.xml` are leftovers from the pre-Astro site. They are not built or served (their URLs are handled by redirects). **Proposed:** move to an `archive/legacy-site/` folder or delete in a separate, clearly labelled PR. This needs your approval because it removes files.
+The 41 root-level `.html` files, `topics/`, `Knowledge_Hub_Website/`, the root `tourist-spots-explorer/`, `assets/`, root `robots.txt` and `sitemap.xml` are leftovers from the pre-Astro site. They are not built or served (their URLs are handled by redirects). **Done (9 December 2026):** deleted at the owner's request. They remain in Git history if ever needed.
 
 ## 3. Redirect tests to add (Phase 1)
 
