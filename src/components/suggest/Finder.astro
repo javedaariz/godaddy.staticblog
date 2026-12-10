@@ -10,6 +10,11 @@ import type { FinderItem } from '../../data/finder';
 import { jobs, features, featureGroups, businessTypes } from '../../data/software-plans';
 import { finderPlans } from '../../data/finder-plans';
 import { finderWeights } from '../../data/scoring';
+// Links only: affiliate data never reaches the ranking (findSoftware) and never changes the order.
+import { outbound } from '../../lib/outbound.ts';
+import { programmes } from '../../data/affiliate';
+import { linkFor } from '../../data/product-links';
+import Disclosure from '../Disclosure.astro';
 interface Props { items: FinderItem[]; fixed?: NicheKey; start?: NicheKey; heading?: string; intro?: string; uid?: string; syncUrl?: boolean }
 const {
   items,
@@ -24,6 +29,14 @@ const start: NicheKey = fixed ?? startProp ?? 'software';
 const sorted = [...items].filter((i) => i.niche !== 'software').sort((a, b) => b.score - a.score);
 const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
 const soft = { plans: finderPlans, jobs, features, weights: finderWeights.map((w) => ({ key: w.key, weight: w.weight })) };
+type Visit = { href: string; rel: string; ad: boolean };
+const visit: Record<string, Visit> = Object.fromEntries([...new Set(finderPlans.map((p) => p.productId).filter(Boolean))].flatMap((id) => {
+  const url = linkFor(id!)?.url;
+  if (!url) return [];
+  const l = outbound(url, 'auto', programmes);
+  return [[id!, { href: l.href, rel: l.rel, ad: l.sponsored }]];
+}));
+const hasPaid = Object.values(visit).some((v) => v.ad);
 const groupOrder = ['feature', 'integration', 'security', 'hosting'] as const;
 const byGroup = (g: string) => Object.entries(features).filter(([, f]) => f.group === g);
 const gStart = start === 'software' ? 'mobiles' : start;
@@ -157,11 +170,13 @@ const gStart = start === 'software' ? 'mobiles' : start;
   </ol>
   <p class="finder-empty" data-empty hidden>Nothing fits yet. Try a higher budget or fewer priorities, or <a href="/ask/">ask us for a suggestion</a> and we'll research it.</p>
 
+  {hasPaid && <div data-soft-disclosure hidden={start !== 'software'}><Disclosure kind="affiliate" /></div>}
   <div class="soft-results" data-soft-results hidden={start !== 'software'} aria-live="polite"></div>
   <noscript><p class="muted">The software finder needs JavaScript. See the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a> or the <a href="/tools/software-cost-calculator/">cost calculator</a>.</p></noscript>
 
   <script type="application/json" data-cfg set:html={JSON.stringify(cfg)} />
   <script type="application/json" data-softcfg set:html={JSON.stringify(soft)} />
+  <script type="application/json" data-visit set:html={JSON.stringify(visit)} />
 </section>
 
 <script>
@@ -174,6 +189,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
   document.querySelectorAll<HTMLElement>('[data-finder]').forEach((root) => {
     const cfg = JSON.parse(root.querySelector('[data-cfg]')!.textContent!);
     const soft = JSON.parse(root.querySelector('[data-softcfg]')!.textContent!);
+    const visit: Record<string, { href: string; rel: string; ad: boolean }> = JSON.parse(root.querySelector('[data-visit]')?.textContent || '{}');
     const form = root.querySelector('form')!;
     const generic = root.querySelector<HTMLElement>('[data-generic]')!;
     const softPanel = root.querySelector<HTMLElement>('[data-soft]')!;
@@ -281,6 +297,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
         ${p.conditions ? `<p class="small muted">${esc(p.conditions)}</p>` : ''}
         ${p.reviewNote ? `<p class="small unk">${esc(p.reviewNote)}</p>` : ''}
         <p class="plan-links small">
+          ${p.productId && visit[p.productId] ? `${visit[p.productId].ad ? '<span class="ad-label">Ad</span> ' : ''}<a href="${esc(visit[p.productId].href)}" rel="${visit[p.productId].rel}" target="_blank" data-outbound="${visit[p.productId].ad ? 'affiliate' : 'official'}" data-product="${esc(p.productId)}">Visit ${esc(p.product)}<span class="sr">${visit[p.productId].ad ? ' (advert, opens in a new tab)' : ' (opens in a new tab)'}</span></a> · ` : ''}
           <a href="${href}">${p.guide ? 'Full comparison' : 'Cost calculator'}</a>
           ${p.guide ? ` · <a href="/tools/software-cost-calculator/?plans=${encodeURIComponent(p.id)}">Cost it for 12 months</a>` : ''}
           ${p.sources.length ? p.sources.map((s) => ` · <a href="${esc(s.url)}" rel="noopener">Pricing source</a> <span class="muted">(checked ${new Date(s.checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})</span>`).join('') : ' · <span class="unk">No verified pricing source yet</span>'}
@@ -358,6 +375,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
     const showPanels = () => {
       const isSoft = niche === 'software';
       generic.hidden = isSoft; list.hidden = isSoft; softPanel.hidden = !isSoft; softOut.hidden = !isSoft;
+      const disc = root.querySelector<HTMLElement>('[data-soft-disclosure]'); if (disc) disc.hidden = !isSoft;
       if (isSoft) empty.hidden = true;
       const radio = form.querySelector<HTMLInputElement>(`input[name=niche][value="${niche}"]`);
       if (radio) radio.checked = true;

@@ -61,10 +61,12 @@ const product = z.object({
   specs: z.record(z.string(), z.string()).default({}),
   pros: z.array(z.string()).min(1),
   cons: z.array(z.string()).min(1),
+  // Official product page. Optional: defaults to the entry in src/data/product-links.ts.
   link: z.string().url().optional(),
-  // 'affiliate' only when the programme is approved in src/data/affiliate.ts. Rendered with
-  // rel="sponsored" and a visible "Affiliate link" label. Default: ordinary official link.
-  linkType: z.enum(['official', 'affiliate']).default('official'),
+  // auto (default): becomes a paid link only when its programme in src/data/affiliate.ts is
+  // approved and has tracking details (then rel="sponsored nofollow" and an "Ad" label).
+  // official: never paid. affiliate: must be paid, the build fails otherwise.
+  linkType: z.enum(['auto', 'official', 'affiliate']).default('auto'),
 });
 
 const suggestions = defineCollection({
@@ -173,7 +175,7 @@ const reviews = defineCollection({
       pricesChecked: z.coerce.date(),
       sources: z.array(z.object({ title: z.string(), url: z.string().url() })).min(1),
       link: z.string().url().optional(),
-      linkType: z.enum(['official', 'affiliate']).default('official'),
+      linkType: z.enum(['auto', 'official', 'affiliate']).default('auto'),
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date(),
       ...lifecycle,
