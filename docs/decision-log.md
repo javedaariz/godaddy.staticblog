@@ -34,4 +34,5 @@
 | D25 | 2026-12-09 | Content Security Policy as a `<meta>` tag via Astro `security.csp`; inline style attributes allowed, inline scripts only by hash | Adopted | Headers (frame-ancestors, HSTS) wait for D2 |
 | D26 | 2026-12-09 | Browser and accessibility tests run in the required CI job, so a failing journey blocks merging once branch protection is on | Adopted | |
 | D27 | 2026-12-09 | Lighthouse runs on demand (manual workflow), results labelled lab data | Adopted | Field data needs analytics or Search Console |
+| D28 | 2026-12-10 | Phase 6 options stay unbuilt until each meets its evidence threshold and you approve it; AI recommendations, accounts and premium require Option B (D1) and Cloudflare hosting (D2) | Proposed | Thresholds in `docs/phase-6-future-options.md` are proposals for you to adjust |
 

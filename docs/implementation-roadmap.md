@@ -59,6 +59,8 @@ Security review, Playwright E2E and axe accessibility tests, Lighthouse lab runs
 
 Premium subscriptions, AI-assisted recommendations, customer accounts, saved reports, more developer tools, private AI products, migration products. Each needs demand evidence and separate approval. Option B (Cloudflare Functions + D1) is the natural path if accounts or a custom admin become necessary.
 
+Detailed options, evidence thresholds and cheap tests: `docs/phase-6-future-options.md`.
+
 ## Order of work for fastest honest revenue
 
 1. Services pages + enquiry form (1.7) and homepage (1.3).

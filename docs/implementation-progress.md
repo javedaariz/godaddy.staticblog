@@ -9,7 +9,7 @@ Resume point for any new session. Update at the end of every working session.
 | 2 Interactive tools | Merged (PR 14, deploy fixed in PR 15) | | Software Finder weighted ranking, product catalogue with price history, ROI calculator, per-user costs |
 | 3 Editorial platform | Merged (PR 16) | | Lifecycle, templates, reviews, freshness and link reports, 30 briefs, issue templates |
 | 4 Monetisation | Merged (PR 18; built, switched off) | | Each integration switches on with repository variables; see `docs/monetisation-setup.md` |
-| 5 Release readiness | **In review** | `claude/project-thread-siua2z` | Browser, accessibility and security tests in CI, CSP, Lighthouse lab runs, rollback and release docs |
+| 5 Release readiness | Merged (PR 19) | | Browser, accessibility and security tests in CI, CSP, Lighthouse lab runs, rollback and release docs |
 
 ## Phase 1 summary
 
@@ -70,3 +70,8 @@ Still open: security headers that need a host which can send them (D2), branch p
 ## Next step
 
 Owner reviews the Phase 5 PR. Remaining owner decisions: D1 backend, D2 hosting (also unlocks headers and a private repo), analytics provider, newsletter, affiliate applications.
+
+## Phase 6 (plan only)
+
+`docs/phase-6-future-options.md`: eight future options (saved/emailed reports, PDF export, more developer tools, AI-assisted recommendations, accounts, premium, private AI and migration products), each with the evidence needed, a cheap test, a proposed go threshold, design notes and risks. Nothing built. Recommended next: switch on analytics; optionally build saved/emailed reports and PDF export (small, no backend).
+
