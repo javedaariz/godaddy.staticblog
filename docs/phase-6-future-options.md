@@ -30,6 +30,8 @@ S = days, M = 1–2 weeks, L = several weeks plus ongoing running costs.
 
 ### A. Saved and emailed reports
 
+**Status: built in Phase 7** (copy link, optional email). Measure with the `result_shared` event.
+
 - **Already possible:** the Software Finder keeps its state in the URL, so a result can be shared. The ROI calculator deliberately does not, for privacy (D16).
 - **Build:**
   - Add a "Copy link to this result" button to the finder and cost calculator.
@@ -38,6 +40,8 @@ S = days, M = 1–2 weeks, L = several weeks plus ongoing running costs.
 - **Risk:** low.
 
 ### B. PDF export
+
+**Status: built in Phase 7** (print stylesheet and button).
 
 - **Build:** a print stylesheet for results pages and a button that opens the browser's print dialog. No server and no PDF library. This works under the current CSP.
 - **Risk:** low.

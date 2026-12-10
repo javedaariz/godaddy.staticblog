@@ -1,0 +1,117 @@
+---
+// Save, share and print a tool result. No server: "Copy link" builds a link in the browser,
+// "Print or save as PDF" opens the browser's print dialog (print styles in global.css), and
+// "Email me this result" appears only when PUBLIC_RESULTS_EMAIL_ACTION is a valid https form
+// endpoint. The page sets data-url and data-summary on [data-result-actions] whenever its
+// result changes; nothing is sent unless the reader submits the email form.
+import { site } from '../data/site';
+interface Props { tool: 'finder' | 'software-cost' | 'roi'; link?: boolean; email?: boolean; uid?: string }
+const { tool, link = true, email = true, uid = tool } = Astro.props;
+const action = email ? site.resultsEmailAction : '';
+---
+<div class="print-only ra-print" data-ra-print-box><p class="small"><strong>Your result</strong>, printed from suggestionsblog.co.uk on <span data-ra-print-date></span>. Prices and features change: check the provider's page before you buy.</p><pre data-ra-print-summary></pre><p class="xsmall" data-ra-print-url></p></div>
+<div class="result-actions no-print" data-result-actions data-tool={tool} data-url="" data-summary="">
+  <div class="ra-buttons">
+    {link && <button type="button" class="btn ghost" data-ra-copy>Copy link to this result</button>}
+    <button type="button" class="btn ghost" data-ra-print>Print or save as PDF</button>
+  </div>
+  {link && (
+    <div class="ra-fallback" data-ra-fallback hidden>
+      <label for={`${uid}-ra-link`}>Link to this result</label>
+      <input id={`${uid}-ra-link`} type="text" readonly data-ra-link />
+    </div>
+  )}
+  <p class="small" role="status" aria-live="polite" data-ra-status></p>
+  {link && <p class="xsmall muted">The link holds the answers you gave, so anyone you share it with can see them. Nothing is saved on our side.</p>}
+  {action && (
+    <details class="ra-email">
+      <summary>Email me this result</summary>
+      <form action={action} method="post" target="_blank" novalidate data-ra-form>
+        <input type="hidden" name="tool" value={tool} />
+        <input type="hidden" name="result_link" value="" />
+        <input type="hidden" name="result_summary" value="" />
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="field">
+          <label for={`${uid}-ra-email`}>Email address</label>
+          <input id={`${uid}-ra-email`} name="email" type="email" autocomplete="email" required aria-describedby={`${uid}-ra-email-err`} />
+          <small class="err" id={`${uid}-ra-email-err`} hidden></small>
+        </div>
+        <label class="check small"><input type="checkbox" name="consent" value="yes" required aria-describedby={`${uid}-ra-consent-err`} /> Send this result to me. Use my email address only for this, once.</label>
+        <small class="err" id={`${uid}-ra-consent-err`} hidden></small>
+        <p class="xsmall muted">We send a short summary and the link above, nothing else you typed. Your email goes through our form provider; see the <a href="/privacy/">privacy policy</a>.</p>
+        <button class="btn" type="submit">Email me this result</button>
+      </form>
+    </details>
+  )}
+</div>
+
+<script>
+  import { sameSiteUrl } from '../lib/share.ts';
+
+  const track = (tool: string, method: string) =>
+    document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'result_shared', props: { tool, method } } }));
+
+  document.querySelectorAll<HTMLElement>('[data-result-actions]').forEach((root) => {
+    const tool = root.dataset.tool || '';
+    const status = root.querySelector<HTMLElement>('[data-ra-status]')!;
+    const say = (msg: string) => { status.textContent = ''; requestAnimationFrame(() => (status.textContent = msg)); };
+    const url = () => sameSiteUrl(root.dataset.url || location.href, location.origin);
+
+    root.querySelector('[data-ra-copy]')?.addEventListener('click', async () => {
+      const link = url();
+      try {
+        await navigator.clipboard.writeText(link);
+        say('Link copied. Paste it anywhere to come back to this result.');
+      } catch {
+        // Clipboard blocked (permissions, older browser): show the link to copy by hand.
+        const box = root.querySelector<HTMLElement>('[data-ra-fallback]')!;
+        const input = root.querySelector<HTMLInputElement>('[data-ra-link]')!;
+        input.value = link; box.hidden = false; input.focus(); input.select();
+        say('Copy the link from the box above.');
+      }
+      track(tool, 'link');
+    });
+
+    // Fill the printed header (also for Ctrl+P / Cmd+P, not only the button).
+    const box = root.previousElementSibling as HTMLElement | null;
+    window.addEventListener('beforeprint', () => {
+      if (!box?.matches('[data-ra-print-box]')) return;
+      box.querySelector('[data-ra-print-date]')!.textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      box.querySelector('[data-ra-print-summary]')!.textContent = root.dataset.summary || '';
+      box.querySelector('[data-ra-print-url]')!.textContent = root.querySelector('[data-ra-copy]') ? url() : '';
+    });
+
+    root.querySelector('[data-ra-print]')?.addEventListener('click', () => {
+      track(tool, 'print');
+      window.print();
+    });
+
+    const form = root.querySelector<HTMLFormElement>('[data-ra-form]');
+    if (form) {
+      const email = form.querySelector<HTMLInputElement>('[name=email]')!;
+      const consent = form.querySelector<HTMLInputElement>('[name=consent]')!;
+      const setErr = (input: HTMLInputElement, msg: string) => {
+        const el = document.getElementById(input.getAttribute('aria-describedby')!)!;
+        el.textContent = msg; el.hidden = !msg;
+        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      };
+      form.addEventListener('submit', (e) => {
+        const badEmail = !email.value.trim() || !email.validity.valid;
+        setErr(email, badEmail ? 'Enter an email address, like name@example.com.' : '');
+        setErr(consent, consent.checked ? '' : 'Tick the box to confirm you want this result emailed to you.');
+        const summary = root.dataset.summary || '';
+        if (badEmail || !consent.checked || !summary) {
+          e.preventDefault();
+          if (!summary && !badEmail && consent.checked) say('There is no result to send yet. Fill in the tool first.');
+          (badEmail ? email : consent).focus();
+          return;
+        }
+        if ((form.querySelector<HTMLInputElement>('[name=website]')!.value || '').trim()) { e.preventDefault(); return; }
+        form.querySelector<HTMLInputElement>('[name=result_link]')!.value = url();
+        form.querySelector<HTMLInputElement>('[name=result_summary]')!.value = summary;
+        track(tool, 'email');
+        say('Sending in a new tab. Check your inbox (and spam folder) in a few minutes.');
+      });
+    }
+  });
+</script>

@@ -59,3 +59,14 @@ A template only shows **Buy now** when its file in `src/content/digital-products
 3. Set the product's `link` to the tracking URL and `linkType: affiliate` in the comparison or review.
 
 The build refuses an affiliate link whose programme is not approved, is missing any of those fields, or whose terms were last checked over a year ago. The weekly content-health report warns 30 days before that. Never put commission rates in this repository.
+
+## Emailed results (Phase 7)
+
+Set `PUBLIC_RESULTS_EMAIL_ACTION` to a form service endpoint (for example Formspree or Basin) that supports an autoresponse. The form posts `email`, `consent=yes`, `tool` (finder or software-cost), `result_link`, `result_summary` and an empty honeypot field `website`. In the service:
+
+1. Turn on the autoresponse to the submitted `email`, containing `result_summary` and `result_link`.
+2. Turn on spam filtering and drop submissions where `website` is filled.
+3. Set retention to 90 days or less, as the privacy policy says.
+4. Don't add these addresses to the newsletter: the form doesn't ask for that consent.
+
+The form submits in a new tab (no `fetch()`), so the Content Security Policy needs no change.

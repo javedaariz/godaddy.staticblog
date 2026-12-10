@@ -23,6 +23,17 @@ New tests:
 
 Phase 5 added the Playwright E2E suite in CI, axe accessibility checks and Lighthouse lab runs; Phase 3 added the external link checker.
 
+## Phase 7 (10 December 2026)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check | `npm run check` | 0 errors |
+| Unit tests | `npm test` | 106 passed (8 new in `tests/share.test.ts`: link round-trips, unknown prices stay unknown, tampered links cleaned, same-site links only, plain-text capped summaries) |
+| Build, links, SEO | `npm run build` | 0 broken links, 0 SEO problems |
+| Browser tests | `npm run test:e2e` | 175 passed, 1 skipped (18 new in `e2e/results.spec.ts`, desktop and mobile) |
+| Secret scan | `npm run check:secrets` | nothing found |
+| Email form (manual) | build with a test `PUBLIC_RESULTS_EMAIL_ACTION`, intercepted in Playwright | validation errors shown; valid submit posts email, consent, tool, link and summary only |
+
 ## Phase 5 (9 December 2026)
 
 | Check | Command | Result |
