@@ -1,7 +1,20 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { existsSync, readFileSync } from 'node:fs';
+import { loadEnv } from 'vite';
 import { redirects } from './src/data/redirects.mjs';
+
+// Forms that post with fetch() (the service enquiry form) need their endpoint's origin in
+// connect-src. Only a plain https origin is added, and only when the variable is set.
+const env = { ...loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_'), ...process.env };
+const fetchFormOrigins = [env.PUBLIC_ENQUIRY_ACTION].flatMap((v) => {
+  try {
+    const u = new URL(String(v ?? '').trim());
+    return u.protocol === 'https:' && !u.username && !u.password ? [u.origin] : [];
+  } catch {
+    return [];
+  }
+});
 
 // Keep every page marked noindex (empty hubs, planned products, 404) out of the sitemap.
 // The sitemap is written after all pages are built, so the filter reads the generated HTML.
@@ -44,7 +57,7 @@ export default defineConfig({
         "default-src 'self'",
         "img-src 'self' data: https:",
         "font-src 'self'",
-        "connect-src 'self' https://plausible.io https://cloudflareinsights.com",
+        ["connect-src 'self' https://plausible.io https://cloudflareinsights.com", ...fetchFormOrigins].join(' '),
         "form-action 'self' https:",
         "base-uri 'self'",
         "object-src 'none'",

@@ -10,7 +10,7 @@ const file = '/downloads/software-cost-comparison.xlsx';
     <p><a class="btn" href={file} download>Download the spreadsheet (.xlsx)</a></p>
   </div>
   {action && (
-    <form class="sheet-form" data-sheet-form action={action} method="post" novalidate>
+    <form class="sheet-form" data-sheet-form action={action} method="post" target="_blank" novalidate>
       <h3>Or get it by email</h3>
       <input type="hidden" name="request" value="software-cost-spreadsheet" />
       <div class="field">
@@ -33,28 +33,18 @@ const file = '/downloads/software-cost-comparison.xlsx';
     const email = form.querySelector<HTMLInputElement>('[name=email]')!;
     const err = form.querySelector<HTMLElement>('#sheet-email-err')!;
     const status = form.querySelector<HTMLElement>('[data-sheet-status]')!;
-    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    // Submits natively in a new tab. A fetch() to the form service would be blocked by the
+    // site's Content Security Policy (connect-src 'self'), so it is not used.
+    form.addEventListener('submit', (e) => {
       if (!email.value.trim() || !email.validity.valid) {
+        e.preventDefault();
         err.textContent = 'Enter an email address, like name@example.com.';
         err.hidden = false; email.setAttribute('aria-invalid', 'true'); email.focus();
         return;
       }
       err.hidden = true; email.setAttribute('aria-invalid', 'false');
-      btn.disabled = true; status.className = 'small'; status.textContent = 'Sending…';
-      try {
-        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
-        status.className = 'small ok';
-        status.textContent = 'Thanks. Your request was accepted: check your inbox (and spam folder) for the spreadsheet.';
-        form.reset();
-      } catch {
-        status.className = 'small no';
-        status.textContent = "Sorry, we couldn't send that just now. You can download the spreadsheet directly instead.";
-      } finally {
-        btn.disabled = false;
-      }
+      status.className = 'small';
+      status.textContent = 'Sending in a new tab. Check your inbox (and spam folder) for the spreadsheet in a few minutes.';
     });
   }
 </script>

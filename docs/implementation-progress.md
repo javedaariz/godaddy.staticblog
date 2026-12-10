@@ -75,3 +75,12 @@ Owner reviews the Phase 5 PR. Remaining owner decisions: D1 backend, D2 hosting 
 
 `docs/phase-6-future-options.md`: eight future options (saved/emailed reports, PDF export, more developer tools, AI-assisted recommendations, accounts, premium, private AI and migration products), each with the evidence needed, a cheap test, a proposed go threshold, design notes and risks. Nothing built. Recommended next: switch on analytics; optionally build saved/emailed reports and PDF export (small, no backend).
 
+## Phase 7: saved, emailed and printable results (10 December 2026)
+
+Options A and B from `docs/phase-6-future-options.md`, no backend:
+
+- **Copy link to this result** on the Software Finder (also on niche hub finders) and the 12-month cost calculator. The calculator link now carries seats, VAT and any edited prices, so a shared link reopens the exact comparison. Old `?plans=` links still work. If the clipboard is blocked, the link is shown to copy by hand.
+- **Print or save as PDF** on the finder, cost calculator and ROI calculator, with a print stylesheet (no header, footer, menus or buttons; a dated summary box at the top; cards don't split across pages). The ROI calculator has no link or email, so its figures stay on the device (D16).
+- **Email me this result** (optional): appears only when `PUBLIC_RESULTS_EMAIL_ACTION` is set. Requires a consent tick, has a honeypot, sends only a plain-text summary and the link. Privacy policy text appears with it.
+- New event `result_shared` (`tool`, `method`: link, print or email) to measure the Phase 6 go thresholds.
+- Fixed: with the strict CSP, the enquiry and spreadsheet email forms could not have sent once switched on. The enquiry form's endpoint origin is now added to `connect-src` at build time; the spreadsheet form submits natively.

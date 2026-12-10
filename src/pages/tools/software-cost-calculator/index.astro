@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import SpreadsheetOffer from '../../../components/suggest/SpreadsheetOffer.astro';
+import ResultActions from '../../../components/ResultActions.astro';
 import { presetPlans } from '../../../data/software-plans';
 
 const presets = presetPlans.map((p) => ({
@@ -51,6 +52,7 @@ const ld = {
       <h2 id="sum-h">Side by side</h2>
       <div data-summary></div>
     </section>
+    <ResultActions tool="software-cost" />
 
     <section class="calc-notes prose">
       <h2>How the calculator works</h2>
@@ -117,6 +119,7 @@ const ld = {
 
 <script>
   import { calculate, fmt, parsePounds, perUser, type PlanPrice, type AddOn, type VatBasis } from '../../../lib/pricing.ts';
+  import { decodeCalc, encodeCalc, plainSummary, samePlan, type CalcCard } from '../../../lib/share.ts';
 
   interface Preset { id: string; label: string; pricing: PlanPrice; checked: string | null; source: string | null; limits: string[]; conditions: string | null }
   const presets: Preset[] = JSON.parse(document.getElementById('calc-presets')!.textContent!);
@@ -125,6 +128,7 @@ const ld = {
   const tpl = document.getElementById('plan-tpl') as HTMLTemplateElement;
   const atpl = document.getElementById('addon-tpl') as HTMLTemplateElement;
   const summary = document.querySelector<HTMLElement>('[data-summary]')!;
+  const actions = document.querySelector<HTMLElement>('[data-result-actions]')!;
   const MAX = 4;
   let uid = 0;
   const pounds = (p: number | null | undefined) => (p === null || p === undefined ? '' : (p / 100).toFixed(2));
@@ -262,9 +266,13 @@ const ld = {
     plansEl.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((b) => (b.hidden = cards.length <= 2));
     (form.querySelector('[data-add]') as HTMLButtonElement).hidden = cards.length >= MAX;
     const rows: { name: string; r: ReturnType<typeof calculate> | null }[] = [];
+    const shareCards: CalcCard[] = [];
     for (const card of cards) {
       const out = card.querySelector<HTMLElement>('[data-out]')!;
       const plan = read(card);
+      const presetId = card.querySelector<HTMLSelectElement>('[data-k=preset]')!.value || null;
+      const preset = presets.find((x) => x.id === presetId);
+      shareCards.push({ preset: presetId, plan: preset && samePlan(plan, preset.pricing) ? null : plan });
       const name = plan?.name || card.querySelector('[data-title]')!.textContent!;
       if (!plan || !seatsOk) { out.innerHTML = '<p class="unk small">Fix the highlighted fields to see this plan\'s cost.</p>'; rows.push({ name, r: null }); continue; }
       const isBlank = !plan.free && plan.price === null && !plan.addOns?.length;
@@ -284,6 +292,16 @@ const ld = {
         ${r.breakdown.length ? `<details ${r.complete ? '' : 'open'}><summary>First-year breakdown</summary><ul class="breakdown">${r.breakdown.map((l) => `<li><span>${esc(l.label)}</span><span>${fmt(l.amount)}</span></li>`).join('')}${r.complete ? `<li class="total"><span>Total, ${vatL}</span><span>${fmt(r.firstYear!)}</span></li>` : ''}</ul></details>` : ''}`;
     }
     const done = rows.filter((x) => x.r && x.r.complete) as { name: string; r: ReturnType<typeof calculate> }[];
+    actions.dataset.url = `${location.origin}${location.pathname}?${encodeCalc({ seats: seatsOk ? seats : 1, vat: vat === 'inc' ? 'inc' : 'ex', cards: shareCards })}`;
+    const best = done.length >= 2 ? Math.min(...done.map((x) => x.r.firstYear!)) : null;
+    actions.dataset.summary = done.length
+      ? plainSummary([
+          `Suggestions Blog 12-month software cost calculator: ${seats} ${seats === 1 ? 'user' : 'users'}, figures ${vat === 'inc' ? 'including' : 'excluding'} VAT.`,
+          ...done.map((x) => `${x.name}: due today ${fmt(x.r.initialDue!)}, first year ${fmt(x.r.firstYear!)}, then ${fmt(x.r.regularMonthly!)}/month${best !== null && x.r.firstYear === best ? ' (cheapest first year)' : ''}`),
+          rows.length > done.length ? 'Plans with missing details are left out.' : '',
+          'Estimates only. Check each provider\'s terms before you buy.',
+        ])
+      : '';
     if (done.length < 2) {
       summary.innerHTML = `<p class="muted">Complete at least two plans to compare them.${rows.some((x) => x.r && !x.r.complete) ? ' Plans with missing details are left out of the comparison.' : ''}</p>`;
       return;
@@ -309,9 +327,12 @@ const ld = {
     if (t.matches('[data-a-remove]')) { const c = t.closest('.calc-plan')!; t.closest('.addon')!.remove(); render(); c.querySelector<HTMLElement>('[data-addon]')!.focus(); }
   });
 
-  const wanted = (new URLSearchParams(location.search).get('plans') || '').split(',').filter(Boolean).slice(0, MAX);
-  const start = wanted.length ? wanted : ['freeagent-sole-trader-monthly', 'xero-simple'];
-  start.forEach((id) => newCard(id));
+  // Restore a shared result: ?plans=a,b for unedited checked plans, ?calc= for edited ones.
+  const shared = decodeCalc(location.search);
+  if (shared.seats !== 1) (form.querySelector('[name=seats]') as HTMLInputElement).value = String(shared.seats);
+  if (shared.vat === 'inc') (form.querySelector('[name=vat]') as HTMLSelectElement).value = 'inc';
+  const start: CalcCard[] = shared.cards.length ? shared.cards : [{ preset: 'freeagent-sole-trader-monthly', plan: null }, { preset: 'xero-simple', plan: null }];
+  start.forEach((c) => { const card = newCard(c.preset ?? ''); if (c.plan) fill(card, c.plan); });
   while (plansEl.children.length < 2) newCard();
   render();
 </script>
