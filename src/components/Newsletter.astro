@@ -9,7 +9,7 @@ const show = live || import.meta.env.DEV;
   <aside class:list={['signup', { 'dev-only': !live }]} aria-labelledby="signup-h">
     <h2 id="signup-h">Smarter software, one email at a time</h2>
     <p>New comparisons, price changes worth knowing about, and practical automation and AI tips for UK businesses. Occasional, no spam, unsubscribe any time.</p>
-    <form action={site.newsletterAction || '#'} method="post" target="_blank" onsubmit={live ? undefined : 'return false'} data-newsletter={placement}>
+    <form action={site.newsletterAction || '#'} method="post" target="_blank" data-live={live ? 'true' : 'false'} data-newsletter={placement}>
       <label class="skip" for="nl-email">Email address</label>
       <input id="nl-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
       <button class="btn" type="submit">Subscribe</button>
@@ -22,6 +22,9 @@ const show = live || import.meta.env.DEV;
 <script>
   // Count sign-up attempts (not confirmations; those are only known to the provider).
   for (const f of document.querySelectorAll<HTMLFormElement>('form[data-newsletter]')) {
-    f.addEventListener('submit', () => document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'newsletter_signup', props: { placement: f.dataset.newsletter } } })));
+    f.addEventListener('submit', (e) => {
+      if (f.dataset.live !== 'true') { e.preventDefault(); return; }
+      document.dispatchEvent(new CustomEvent('sb:track', { detail: { name: 'newsletter_signup', props: { placement: f.dataset.newsletter } } }));
+    });
   }
 </script>

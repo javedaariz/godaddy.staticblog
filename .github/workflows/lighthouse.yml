@@ -1,0 +1,18 @@
+name: Lighthouse (lab)
+# Manual: Actions > Lighthouse (lab) > Run workflow. Lab data only, not real-visitor data.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lighthouse
+      - uses: actions/upload-artifact@v7
+        with: { name: lighthouse-report, path: lighthouse-report, retention-days: 30 }

@@ -17,7 +17,7 @@ const exploreActive = explore.some((e) => current(e.href));
 ---
 <header class="hdr">
   <div class="wrap hdr-bar">
-    <Logo label={`${site.name} home`} />
+    <Logo />
     <nav class="mainnav" aria-label="Main">
       <ul>
         <li class="has-mega">
@@ -35,8 +35,8 @@ const exploreActive = explore.some((e) => current(e.href));
       </ul>
     </nav>
     <div class="hdr-actions">
-      <button class="search-trigger" type="button" data-open-search aria-label="Search the site (Control K)" aria-keyshortcuts="Control+K Meta+K /">
-        <Icon name="search" size={18} /><span class="st-text">Search</span><kbd class="st-kbd">Ctrl K</kbd>
+      <button class="search-trigger" type="button" data-open-search aria-label="Search" aria-keyshortcuts="Control+K Meta+K /">
+        <Icon name="search" size={18} /><span class="st-text">Search</span><kbd class="st-kbd" aria-hidden="true" data-k="Ctrl K"></kbd>
       </button>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme">
         <span class="t-sun"><Icon name="sun" size={18} /></span><span class="t-moon"><Icon name="moon" size={18} /></span>

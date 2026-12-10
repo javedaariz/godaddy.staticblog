@@ -32,4 +32,26 @@ export default defineConfig({
   redirects,
   integrations: [designPreviews, sitemap({ filter: (page) => !isNoindex(page) && !new URL(page).pathname.startsWith('/preview/') })],
   prefetch: { prefetchAll: false },
+  // Prism uses classes, not inline styles, so code blocks work under the CSP below.
+  markdown: { syntaxHighlight: 'prism' },
+  // Content Security Policy as a <meta> tag (GitHub Pages cannot send headers). Astro hashes
+  // its own scripts and styles; anything else is blocked. Inline style="" attributes are
+  // allowed (low risk); inline event handlers are not, so never add onclick= etc.
+  security: {
+    csp: {
+      algorithm: 'SHA-256',
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: https:",
+        "font-src 'self'",
+        "connect-src 'self' https://plausible.io https://cloudflareinsights.com",
+        "form-action 'self' https:",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "upgrade-insecure-requests",
+      ],
+      scriptDirective: { resources: ["'self'", 'https://plausible.io', 'https://static.cloudflareinsights.com'] },
+      styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] },
+    },
+  },
 });

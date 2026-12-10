@@ -1,0 +1,22 @@
+// One representative page per page type. Used by the smoke and accessibility tests.
+export const pages = [
+  { name: 'home', path: '/' },
+  { name: 'software finder', path: '/find/?niche=software' },
+  { name: 'tools hub', path: '/tools/' },
+  { name: 'software cost calculator', path: '/tools/software-cost-calculator/' },
+  { name: 'ROI calculator', path: '/tools/ai-automation-roi-calculator/' },
+  { name: 'comparisons hub', path: '/comparisons/' },
+  { name: 'comparison', path: '/software/best-accounting-software-for-sole-traders/' },
+  { name: 'section hub', path: '/ai-tools/' },
+  { name: 'category hub', path: '/tech-ai/' },
+  { name: 'article', path: '/tech-ai/how-ai-is-changing-work/' },
+  { name: 'services', path: '/services/' },
+  { name: 'service', path: '/services/architecture-review/' },
+  { name: 'templates', path: '/templates/' },
+  { name: 'template', path: '/templates/uk-it-contractor-toolkit/' },
+  { name: 'reviews hub', path: '/reviews/' },
+  { name: 'scoring methodology', path: '/editorial-policy/scoring/' },
+  { name: 'privacy', path: '/privacy/' },
+  { name: 'ask', path: '/ask/' },
+  { name: 'about', path: '/about/' },
+];

@@ -8,8 +8,8 @@ Resume point for any new session. Update at the end of every working session.
 | 1 Revenue-ready website | Merged (PR 7) | | Built on Option A (static + hosted services) and GitHub Pages while D1–D4 are open |
 | 2 Interactive tools | Merged (PR 14, deploy fixed in PR 15) | | Software Finder weighted ranking, product catalogue with price history, ROI calculator, per-user costs |
 | 3 Editorial platform | Merged (PR 16) | | Lifecycle, templates, reviews, freshness and link reports, 30 briefs, issue templates |
-| 4 Monetisation | **In review** (built, switched off) | `claude/project-thread-siua2z` | Each integration switches on with repository variables; see `docs/monetisation-setup.md` |
-| 5 Release readiness | Not started | | |
+| 4 Monetisation | Merged (PR 18; built, switched off) | | Each integration switches on with repository variables; see `docs/monetisation-setup.md` |
+| 5 Release readiness | **In review** | `claude/project-thread-siua2z` | Browser, accessibility and security tests in CI, CSP, Lighthouse lab runs, rollback and release docs |
 
 ## Phase 1 summary
 
@@ -60,3 +60,13 @@ Built and switched off until you add settings:
 ## Next step
 
 Owner picks an analytics provider, sets up the newsletter and applies to affiliate programmes (`docs/monetisation-setup.md`). Then Phase 5.
+
+## Phase 5 summary
+
+Done: Playwright browser suite (desktop + mobile) and axe accessibility checks on 19 page types in light and dark themes, both in CI; Content Security Policy on every page; secret scan in CI; CI token set to read-only; injection tests for every URL parameter; robots/sitemap/redirect checks; Lighthouse lab script and manual workflow; security review (`docs/security-review.md`); rollback and release checklist (`docs/deployment-guide.md`). Fixed: search Escape, two accessible-name mismatches, inline handlers.
+
+Still open: security headers that need a host which can send them (D2), branch protection (owner), per-page social images (not started), screen-reader and real-device checks.
+
+## Next step
+
+Owner reviews the Phase 5 PR. Remaining owner decisions: D1 backend, D2 hosting (also unlocks headers and a private repo), analytics provider, newsletter, affiliate applications.

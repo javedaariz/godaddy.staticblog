@@ -18,7 +18,10 @@
     "check:spreadsheet": "python3 scripts/check-spreadsheet.py",
     "report:freshness": "node scripts/freshness-report.ts",
     "check:external": "node scripts/check-external-links.mjs",
-    "calendar": "node scripts/content-calendar.ts"
+    "calendar": "node scripts/content-calendar.ts",
+    "test:e2e": "playwright test",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
@@ -30,6 +33,9 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "lighthouse": "^13.7.0",
     "typescript": "^6.0.3",
     "yaml": "^2.9.1"
   }

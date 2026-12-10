@@ -165,3 +165,10 @@ scripts/             redirects generator, link checker, social image generator
 
 All switched off until configured with repository variables. Step-by-step: `docs/monetisation-setup.md`. Analytics events and their allowed properties are listed in `src/lib/analytics.ts`; add a new event there (and to Plausible goals) before sending it.
 
+## Testing and release (Phase 5)
+
+- `npm test`: unit tests. `npm run build`: build plus link and SEO checks.
+- `npm run test:e2e`: browser journeys, accessibility (axe), injection and CSP checks on desktop and mobile, against `dist/` served like GitHub Pages (`scripts/serve-dist.mjs`). Set `PW_CHROMIUM_PATH` if your Chromium doesn't match Playwright.
+- `npm run lighthouse`: lab scores for key pages. `npm run check:secrets`: secret scan.
+- Security notes: `docs/security-review.md`. Rollback and release checklist: `docs/deployment-guide.md`.
+
