@@ -2,7 +2,8 @@
 // Software discovery: every plan in the catalogue as a filterable marketplace.
 // The full list is rendered as static HTML (works without JavaScript); the script below only
 // filters, sorts and switches views. Facts shown are the ones on the plan and product records:
-// no ratings, no reviews, and affiliate data is never read here.
+// no ratings, no reviews. Affiliate data never affects order or filters: it is only used to
+// render each provider's "Visit" button (src/components/OutboundLink.astro) and the disclosure.
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Icon from '../../components/Icon.astro';
@@ -11,6 +12,11 @@ import { productById } from '../../data/products';
 import { mergeFacts } from '../../lib/software-finder';
 import { calculate } from '../../lib/pricing.ts';
 import { fmtDate } from '../../lib/format.ts';
+import OutboundLink from '../../components/OutboundLink.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import { anyPaid } from '../../lib/outbound.ts';
+import { programmes } from '../../data/affiliate';
+import { linkFor } from '../../data/product-links';
 import '../../styles/discover.css';
 
 const presetIds = new Set(presetPlans.map((p) => p.id));
@@ -40,11 +46,14 @@ const plans = softwarePlans.map((p) => {
     source: p.sources[0]?.url ?? null,
     guide: p.guide ?? null,
     website: product?.website ?? null,
+    visit: linkFor(p.productId)?.url ?? null,
+    productId: p.productId,
     limits: p.limits.slice(0, 2),
     reviewNote: p.reviewNote ?? null,
     preset: presetIds.has(p.id),
   };
 });
+const hasPaid = anyPaid(plans.filter((p) => p.visit).map((p) => ({ url: p.visit! })), programmes);
 const featureKeys = Object.keys(features) as Feature[];
 const used = featureKeys.filter((f) => plans.some((p) => p.confirmed.includes(f)));
 const groups = (Object.keys(featureGroups) as FeatureGroup[]).map((g) => ({ key: g, label: featureGroups[g], items: used.filter((f) => features[f].group === g) })).filter((g) => g.items.length);
@@ -65,6 +74,7 @@ const ld = {
       <h1>Browse {plans.length} UK software plans</h1>
       <p class="lead-text">Every plan shows the regular price after any offer, the date we checked it and a link to the provider's pricing page. Features are only listed where the provider confirms them. Commission never changes the order.</p>
     </header>
+    {hasPaid && <Disclosure kind="affiliate" />}
 
     <nav class="disc-cats" aria-label="Categories">
       <button type="button" aria-pressed="true" data-job="all">All <span>{plans.length}</span></button>
@@ -137,6 +147,7 @@ const ld = {
                 {p.checked && <span class="muted xsmall">Checked {fmtDate(new Date(p.checked))}</span>}
               </div>
               <div class="dc-actions">
+                {p.visit && <OutboundLink href={p.visit} label={`Visit ${p.product}`} product={p.productId} class="btn sm" />}
                 {p.source && <a class="dc-link" href={p.source} rel="noopener" target="_blank">Pricing source <Icon name="external" size={14} /><span class="sr"> (opens in a new tab)</span></a>}
                 {p.guide && <a class="dc-link" href={p.guide}>Full comparison</a>}
                 {p.preset && <label class="dc-compare"><input type="checkbox" value={p.id} data-compare-pick /> Compare</label>}

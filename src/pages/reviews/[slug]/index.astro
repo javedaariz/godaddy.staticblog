@@ -7,6 +7,9 @@ import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import EditorialNotice from '../../../components/EditorialNotice.astro';
 import OutboundLink from '../../../components/OutboundLink.astro';
 import Disclosure from '../../../components/Disclosure.astro';
+import { anyPaid } from '../../../lib/outbound.ts';
+import { programmes } from '../../../data/affiliate';
+import { linkFor } from '../../../data/product-links';
 import { categoryLabels } from '../../../data/scoring';
 import { reviewScore, evidenceLabels } from '../../../lib/review-score';
 import { isPreviewOnly } from '../../../lib/editorial';
@@ -20,6 +23,7 @@ export async function getStaticPaths() {
 interface Props { r: CollectionEntry<'reviews'> }
 const { r } = Astro.props;
 const d = r.data;
+const reviewLink = d.link ?? (d.productId ? linkFor(d.productId)?.url : undefined);
 const { Content } = await render(r);
 const score = reviewScore(d.category, d.scores, d.evidence.level);
 const url = `${site.url}/reviews/${r.id}/`;
@@ -45,7 +49,7 @@ const ld = [{
       </p>
     </header>
     <EditorialNotice status={d.status} pubDate={d.pubDate} updateNote={d.updateNote} />
-    {d.linkType === 'affiliate' && <Disclosure kind="affiliate" />}
+    {reviewLink && anyPaid([{ url: reviewLink, type: d.linkType }], programmes) && <Disclosure kind="affiliate" />}
 
     <p class="lead-text">{d.summary}</p>
 
@@ -76,7 +80,7 @@ const ld = [{
     <h2>Verdict</h2>
     <p>{d.verdict}</p>
     <p><strong>Good fit for:</strong> {d.bestFor}<br /><strong>Look elsewhere if:</strong> {d.notFor}</p>
-    {d.link && <p><OutboundLink href={d.link} type={d.linkType} label={`Visit ${d.product}`} product={d.productId} /></p>}
+    {reviewLink && <p><OutboundLink href={reviewLink} type={d.linkType} label={`Visit ${d.product}`} product={d.productId} /></p>}
 
     <article class="prose"><Content /></article>
 

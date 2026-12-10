@@ -54,8 +54,35 @@ A template only shows **Buy now** when its file in `src/content/digital-products
 
 ## 6. Affiliate links
 
-1. Apply to programmes (see `docs/monetisation-strategy.md`). Applications need your identity, tax and bank details, so only you can do this.
-2. When one approves you, edit `src/data/affiliate.ts`: `status: 'approved'`, `network`, `channels` (must include `'website'`), `termsUrl`, `lastVerified` (today), and add the network's tracking host to `hosts`.
-3. Set the product's `link` to the tracking URL and `linkType: affiliate` in the comparison or review.
+All affiliate settings live in one file: **`src/data/affiliate.ts`**. Until you edit it, every product button links to the official product or retailer page as an ordinary link, so nothing is broken while you wait for approvals.
 
-The build refuses an affiliate link whose programme is not approved, is missing any of those fields, or whose terms were last checked over a year ago. The weekly content-health report warns 30 days before that. Never put commission rates in this repository.
+Where the buttons appear (each one picks up your tracking automatically):
+
+- "Check *product* price" on every comparison card (software and phones), plus a hidden "Search Amazon UK" button on phone cards that appears only once Amazon is approved.
+- "Visit *provider*" on every card in the software directory (`/discover/`) and in Software Finder results.
+- "Visit *product*" on reviews.
+
+The official destination for each product is in `src/data/product-links.ts` (software comes from `products.ts`). A `link:` in a comparison's front matter overrides it.
+
+**Steps when a programme approves you**
+
+1. Apply using the programme's `joinUrl` in `src/data/affiliate.ts`. Applications need your identity, tax and bank details, so only you can do this.
+2. Once approved, edit that programme's entry:
+   - `status: 'approved'`
+   - `lastVerified: 'YYYY-MM-DD'` (the day you read and accepted the terms)
+   - `tracking:` one of
+     - `{ link: 'https://xero.partnerlinks.io/abc123' }` a plain tracking link from the dashboard
+     - `{ link: 'https://www.awin1.com/cread.php?awinmid=1599&awinaffid=123456&ued={url}' }` a deep link: `{url}` is replaced with the product page we link to
+     - `{ param: 'tag', value: 'yourtag-21' }` Amazon Associates (adds `?tag=` to Amazon links)
+   - Check `network`, `channels` (must include `'website'`) and `termsUrl` still match what you accepted.
+3. If the tracking link's host is not one the build knows (Awin `awin1.com`, Impact `sjv.io`/`pxf.io`/`vxf.io`, PartnerStack `partnerlinks.io`, Tradedoubler), add it to the programme's `hosts`. The build tells you if you forget.
+4. Commit. The deploy switches every link for that provider to your tracked link.
+
+**What the build does for paid links**
+
+- `rel="sponsored nofollow noopener"` and an **"Ad"** label in front of the button (CAP advice: "Ad" is the clearest label; "affiliate" on its own is not enough).
+- A disclosure at the top of the page, before the first link, saying that we receive a commission (not that we "may").
+- The disclosure page and footer list active partners; the Amazon Associates statement appears automatically once Amazon is approved.
+- It refuses to build if an approved programme is missing network, terms, website channel or a check date, if the terms were last checked over a year ago, or if the tracking link points at an unknown host. The weekly content-health report warns 30 days before the year is up.
+
+Never put commission rates or payout terms in this repository (it is public); a test checks.

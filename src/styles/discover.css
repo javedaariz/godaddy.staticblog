@@ -85,3 +85,4 @@
 .disc-tray-in .btn { margin-left: auto; }
 .disc-tray [aria-disabled] { opacity: .6; cursor: not-allowed; }
 @keyframes disc-up { from { transform: translateY(100%); } }
+.dc-actions .outbound { margin-top: 0; }
