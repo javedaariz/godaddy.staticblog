@@ -18,7 +18,19 @@ const list = (await getCollection('suggestions', (s) => live(s) && s.data.niche 
 );
 const items = await finderItems(niche);
 const heading = n.heading ?? `${n.title} suggestions`;
-const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: heading, description: n.description, url: `${site.url}/${niche}/`, inLanguage: 'en-GB' };
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: heading,
+  description: n.description,
+  url: `${site.url}/${niche}/`,
+  inLanguage: 'en-GB',
+  // The buying guides on this hub, in the order shown.
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: list.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.data.title, url: `${site.url}/${niche}/${s.id}/` })),
+  },
+};
 ---
 <Base title={heading} description={n.description} noindex={list.length === 0} jsonLd={[ld]}>
   <section class="niche-hero" style={`--h:${n.hue}`}>

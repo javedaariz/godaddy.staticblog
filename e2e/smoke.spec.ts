@@ -11,7 +11,12 @@ for (const p of pages) {
     const res = await page.goto(p.path);
     expect(res?.status()).toBe(200);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page).toHaveTitle(/Suggestions Blog/);
+    // The brand is added to <title> only when it fits in 60 characters (Base.astro), so a long
+    // title may not carry it. Check the title is set and short enough, and the brand is in og:site_name.
+    const title = await page.title();
+    expect(title.trim().length).toBeGreaterThan(0);
+    expect(title.length).toBeLessThanOrEqual(75);
+    expect(await page.locator('meta[property="og:site_name"]').getAttribute('content')).toBe('Suggestions Blog');
     expect(await page.locator('link[rel=canonical]').getAttribute('href')).toMatch(/^https:\/\/www\.suggestionsblog\.co\.uk\//);
     // No horizontal scrolling at this viewport.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

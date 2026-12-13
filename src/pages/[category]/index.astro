@@ -34,10 +34,22 @@ const ld = {
   description: c.description,
   url: `${site.url}/${category}/`,
   inLanguage: 'en-GB',
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.data.title, url: `${site.url}/${category}/${p.id}/` })),
+  },
+};
+const crumbsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+    { '@type': 'ListItem', position: 2, name: c.title, item: `${site.url}/${category}/` },
+  ],
 };
 ---
 {kind === 'niche' ? <NicheHub niche={category as unknown as NicheKey} /> : (
-<Base title={c.title} description={c.description} noindex={posts.length === 0} jsonLd={[ld]}>
+<Base title={c.title} description={c.description} noindex={posts.length === 0} jsonLd={[ld, crumbsLd]}>
   <div class="wrap page" style={`max-width:none;--h:${c.hue}`}>
     <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:0"><a href="/">Home</a> / {c.title}</nav>
     <HubIcon cat={category} />

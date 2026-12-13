@@ -4,6 +4,8 @@ import '../styles/shell.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../data/site';
+// The body font's Latin file, preloaded so text renders in its final font sooner (LCP, CLS).
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -17,8 +19,12 @@ interface Props {
 }
 const { title, description = site.description, type = 'website', noindex = false, pubDate, updatedDate, jsonLd = [], bare = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
-const fullTitle = Astro.url.pathname === '/' ? `${site.name}: ${site.tagline}` : `${title} | ${site.name}`;
+// Google shows about 60 characters of a title. Add the brand only when it still fits, so the
+// buying-intent words at the start of a long title are not pushed out by " | Suggestions Blog".
+const branded = `${title} | ${site.name}`;
+const fullTitle = Astro.url.pathname === '/' ? `${site.name}: ${site.tagline}` : branded.length <= 60 ? branded : title;
 const image = new URL('/og-default.png', site.url).href;
+const logo = new URL('/favicon.svg', site.url).href;
 const websiteLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -28,7 +34,7 @@ const websiteLd = {
   inLanguage: 'en-GB',
 };
 const sameAs = Object.values(site.social).filter(Boolean);
-const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: site.url, ...(sameAs.length ? { sameAs } : {}) };
+const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: site.url, logo, ...(sameAs.length ? { sameAs } : {}) };
 ---
 <!doctype html>
 <html lang="en-GB" data-theme="light">
@@ -38,6 +44,10 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {/* One English (UK) version of every page: self-referencing hreflang plus x-default. */}
+    {!noindex && <link rel="alternate" hreflang="en-GB" href={canonical} />}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={canonical} />}
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <meta name="p:domain_verify" content={site.pinterestVerify} />
     <meta name="theme-color" content="#F8F9FC" media="(prefers-color-scheme: light)" />

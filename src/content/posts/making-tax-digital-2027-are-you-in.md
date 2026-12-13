@@ -47,7 +47,7 @@ HMRC may write to you if it thinks you are in scope. Do not wait for a letter, b
 ## What to do before April
 
 - Work out which group you are in using the steps above.
-- Choose software that works with MTD. HMRC publishes a software finder on GOV.UK.
+- Choose software that works with MTD. HMRC publishes a software finder on GOV.UK, and we compare the main options on cost and features in [FreeAgent vs Xero vs QuickBooks for sole traders](/software/best-accounting-software-for-sole-traders/).
 - Start recording income and expenses digitally from the first day of the new tax year.
 
 ## Edge cases to check on GOV.UK

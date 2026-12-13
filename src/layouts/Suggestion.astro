@@ -41,7 +41,8 @@ const ld = [
     inLanguage: 'en-GB',
     mainEntityOfPage: url,
     author: { '@type': 'Person', name: site.author.name, url: `${site.url}/authors/${site.author.slug}/` },
-    publisher: { '@type': 'Organization', name: site.name, url: site.url },
+    image: `${site.url}/og-default.png`,
+    publisher: { '@type': 'Organization', name: site.name, url: site.url, logo: { '@type': 'ImageObject', url: `${site.url}/favicon.svg` } },
   },
   {
     '@context': 'https://schema.org',

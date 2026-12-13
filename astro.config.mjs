@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { redirects } from './src/data/redirects.mjs';
 
@@ -36,6 +36,22 @@ const isNoindex = (page) => {
   return existsSync(file) && /<meta name="robots" content="noindex/.test(readFileSync(file, 'utf8'));
 };
 
+// <lastmod> for articles and buying guides, from each file's updatedDate, so Google recrawls a guide
+// soon after its prices or picks change. Pages without content dates get no lastmod (better than a
+// build date that changes on every deploy, which Google learns to ignore).
+const lastmod = new Map();
+for (const [dir, key] of [['posts', 'category'], ['suggestions', 'niche'], ['reviews', null]]) {
+  const base = `./src/content/${dir}`;
+  if (!existsSync(base)) continue;
+  for (const f of readdirSync(base).filter((x) => x.endsWith('.md'))) {
+    const fm = readFileSync(`${base}/${f}`, 'utf8').split(/^---$/m)[1] ?? '';
+    const field = (k) => fm.match(new RegExp(`^${k}:\\s*['"]?([^'"\\n]+)`, 'm'))?.[1]?.trim();
+    const updated = field('updatedDate');
+    const section = key ? field(key) : 'reviews';
+    if (updated && section && !Number.isNaN(Date.parse(updated))) lastmod.set(`/${section}/${f.replace(/\.md$/, '')}/`, new Date(updated).toISOString());
+  }
+}
+
 // Design prototypes (src/prototypes/) are local-only. They are injected in `astro dev`, or in a
 // build only when PREVIEW_DESIGNS=1 is set. CI and the deploy workflow never set it, so the
 // prototypes are not built, deployed, indexed or listed in the sitemap.
@@ -56,7 +72,16 @@ export default defineConfig({
   trailingSlash: 'always',
   build: { format: 'directory' },
   redirects,
-  integrations: [designPreviews, sitemap({ filter: (page) => !isNoindex(page) && !new URL(page).pathname.startsWith('/preview/') })],
+  integrations: [
+    designPreviews,
+    sitemap({
+      filter: (page) => !isNoindex(page) && !new URL(page).pathname.startsWith('/preview/'),
+      serialize: (item) => {
+        const date = lastmod.get(new URL(item.url).pathname);
+        return date ? { ...item, lastmod: date } : item;
+      },
+    }),
+  ],
   prefetch: { prefetchAll: false },
   // Prism uses classes, not inline styles, so code blocks work under the CSP below.
   markdown: { syntaxHighlight: 'prism' },
