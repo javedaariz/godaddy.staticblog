@@ -33,7 +33,8 @@ const ld = [{
   '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.description,
   datePublished: d.pubDate.toISOString(), dateModified: d.updatedDate.toISOString(), inLanguage: 'en-GB', mainEntityOfPage: url,
   author: { '@type': 'Person', name: site.author.name, url: `${site.url}/authors/${site.author.slug}/` },
-  publisher: { '@type': 'Organization', name: site.name, url: site.url },
+  image: `${site.url}/og-default.png`,
+    publisher: { '@type': 'Organization', name: site.name, url: site.url, logo: { '@type': 'ImageObject', url: `${site.url}/favicon.svg` } },
 }];
 ---
 <Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>

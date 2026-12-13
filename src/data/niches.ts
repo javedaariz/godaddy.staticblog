@@ -36,6 +36,7 @@ export const niches: Record<NicheKey, Niche> = {
   cars: {
     title: 'Cars',
     short: 'Cars',
+    heading: 'Best cars for your budget: UK buying guides',
     blurb: 'Which car should you buy for your budget, family and commute? Shortlists with pros and cons.',
     description:
       'Car suggestions for UK buyers: the best new and used cars for your budget, with prices, running costs, pros and cons side by side.',
@@ -64,6 +65,7 @@ export const niches: Record<NicheKey, Niche> = {
   mobiles: {
     title: 'Mobiles',
     short: 'Mobiles',
+    heading: 'Best phones for your budget: UK buying guides',
     blurb: 'The best phone for your budget, whether you care most about camera, battery or updates.',
     description:
       'Mobile phone suggestions for UK buyers: the best phones for your budget, compared on camera, battery, updates and value.',

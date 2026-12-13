@@ -3,6 +3,7 @@
 // - duplicate titles or descriptions across indexable pages
 // - a noindex page listed in the sitemap
 // - a canonical that does not match the page URL
+// - an indexable page without a self-referencing hreflang="en-GB" link
 // - invalid JSON-LD, or Product/Review markup with a rating (we never publish aggregate ratings)
 // - an unpublished preview page in a build (SHOW_UNPUBLISHED must never be set for deploys)
 // Redirect stubs and legacy files copied from public/ are skipped.
@@ -45,6 +46,7 @@ for (const file of pages) {
   else if (desc.length < 50 || desc.length > 170) problems.push(`${rel}: description length ${desc.length} (aim 70-160)`);
   if (!canon) problems.push(`${rel}: missing canonical`);
   else if (canon !== SITE + rel) problems.push(`${rel}: canonical ${canon} does not match`);
+  if (canon && !html.includes(`<link rel="alternate" hreflang="en-GB" href="${canon}">`)) problems.push(`${rel}: missing self-referencing hreflang en-GB`);
   if (h1s !== 1) problems.push(`${rel}: ${h1s} <h1> elements (want exactly 1)`);
   if (title) titles.set(title, [...(titles.get(title) || []), rel]);
   if (desc) descs.set(desc, [...(descs.get(desc) || []), rel]);
