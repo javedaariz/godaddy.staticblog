@@ -86,3 +86,14 @@ The official destination for each product is in `src/data/product-links.ts` (sof
 - It refuses to build if an approved programme is missing network, terms, website channel or a check date, if the terms were last checked over a year ago, or if the tracking link points at an unknown host. The weekly content-health report warns 30 days before the year is up.
 
 Never put commission rates or payout terms in this repository (it is public); a test checks.
+
+## Emailed results (Phase 7)
+
+Set `PUBLIC_RESULTS_EMAIL_ACTION` to a form service endpoint (for example Formspree or Basin) that supports an autoresponse. The form posts `email`, `consent=yes`, `tool` (finder or software-cost), `result_link`, `result_summary` and an empty honeypot field `website`. In the service:
+
+1. Turn on the autoresponse to the submitted `email`, containing `result_summary` and `result_link`.
+2. Turn on spam filtering and drop submissions where `website` is filled.
+3. Set retention to 90 days or less, as the privacy policy says.
+4. Don't add these addresses to the newsletter: the form doesn't ask for that consent.
+
+The form submits in a new tab (no `fetch()`), so the Content Security Policy needs no change.

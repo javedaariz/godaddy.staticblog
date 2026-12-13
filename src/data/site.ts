@@ -27,6 +27,10 @@ export const site = {
   // EDIT: form endpoint for template waiting lists (often the newsletter provider with a tag,
   // or a form service). Empty = no waiting-list form on template pages.
   waitlistAction: safeFormAction(import.meta.env.PUBLIC_WAITLIST_ACTION),
+  // EDIT: form service endpoint that emails a reader their Software Finder or cost calculator
+  // result (set up an autoresponse in the service). Only the public https endpoint goes here.
+  // Empty = no "Email me this result" form; copy link and print still work.
+  resultsEmailAction: safeFormAction(import.meta.env.PUBLIC_RESULTS_EMAIL_ACTION),
   contactEmail: import.meta.env.PUBLIC_CONTACT_EMAIL ?? '',
   // EDIT: form service URL for the "Ask for a suggestion" form (Formspree, Basin, Getform...).
   // If empty, the form opens the reader's email app addressed to contactEmail instead.

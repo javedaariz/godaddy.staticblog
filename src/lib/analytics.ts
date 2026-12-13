@@ -57,6 +57,7 @@ export const events = {
   waitlist_joined: ['product'],
   enquiry_submitted: ['service'],
   newsletter_signup: ['placement'],
+  result_shared: ['tool', 'method'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EventName = keyof typeof events;

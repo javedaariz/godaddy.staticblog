@@ -7,7 +7,7 @@ const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Clou
 <Base title="Privacy policy" description="How Suggestions Blog handles information about visitors, newsletter subscribers and people who send an enquiry, and the rights you have.">
   <div class="wrap page prose">
     <h1>Privacy policy</h1>
-    <p class="muted">Last updated 9 December 2026</p>
+    <p class="muted">Last updated 10 December 2026</p>
     <h2>What we collect</h2>
     <p>This is a static website. We do not ask you to create an account and we do not set cookies ourselves. Fonts are served from this site, not from Google.</p>
     <h2>Newsletter</h2>
@@ -18,6 +18,8 @@ const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Clou
     <p>We keep enquiries for up to 24 months after our last contact, unless they lead to work for you, in which case we keep business records for as long as the law requires.</p>
     <h2>Calculators</h2>
     <p>The software cost calculator, Software Finder and other business tools run entirely in your browser. What you type into them is not sent to us or anyone else.</p>
+    <p>"Copy link to this result" puts your answers (such as budget, number of users and the plans you compared) into the link itself, so anyone you share the link with can see them. We don't store the link. "Print or save as PDF" uses your browser's own print dialog. The AI automation ROI calculator has no shareable link, so your figures stay on your device.</p>
+    {site.resultsEmailAction && <p>If you choose "Email me this result", we receive your email address, a short text summary of the result and its link through our form provider, and use them only to send you that one email. We don't add you to the newsletter or any list, and we delete these requests within 90 days.</p>}
     <h2>Hosting and logs</h2>
     <p>Our hosting provider may keep standard server logs (such as IP address and pages requested) for security and reliability.</p>
     <h2>Everyday calculators that use third-party services</h2>
