@@ -2,7 +2,11 @@
 import Logo from './Logo.astro';
 import { site, nav, categories, categoryKeys } from '../data/site';
 import { niches, nicheKeys } from '../data/niches';
+import { programmes } from '../data/affiliate';
+import { isReady } from '../lib/outbound.ts';
 const year = new Date().getFullYear();
+// Amazon's Operating Agreement requires this statement clearly on the site once you are an Associate.
+const amazon = isReady(programmes.find((p) => p.id === 'amazon-uk'));
 const social = Object.entries(site.social).filter(([, v]) => v);
 ---
 <footer class="ftr">
@@ -47,6 +51,6 @@ const social = Object.entries(site.social).filter(([, v]) => v);
         </ul>
       </div>
     </div>
-    <p class="ftr-copy">© {year} {site.name}. General information only, not financial, tax, legal or medical advice. Some pages may contain affiliate links, always labelled and never used to rank; see <a href="/disclosure/">how we make money</a>.</p>
+    <p class="ftr-copy">© {year} {site.name}. General information only, not financial, tax, legal or medical advice. Some pages may contain affiliate links, always labelled "Ad" and never used to rank; see <a href="/disclosure/">how we make money</a>.{amazon && ' As an Amazon Associate I earn from qualifying purchases.'}</p>
   </div>
 </footer>

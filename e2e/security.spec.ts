@@ -31,3 +31,21 @@ test('every page sends a Content Security Policy', async ({ page }) => {
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   }
 });
+
+test.describe('outbound product links', () => {
+  test('product buttons go to the official page with safe rel until a programme is approved', async ({ page }) => {
+    await page.goto('/mobiles/best-phones-under-500/');
+    const links = page.locator('a[data-outbound]');
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const l of await links.all()) {
+      const rel = (await l.getAttribute('rel')) ?? '';
+      const kind = await l.getAttribute('data-outbound');
+      expect(rel).toContain('noopener');
+      expect(await l.getAttribute('href')).toMatch(/^https:\/\//);
+      if (kind === 'affiliate') expect(rel).toContain('sponsored nofollow');
+      else expect(rel).not.toContain('sponsored');
+    }
+    const paid = await page.locator('a[data-outbound="affiliate"]').count();
+    await expect(page.locator('.disclosure')).toHaveCount(paid > 0 ? 1 : 0);
+  });
+});

@@ -1,11 +1,16 @@
 ---
-// Page-level commercial disclosure, shown above the first commercial link (ASA/CAP: identify
-// advertising before readers engage with it). Link-level labels come from OutboundLink.
+// Page-level commercial disclosure, shown above the first commercial link (ASA/CAP: make ads
+// obviously identifiable before readers engage with them). Link-level "Ad" labels come from
+// OutboundLink. Wording follows CAP advice on affiliate marketing: say "Ad", and say that we
+// do receive a commission rather than that we "may".
+import { programmes } from '../data/affiliate';
+import { isReady } from '../lib/outbound.ts';
 interface Props { kind: 'affiliate' | 'services' }
 const { kind } = Astro.props;
+const amazon = isReady(programmes.find((p) => p.id === 'amazon-uk'));
 ---
 {kind === 'affiliate' ? (
-  <p class="notice disclosure"><strong>Advertising disclosure:</strong> this page contains affiliate links, each labelled "Affiliate link". If you buy through one we may earn a commission, at no extra cost to you. Commission never affects our rankings, scores or which products we include. <a href="/disclosure/">How we make money</a>.</p>
+  <p class="notice disclosure"><strong>Ad: this page contains affiliate links.</strong> Links marked "Ad" are adverts: if you buy through one, the seller pays us a commission, at no extra cost to you. Commission never affects our rankings, scores or which products we include, and products we earn nothing from are linked the same way. {amazon && 'As an Amazon Associate I earn from qualifying purchases. '}<a href="/disclosure/">How we make money</a>.</p>
 ) : (
   <p class="notice disclosure"><strong>Our own services:</strong> we also sell consulting. Recommendations on this site are made the same way whether or not they relate to a service we offer. <a href="/disclosure/">How we make money</a>.</p>
 )}

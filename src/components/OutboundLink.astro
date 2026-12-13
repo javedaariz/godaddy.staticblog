@@ -1,13 +1,18 @@
 ---
-// Renders an outbound product link. Paid (affiliate) links get rel="sponsored" and a visible
-// "Affiliate link" label next to the button, so readers see it is advertising before they click.
-import { outbound } from '../lib/outbound.ts';
+// Renders an outbound product link. The href is always the official page; src/data/affiliate.ts
+// decides whether it becomes a paid link. Paid links get rel="sponsored nofollow" and a visible
+// "Ad" label in front of the button, so readers see it is advertising before they click (ASA/CAP).
+// onlyIfPaid: render nothing unless the link is paid (used for optional extra retailers).
+import { outbound, type LinkType } from '../lib/outbound.ts';
 import { programmes } from '../data/affiliate';
-interface Props { href: string; type?: 'official' | 'affiliate'; label?: string; product?: string; class?: string }
-const { href, type = 'official', label = 'Visit website', product, class: cls = 'btn ghost' } = Astro.props;
+interface Props { href: string; type?: LinkType; label?: string; product?: string; class?: string; onlyIfPaid?: boolean }
+const { href, type = 'auto', label = 'Visit website', product, class: cls = 'btn ghost', onlyIfPaid = false } = Astro.props;
 const link = outbound(href, type, programmes);
+const show = !onlyIfPaid || link.sponsored;
 ---
-<span class="outbound">
-  <a class={cls} href={link.href} rel={link.rel} target="_blank" data-outbound={link.sponsored ? 'affiliate' : 'official'} data-product={product}>{label}<span class="sr"> (opens in a new tab)</span></a>
-  {link.label && <span class="ad-label" title="We may earn a commission if you buy through this link. It does not affect our rankings.">{link.label}</span>}
-</span>
+{show && (
+  <span class="outbound">
+    {link.label && <span class="ad-label" title="Advert: we receive a commission from the seller if you buy through this link. It does not change our rankings.">{link.label}</span>}
+    <a class={cls} href={link.href} rel={link.rel} target="_blank" data-outbound={link.sponsored ? 'affiliate' : 'official'} data-product={product}>{label}<span class="sr">{link.sponsored ? ' (advert, opens in a new tab)' : ' (opens in a new tab)'}</span></a>
+  </span>
+)}

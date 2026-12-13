@@ -63,6 +63,15 @@ const ld = [
     : []),
 ];
 import Disclosure from '../components/Disclosure.astro';
+import { anyPaid } from '../lib/outbound.ts';
+import { programmes } from '../data/affiliate';
+import { linkFor } from '../data/product-links';
+const pageLinks = d.products.flatMap((x) => {
+  const c = linkFor(x.id);
+  const main = x.link ?? c?.url;
+  return [...(main ? [{ url: main, type: x.linkType }] : []), ...(c?.extra ?? []).map((e) => ({ url: e.url }))];
+});
+const hasPaid = d.affiliate || anyPaid(pageLinks, programmes);
 ---
 <Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>
   <div class="wrap suggestion" style={`--h:${n.hue}`}>
@@ -87,7 +96,7 @@ import Disclosure from '../components/Disclosure.astro';
 
     <Picks s={s} />
 
-    {(d.affiliate || d.products.some((x) => x.link && x.linkType === 'affiliate')) && <Disclosure kind="affiliate" />}
+    {hasPaid && <Disclosure kind="affiliate" />}
     {evidence === 'research' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and {d.niche === 'software' ? 'provider documentation' : 'expert reviews'}. We have not tested these ourselves yet. {n.notice}</p>}
     {evidence === 'partial' && <p class="notice"><strong>Partially tested:</strong> some products have been tried hands-on; see the test log for exactly what was done. {n.notice}</p>}
     {evidence === 'tested' && n.notice && <p class="notice">{n.notice}</p>}

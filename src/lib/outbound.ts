@@ -2,12 +2,32 @@
 //
 // - Every outbound commercial link must be https and point at a host we have allow-listed
 //   for that provider. No user-supplied URLs, no redirect parameters: there is no open redirect.
-// - A link is only treated as an affiliate (paid) link when its programme is approved and
-//   active. Then it gets rel="sponsored" and a visible label. Otherwise it is an ordinary link.
+// - A link is only treated as an affiliate (paid) link when its programme is approved, active
+//   and has tracking details. Then it gets rel="sponsored nofollow" and a visible "Ad" label
+//   (ASA/CAP: "Ad" is the clearest label; "affiliate" alone is not enough). Otherwise it stays
+//   an ordinary link to the official page, so every link works before any programme approves you.
 // - Nothing here knows about commission. Affiliate data must never be imported by the
 //   ranking or pricing code (src/lib/pricing.ts, src/lib/software-finder.ts); a test checks this.
 
 export type ProgrammeStatus = 'not-applied' | 'applied' | 'approved' | 'rejected' | 'inactive';
+
+/**
+ * Tracking details from the affiliate network, pasted in once a programme approves you.
+ * - { link }: the tracking link from the network dashboard. If it contains {url}, that is
+ *   replaced with the page we link to (a deep link); otherwise every link goes to `link` as is.
+ * - { param, value }: adds ?param=value to the official URL (Amazon: param "tag", value "yourtag-21").
+ */
+export type Tracking = { link: string } | { param: string; value: string };
+
+/** Click-tracking hosts each network uses. A tracked link must point at one of these or at the programme's own hosts. */
+export const networkHosts: Record<string, string[]> = {
+  Awin: ['awin1.com'],
+  Impact: ['sjv.io', 'pxf.io', 'vxf.io'],
+  PartnerStack: ['partnerlinks.io'],
+  Tradedoubler: ['tradedoubler.com'],
+  'Amazon Associates': ['amazon.co.uk'],
+  Direct: [],
+};
 
 export interface Programme {
   id: string;
@@ -26,6 +46,10 @@ export interface Programme {
   lastVerified: string | null;
   /** Products on this site the programme covers (product ids or plan ids). */
   products: string[];
+  /** Public page where you apply to the programme. */
+  joinUrl?: string | null;
+  /** Your tracking details. null until you are approved. See the Tracking type. */
+  tracking?: Tracking | null;
 }
 
 export interface LinkCheck { ok: boolean; error?: string; host?: string }
@@ -92,25 +116,85 @@ export interface OutboundLink {
   label: string | null;
 }
 
+/** How a link should be treated. auto (default): paid when its programme is ready, otherwise plain. */
+export type LinkType = 'auto' | 'official' | 'affiliate';
+
+export const SPONSORED_REL = 'sponsored nofollow noopener';
+export const PAID_LABEL = 'Ad';
+
+const PARAM_NAME = /^[A-Za-z0-9_-]{1,32}$/;
+const PARAM_VALUE = /^[A-Za-z0-9._-]{1,64}$/;
+
+/** Hosts a tracked link for this programme may point at. */
+export const trackingHosts = (p: Programme) => [...p.hosts, ...(p.network ? networkHosts[p.network] ?? [] : [])];
+
+/** Apply a programme's tracking details to an official URL. Throws on anything malformed. */
+export function trackedUrl(dest: string, p: Programme): string {
+  const t = p.tracking;
+  if (!t) throw new Error(`Programme "${p.name}" has no tracking details`);
+  let out: string;
+  if ('param' in t) {
+    if (!PARAM_NAME.test(t.param) || !PARAM_VALUE.test(t.value)) throw new Error(`Programme "${p.name}": tracking param/value has unexpected characters`);
+    const u = new URL(dest);
+    u.searchParams.set(t.param, t.value);
+    out = u.toString();
+  } else {
+    out = t.link.includes('{url}') ? t.link.replace('{url}', encodeURIComponent(dest)) : t.link;
+  }
+  const c = checkDestination(out, trackingHosts(p));
+  if (!c.ok) {
+    throw new Error(`Programme "${p.name}": tracking link ${out}: ${c.error}. Add the tracking host to hosts in src/data/affiliate.ts.`);
+  }
+  return out;
+}
+
+/** True when a programme is approved, passes programmeIssues and has tracking details. */
+export const isReady = (p: Programme | undefined, now: Date = new Date()): p is Programme =>
+  !!p && p.status === 'approved' && !!p.tracking && programmeIssues(p, now).length === 0;
+
 /**
- * Resolve how an outbound product link is rendered.
- * Throws (failing the build) when a link is marked affiliate but its programme is not approved,
- * or when the destination fails validation.
+ * Resolve how an outbound product link is rendered. `url` is always the official destination.
+ * - auto: paid (tracked, sponsored, labelled) when its programme is ready; otherwise a plain link.
+ * - official: always a plain link.
+ * - affiliate: must be paid; the build fails if the programme is not ready.
+ * Throws (failing the build) when a destination fails validation, or when a programme is approved
+ * with tracking details but is not ready (so a broken setup is noticed, not silently unpaid).
  */
-export function outbound(url: string, type: 'official' | 'affiliate', programmes: Programme[]): OutboundLink {
+export function outbound(url: string, type: LinkType, programmes: Programme[], now: Date = new Date()): OutboundLink {
   const prog = programmeFor(url, programmes);
+  const plain = (): OutboundLink => {
+    const c = prog ? checkDestination(url, prog.hosts) : checkDestination(url, [safeHost(url)]);
+    if (!c.ok) throw new Error(`Outbound link ${url}: ${c.error}`);
+    return { href: url, rel: 'noopener', sponsored: false, label: null };
+  };
+  if (type === 'official') return plain();
+  if (prog && prog.status === 'approved' && prog.tracking) {
+    const issues = programmeIssues(prog, now);
+    if (issues.length) throw new Error(`Affiliate link ${url}: programme "${prog.name}" is not ready: ${issues.join(', ')}`);
+  }
   if (type === 'affiliate') {
     if (!prog) throw new Error(`Affiliate link ${url} has no programme in src/data/affiliate.ts`);
     if (prog.status !== 'approved') throw new Error(`Affiliate link ${url}: programme "${prog.name}" is ${prog.status}, not approved`);
-    const issues = programmeIssues(prog);
+    const issues = programmeIssues(prog, now);
     if (issues.length) throw new Error(`Affiliate link ${url}: programme "${prog.name}" is not ready: ${issues.join(', ')}`);
-    const c = checkDestination(url, prog.hosts);
-    if (!c.ok) throw new Error(`Affiliate link ${url}: ${c.error}`);
-    return { href: url, rel: 'sponsored noopener', sponsored: true, label: 'Affiliate link' };
+    if (!prog.tracking) {
+      // Legacy: the URL itself is already a tracking link.
+      const c = checkDestination(url, trackingHosts(prog));
+      if (!c.ok) throw new Error(`Affiliate link ${url}: ${c.error}`);
+      return { href: url, rel: SPONSORED_REL, sponsored: true, label: PAID_LABEL };
+    }
   }
-  const c = prog ? checkDestination(url, prog.hosts) : checkDestination(url, [safeHost(url)]);
-  if (!c.ok) throw new Error(`Outbound link ${url}: ${c.error}`);
-  return { href: url, rel: 'noopener', sponsored: false, label: null };
+  if (isReady(prog, now)) {
+    const c = checkDestination(url, prog.hosts);
+    if (!c.ok) throw new Error(`Outbound link ${url}: ${c.error}`);
+    return { href: trackedUrl(url, prog), rel: SPONSORED_REL, sponsored: true, label: PAID_LABEL };
+  }
+  return plain();
+}
+
+/** True if any of these links would render as a paid link (used to show the page disclosure). */
+export function anyPaid(links: { url: string; type?: LinkType }[], programmes: Programme[], now: Date = new Date()): boolean {
+  return links.some((l) => outbound(l.url, l.type ?? 'auto', programmes, now).sponsored);
 }
 
 function safeHost(url: string): string {

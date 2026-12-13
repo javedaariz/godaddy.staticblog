@@ -15,7 +15,7 @@ Scope: the static site in this repository, its build and deploy pipeline, and th
 | Third-party GitHub Actions | Official `actions/*` only, referenced by major-version tag | Accepted: Dependabot updates them. Pin to commit SHAs if the repo ever uses third-party actions |
 | Forms | Posted to hosted form services; no data stored by the site | https-only endpoints enforced; honeypot, time trap, link limit and credential detection on enquiries |
 | Analytics | | Cookieless, off by default, event and property allow-lists (no typed values, emails or names) |
-| Outbound links | | `noopener` on all, `sponsored` only for approved affiliate programmes, host allow-lists, build fails on mismatches |
+| Outbound links | | `noopener` on all, `sponsored nofollow` plus an "Ad" label only for approved affiliate programmes with tracking details, host allow-lists, build fails on mismatches |
 | Payments | | No payment handling on the site. Buy buttons only for `available` products and allow-listed hosted checkouts |
 | Clickjacking | `frame-ancestors` cannot be set in a `<meta>` CSP | Open: needs a header. Possible on Cloudflare Pages (`_headers`), not on GitHub Pages (D2). Low risk: no logged-in actions to hijack |
 | HSTS, `X-Content-Type-Options`, `Referrer-Policy` headers | GitHub Pages sets HTTPS and some headers itself; custom headers not possible | Open, same as above |

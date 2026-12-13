@@ -2,9 +2,12 @@
 import { niches, formatPrice, type NicheKey } from '../../data/niches';
 import Score from './Score.astro';
 import OutboundLink from '../OutboundLink.astro';
-interface P { id: string; name: string; price: number | null; priceNote?: string; bestFor: string; score?: number; sources?: { title: string; url: string; checked?: Date }[]; review?: string[]; verdict: string; tags: string[]; specs: Record<string, string>; pros: string[]; cons: string[]; link?: string; linkType?: 'official' | 'affiliate' }
+import { linkFor } from '../../data/product-links';
+interface P { id: string; name: string; price: number | null; priceNote?: string; bestFor: string; score?: number; sources?: { title: string; url: string; checked?: Date }[]; review?: string[]; verdict: string; tags: string[]; specs: Record<string, string>; pros: string[]; cons: string[]; link?: string; linkType?: 'auto' | 'official' | 'affiliate' }
 const { p, niche, rank, pick } = Astro.props as { p: P; niche: NicheKey; rank: number; pick?: string };
 const n = niches[niche];
+const central = linkFor(p.id);
+const href = p.link ?? central?.url;
 ---
 <article class="product" id={p.id}>
   <header class="product-head">
@@ -32,5 +35,10 @@ const n = niches[niche];
   {p.sources && p.sources.length > 0 && (
     <p class="small muted cite">Sources: {p.sources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url} rel="noopener">{x.title}</a>{x.checked && ` (checked ${x.checked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })})`}</>)}</p>
   )}
-  {p.link && <OutboundLink href={p.link} type={p.linkType} label={`Check ${p.name} price`} product={p.id} />}
+  {href && (
+    <div class="product-links">
+      <OutboundLink href={href} type={p.linkType} label={`Check ${p.name} price`} product={p.id} />
+      {central?.extra?.map((x) => <OutboundLink href={x.url} label={x.label} product={p.id} onlyIfPaid />)}
+    </div>
+  )}
 </article>
