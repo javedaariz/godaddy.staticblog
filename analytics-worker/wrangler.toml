@@ -22,7 +22,7 @@ RESPECT_GPC = "true"
 binding = "DB"
 database_name = "suggestionsblog-analytics"
 # Replace with the id printed by `npx wrangler d1 create suggestionsblog-analytics`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "56997ff6-119a-4b0c-b587-82897ca287e0"
 migrations_dir = "migrations"
 
 # Daily at 03:15 UTC: delete yesterday's salt and anything older than RETENTION_DAYS.
