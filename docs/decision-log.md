@@ -35,4 +35,6 @@
 | D26 | 2026-12-09 | Browser and accessibility tests run in the required CI job, so a failing journey blocks merging once branch protection is on | Adopted | |
 | D27 | 2026-12-09 | Lighthouse runs on demand (manual workflow), results labelled lab data | Adopted | Field data needs analytics or Search Console |
 | D28 | 2026-12-10 | Phase 6 options stay unbuilt until each meets its evidence threshold and you approve it; AI recommendations, accounts and premium require Option B (D1) and Cloudflare hosting (D2) | Proposed | Thresholds in `docs/phase-6-future-options.md` are proposals for you to adjust |
-
+| D29 | 2026-12-10 | Saved results live in the link, not on a server. The ROI calculator gets print only, no link or email (keeps D16) | Adopted | Edited calculator prices travel as validated base64url JSON (`?calc=`); unedited checked plans stay `?plans=` |
+| D30 | 2026-12-10 | "Email me this result" posts natively to a form service in a new tab; needs a consent tick and sends only a summary and the link | Adopted | Hidden until `PUBLIC_RESULTS_EMAIL_ACTION` is set |
+| D31 | 2026-12-10 | Forms that use `fetch()` get their endpoint origin added to the CSP `connect-src` at build time; the spreadsheet form now submits natively | Adopted | Fixes a latent bug: with the strict CSP, those forms could not have sent once switched on |

@@ -18,6 +18,7 @@ Settings > Secrets and variables > Actions > Variables. All are public endpoints
 | `PUBLIC_SPREADSHEET_FORM_ACTION` | Spreadsheet offered as a direct download only |
 | `PUBLIC_NEWSLETTER_DOUBLE_OPT_IN`, `PUBLIC_NEWSLETTER_PROVIDER` | Newsletter stays hidden until double opt-in is confirmed |
 | `PUBLIC_WAITLIST_ACTION` | No waiting-list form on planned templates |
+| `PUBLIC_RESULTS_EMAIL_ACTION` | No "Email me this result" form (copy link and print still work) |
 | `PUBLIC_ANALYTICS_PROVIDER` (+ `PUBLIC_PLAUSIBLE_DOMAIN` or `PUBLIC_CF_BEACON_TOKEN`) | No analytics script |
 
 Full setup steps: `docs/monetisation-setup.md`.
