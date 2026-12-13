@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ResultActions from '../../../components/ResultActions.astro';
 import { defaults, rules, moneyFields, type RoiInput } from '../../../lib/roi.ts';
 import { site } from '../../../data/site';
 
@@ -70,6 +71,7 @@ const ld = {
       <section class="roi-out" aria-live="polite" aria-labelledby="roi-res-h">
         <h2 id="roi-res-h" class="h3">Results</h2>
         <div data-roi-out><p class="muted">Results appear here as you type.</p></div>
+        <ResultActions tool="roi" link={false} email={false} />
       </section>
     </div>
 

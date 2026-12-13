@@ -10,6 +10,7 @@ import type { FinderItem } from '../../data/finder';
 import { jobs, features, featureGroups, businessTypes } from '../../data/software-plans';
 import { finderPlans } from '../../data/finder-plans';
 import { finderWeights } from '../../data/scoring';
+import ResultActions from '../ResultActions.astro';
 interface Props { items: FinderItem[]; fixed?: NicheKey; start?: NicheKey; heading?: string; intro?: string; uid?: string; syncUrl?: boolean }
 const {
   items,
@@ -22,7 +23,7 @@ const {
 } = Astro.props;
 const start: NicheKey = fixed ?? startProp ?? 'software';
 const sorted = [...items].filter((i) => i.niche !== 'software').sort((a, b) => b.score - a.score);
-const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
+const cfg = Object.fromEntries(nicheKeys.map((k) => [k, { title: niches[k].title, budget: niches[k].budget, brackets: niches[k].brackets, priorities: niches[k].priorities, unit: niches[k].priceUnit }]));
 const soft = { plans: finderPlans, jobs, features, weights: finderWeights.map((w) => ({ key: w.key, weight: w.weight })) };
 const groupOrder = ['feature', 'integration', 'security', 'hosting'] as const;
 const byGroup = (g: string) => Object.entries(features).filter(([, f]) => f.group === g);
@@ -158,6 +159,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
   <p class="finder-empty" data-empty hidden>Nothing fits yet. Try a higher budget or fewer priorities, or <a href="/ask/">ask us for a suggestion</a> and we'll research it.</p>
 
   <div class="soft-results" data-soft-results hidden={start !== 'software'} aria-live="polite"></div>
+  <ResultActions tool="finder" uid={uid} />
   <noscript><p class="muted">The software finder needs JavaScript. See the <a href="/software/best-accounting-software-for-sole-traders/">accounting software comparison</a> or the <a href="/tools/software-cost-calculator/">cost calculator</a>.</p></noscript>
 
   <script type="application/json" data-cfg set:html={JSON.stringify(cfg)} />
@@ -166,6 +168,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
 
 <script>
   import { fmt } from '../../lib/pricing.ts';
+  import { plainSummary } from '../../lib/share.ts';
   import { findSoftware, legacySoftwarePriorities, type FinderPlanV2, type Ranked, type Group, type PricePref } from '../../lib/software-finder.ts';
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -186,6 +189,8 @@ const gStart = start === 'software' ? 'mobiles' : start;
     const empty = root.querySelector<HTMLElement>('[data-empty]')!;
     const fixed = root.dataset.fixed;
     const sync = root.dataset.sync === '1';
+    const actions = root.querySelector<HTMLElement>('[data-result-actions]');
+    let summary = '';
     const params = new URLSearchParams(location.search);
     const fromUrl = sync || !!fixed;
     let niche = fixed || (fromUrl && params.get('niche')) || root.dataset.start!;
@@ -219,6 +224,12 @@ const gStart = start === 'software' ? 'mobiles' : start;
       shown.forEach((li) => list.appendChild(li));
       count.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'option fits' : 'options fit'} your budget` : '';
       empty.hidden = shown.length > 0;
+      summary = plainSummary([
+        `Suggestions Blog finder: ${c.title}, budget up to ${fmtNiche(max, c.unit)}.`,
+        prios.length ? `Must have: ${prios.map((p) => c.priorities[p] ?? p).join(', ')}.` : '',
+        count.textContent || 'Nothing fits yet.',
+        ...shown.slice(0, 5).map((li, i) => `${i + 1}. ${li.querySelector('strong')?.textContent ?? ''}: ${li.querySelector('.price')?.textContent ?? ''}, ${li.dataset.score}/10`),
+      ]);
       return { budget: range.value, p: prios.join(',') };
     };
 
@@ -306,7 +317,7 @@ const gStart = start === 'software' ? 'mobiles' : start;
       const nice = sel.filter((x) => x.value === 'nice').map((x) => x.dataset.key!);
       softPanel.querySelectorAll<HTMLDetailsElement>('[data-more]').forEach((d) => { if ([...d.querySelectorAll('select')].some((x) => x.value)) d.open = true; });
       const state = { job, budget: bRaw, seats: sRaw, vat, p: must.join(','), n: nice.join(','), biz, price: price === 'any' ? '' : price };
-      if (bad) { softOut.innerHTML = ''; count.textContent = 'Check the highlighted fields.'; return state; }
+      if (bad) { softOut.innerHTML = ''; count.textContent = 'Check the highlighted fields.'; summary = ''; return state; }
 
       const budgetP = Math.round(budget * 100);
       const m = findSoftware(plans, { job, budget: budgetP, seats, vat, must, nice, businessType: biz || undefined, pricePref: price }, groupOf, soft.weights, labels);
@@ -345,6 +356,16 @@ const gStart = start === 'software' ? 'mobiles' : start;
       const guide = soft.jobs[job].guide;
       html += `<p class="small soft-foot">Costs are for ${seats} ${seats === 1 ? 'user' : 'users'}, ${vat === 'inc' ? 'including' : 'excluding'} VAT, from the provider pages on the dates shown. Match scores use our <a href="/editorial-policy/scoring/#finder">published weights</a>; commission never affects them. ${guide ? `Read the <a href="${guide.href}">${esc(guide.label)}</a> or ` : ''}<a href="/tools/software-cost-calculator/">compare plans in the 12-month cost calculator</a>.</p>`;
       softOut.innerHTML = html;
+      const vatL = vat === 'inc' ? 'inc VAT' : 'ex VAT';
+      const top = (m.eligible.length ? m.eligible : m.alternatives).slice(0, 5);
+      summary = plainSummary([
+        `Suggestions Blog Software Finder: ${soft.jobs[job].label}, ${seats} ${seats === 1 ? 'user' : 'users'}, budget up to ${fmt(budgetP)} a month ${vatL}.`,
+        must.length ? `Must have: ${must.map((k) => labels[k] ?? k).join(', ')}.` : '',
+        nice.length ? `Nice to have: ${nice.map((k) => labels[k] ?? k).join(', ')}.` : '',
+        count.textContent || '',
+        ...top.map((x, i) => `${m.eligible.length ? `${i + 1}. ` : '- '}${x.plan.product} ${x.plan.plan}: ${x.costs.monthly !== null ? `${fmt(x.costs.monthly)}/month` : 'regular price not confirmed'}, first year ${x.costs.firstYear !== null ? fmt(x.costs.firstYear) : 'not confirmed'} (${vatL})${m.eligible.length ? '' : `, misses: ${x.why.unmet.join(', ') || 'budget'}`}`),
+        'Prices come from provider pages on the dates shown on our site. Check the provider before you buy.',
+      ]);
       return state;
     };
 
@@ -373,10 +394,9 @@ const gStart = start === 'software' ? 'mobiles' : start;
         const g = applyGeneric();
         q = { niche, budget: g.budget, p: g.p };
       }
-      if (sync && !fixed) {
-        const u = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ''));
-        history.replaceState(null, '', `${location.pathname}?${u}`);
-      }
+      const u = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ''));
+      if (sync && !fixed) history.replaceState(null, '', `${location.pathname}?${u}`);
+      if (actions) { actions.dataset.url = `${location.origin}${location.pathname}?${u}`; actions.dataset.summary = summary; }
     };
 
     // Restore state from the URL (old links: ?niche=&budget=&p= still work).

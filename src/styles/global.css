@@ -643,3 +643,29 @@ html[data-theme='dark'] .no-txt { color: hsl(5 65% 72%); }
 .waitlist { display: grid; gap: .5rem; margin-top: .5rem; }
 .waitlist label { font-weight: 600; font-size: .95rem; }
 .waitlist input[type=email] { padding: .6rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--text); font: inherit; }
+
+/* ---------- Saved, emailed and printed results (ResultActions.astro) ---------- */
+.result-actions { margin: 1.25rem 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; gap: .6rem; }
+.result-actions .ra-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.result-actions [data-ra-status]:empty { display: none; }
+.result-actions .ra-fallback { display: grid; gap: .3rem; }
+.result-actions .ra-fallback input { width: 100%; }
+.ra-email summary { cursor: pointer; font-weight: 600; }
+.ra-email form { display: grid; gap: .6rem; margin-top: .6rem; max-width: 30rem; }
+.print-only { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+  :root { color-scheme: light; }
+  body { background: #fff !important; color: #000 !important; font-size: 11pt; }
+  .hdr, .ftr, .drawer, .search, .skip, .crumbs, .signup, .sheet-offer, .no-print,
+  .finder-form, .calc-form .row, .calc-plan .remove, .calc-plan [data-addon], .calc-plan [data-a-remove],
+  .soft-empty button, .plan-links { display: none !important; }
+  .print-only { display: block !important; }
+  .ra-print { border: 1px solid #999; padding: 8pt 10pt; margin: 0 0 10pt; }
+  .ra-print pre { white-space: pre-wrap; font-family: inherit; font-size: 10pt; margin: 6pt 0; }
+  a { color: #000 !important; text-decoration: underline; }
+  .plan-card, .calc-plan, .compare-wrap, .results li { break-inside: avoid; box-shadow: none !important; }
+  details:not([open]) > *:not(summary) { display: none; }
+  .compare-wrap { overflow: visible !important; }
+}
