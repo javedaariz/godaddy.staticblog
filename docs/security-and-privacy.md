@@ -33,7 +33,7 @@ Status: Phase 0 review and plan. **Not legal advice.** Items marked ⚖️ need 
 
 ### Analytics
 
-Recommended: **cookieless analytics** (Cloudflare Web Analytics, or Plausible) that stores nothing on the device. Under PECR the consent rule applies to storing or reading information on a device, so a tool that does neither does not need a consent banner, though it must still be described in the privacy notice.
+Recommended: **cookieless analytics** (our own panel in `analytics-worker/`, see `docs/visitor-analytics.md`; Cloudflare Web Analytics; or Plausible) that stores nothing on the device. Under PECR the consent rule applies to storing or reading information on a device, so a tool that does neither does not need a consent banner, though it must still be described in the privacy notice.
 
 The Data (Use and Access) Act 2025 adds a PECR exception for storage used solely for statistical analytics to improve a service, with clear information and a simple, free opt-out instead of consent ([GOV.UK factsheet](https://www.gov.uk/government/publications/data-use-and-access-act-2025-factsheets/data-use-and-access-act-factsheet-pec-regulations)). ⚖️ Confirm the commencement date and the ICO's final guidance before relying on it; the cookieless route avoids depending on it.
 

@@ -45,12 +45,13 @@ export const site = {
   spreadsheetAction: import.meta.env.PUBLIC_SPREADSHEET_FORM_ACTION ?? '',
   // EDIT: add your profile URLs. Empty ones are hidden.
   social: { x: '', linkedin: '', youtube: '', pinterest: '' } as Record<string, string>,
-  // Cookieless analytics (Plausible or Cloudflare Web Analytics). null = nothing loads.
+  // Cookieless analytics (Plausible, Cloudflare Web Analytics or the self-hosted panel). null = nothing loads.
   analytics: analyticsConfig({
     PUBLIC_ANALYTICS_PROVIDER: import.meta.env.PUBLIC_ANALYTICS_PROVIDER,
     PUBLIC_PLAUSIBLE_DOMAIN: import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN,
     PUBLIC_PLAUSIBLE_SRC: import.meta.env.PUBLIC_PLAUSIBLE_SRC,
     PUBLIC_CF_BEACON_TOKEN: import.meta.env.PUBLIC_CF_BEACON_TOKEN,
+    PUBLIC_ANALYTICS_ENDPOINT: import.meta.env.PUBLIC_ANALYTICS_ENDPOINT,
   }),
   pinterestVerify: 'e4525099fb465cac17cda4419420ba63',
 };

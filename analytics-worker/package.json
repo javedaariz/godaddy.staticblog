@@ -1,0 +1,16 @@
+{
+  "name": "suggestionsblog-analytics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-vars.mjs && wrangler d1 migrations apply DB --local --env dev && wrangler dev --env dev --port 8787",
+    "seed:dev": "node scripts/seed-dev.mjs",
+    "check": "tsc --noEmit",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.1"
+  }
+}

@@ -18,6 +18,8 @@ jobs:
       - run: npm run check:secrets          # no keys, tokens or .env files in the repo
       - run: npm run check  # astro + TypeScript type check
       - run: npm test       # unit tests: pricing, finder, editorial, analytics, outbound links, enquiry, redirects
+      - run: npm ci && npx tsc --noEmit   # analytics worker type check
+        working-directory: analytics-worker
       - run: npm run build   # also runs the internal link and SEO checks
       - run: npm run -s report:freshness   # informational: shows in the job summary, never fails
       - run: npx playwright install --with-deps chromium

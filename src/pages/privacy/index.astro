@@ -3,11 +3,12 @@ import Base from '../../layouts/Base.astro';
 import { site } from '../../data/site';
 const a = site.analytics;
 const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Cloudflare Web Analytics';
+const selfHosted = a?.provider === 'self';
 ---
 <Base title="Privacy policy" description="How Suggestions Blog handles information about visitors, newsletter subscribers and people who send an enquiry, and the rights you have.">
   <div class="wrap page prose">
     <h1>Privacy policy</h1>
-    <p class="muted">Last updated 10 December 2026</p>
+    <p class="muted">Last updated 13 December 2026</p>
     <h2>What we collect</h2>
     <p>This is a static website. We do not ask you to create an account and we do not set cookies ourselves. Fonts are served from this site, not from Google.</p>
     <h2>Newsletter</h2>
@@ -25,7 +26,19 @@ const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Clou
     <h2>Everyday calculators that use third-party services</h2>
     <p>Some tools under <a href="/tools/">Free tools</a> fetch data from third-party services when you use them. The currency converter requests exchange rates from exchangerate-api.com and exchangerate.host, which can see your IP address when you use it. The tourist spots explorer loads data and images from restcountries.com, open-meteo.com and unsplash.com.</p>
     <h2>Analytics and advertising</h2>
-    {a ? (
+    {selfHosted ? (
+      <>
+        <p>We count visits with our own privacy-friendly statistics tool, which runs on Cloudflare's network (Cloudflare acts as our processor). It does not use cookies and does not store anything on your device. For each page you view we record the page address (without any query string), the site that sent you there (its name only), the approximate location that Cloudflare works out from your connection (country, region and city), your device type, and your browser and operating system families.</p>
+        <p>We do not store your IP address. It is only used, for a moment, to make a one-way code that lets us count how many different people visited on one day. That code is made with a random value that is replaced every day and then deleted, so it can't be traced back to you or linked to your visits on other days. Our lawful basis is legitimate interests: understanding which pages are useful so we can improve the site. We keep these records for 13 months and then delete them automatically.</p>
+        <p>We also count a small, fixed set of actions, such as finishing the Software Finder or clicking through to a provider. These counts never include anything you type into a tool or form, your email address or your name.</p>
+        <p>If your browser sends a Global Privacy Control signal, you are not counted. You can also turn counting off for this browser here:</p>
+        <p class="optout" data-analytics-optout>
+          <button type="button" class="btn" data-optout-toggle>Don't count my visits</button>
+          <span class="muted" data-optout-status role="status"></span>
+        </p>
+        <p>We do not use advertising cookies or display advertising.</p>
+      </>
+    ) : a ? (
       <>
         <p>We use {providerName} to count visits. It does not use cookies, does not store anything on your device and does not build a profile of you; we see totals such as page views, referring sites and country.</p>
         {a.events && <p>We also count a small, fixed set of actions, such as finishing the Software Finder, clicking through to a provider or starting a checkout. These counts never include anything you type into a tool or form, your email address or your name.</p>}
@@ -38,3 +51,28 @@ const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Clou
     <p>Under UK data protection law you can ask what personal data we hold about you and request its correction or deletion. <a href="/contact/">Contact us</a> to do so. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
   </div>
 </Base>
+
+<script>
+  import { OPT_OUT_KEY, optedOut } from '../../scripts/analytics';
+  // Saving the opt-out choice in this browser is at the visitor's request, so it needs no consent.
+  const box = document.querySelector<HTMLElement>('[data-analytics-optout]');
+  if (box) {
+    const btn = box.querySelector<HTMLButtonElement>('[data-optout-toggle]')!;
+    const status = box.querySelector<HTMLElement>('[data-optout-status]')!;
+    const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    const show = () => {
+      const off = optedOut();
+      btn.textContent = off ? 'Count my visits again' : "Don't count my visits";
+      btn.hidden = gpc;
+      status.textContent = gpc ? 'Your browser sends Global Privacy Control, so your visits are not counted.' : off ? 'Your visits are not counted in this browser.' : 'Your visits are counted anonymously.';
+    };
+    btn.addEventListener('click', () => {
+      try {
+        if (optedOut()) localStorage.removeItem(OPT_OUT_KEY);
+        else localStorage.setItem(OPT_OUT_KEY, '1');
+      } catch { status.textContent = 'Your browser blocked saving this choice.'; return; }
+      show();
+    });
+    show();
+  }
+</script>

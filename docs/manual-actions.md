@@ -11,7 +11,7 @@ Things only you can do. Tick them off as they are done.
 
 ## Phase 4 switches (see `docs/monetisation-setup.md`)
 
-- [ ] Choose analytics: Plausible (events) or Cloudflare Web Analytics (free, page views only), and add its variables.
+- [ ] Choose analytics: our own **visitor analytics panel** (free, Cloudflare account needed; visitors, city-level location, event log, CSV export and audit log; setup in `docs/visitor-analytics.md`), Plausible (paid), or Cloudflare Web Analytics (free, page views only), and add its variables.
 - [ ] Newsletter: create the list, turn on double opt-in, then set `PUBLIC_NEWSLETTER_ACTION`, `PUBLIC_NEWSLETTER_PROVIDER`, `PUBLIC_NEWSLETTER_DOUBLE_OPT_IN=true`.
 - [ ] Optional: `PUBLIC_WAITLIST_ACTION` for template waiting lists.
 - [ ] Optional (Phase 7): `PUBLIC_RESULTS_EMAIL_ACTION` for "Email me this result". Set up an autoresponse in the form service that sends the `result_summary` and `result_link` fields to the `email` field, turn on its spam filter, and set it to delete submissions within 90 days (the privacy policy promises this).

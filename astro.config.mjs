@@ -16,6 +16,19 @@ const fetchFormOrigins = [env.PUBLIC_ENQUIRY_ACTION].flatMap((v) => {
   }
 });
 
+// The self-hosted analytics collector (analytics-worker/) receives beacons, so its origin goes in
+// connect-src too. Same rules as src/lib/analytics.ts: https, or http://localhost for local testing.
+const analyticsOrigin = (() => {
+  if (String(env.PUBLIC_ANALYTICS_PROVIDER ?? '').trim().toLowerCase() !== 'self') return [];
+  try {
+    const u = new URL(String(env.PUBLIC_ANALYTICS_ENDPOINT ?? '').trim());
+    const local = u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+    return (u.protocol === 'https:' || local) && !u.username && !u.password ? [u.origin] : [];
+  } catch {
+    return [];
+  }
+})();
+
 // Keep every page marked noindex (empty hubs, planned products, 404) out of the sitemap.
 // The sitemap is written after all pages are built, so the filter reads the generated HTML.
 const isNoindex = (page) => {
@@ -57,7 +70,7 @@ export default defineConfig({
         "default-src 'self'",
         "img-src 'self' data: https:",
         "font-src 'self'",
-        ["connect-src 'self' https://plausible.io https://cloudflareinsights.com", ...fetchFormOrigins].join(' '),
+        ["connect-src 'self' https://plausible.io https://cloudflareinsights.com", ...fetchFormOrigins, ...analyticsOrigin].join(' '),
         "form-action 'self' https:",
         "base-uri 'self'",
         "object-src 'none'",
