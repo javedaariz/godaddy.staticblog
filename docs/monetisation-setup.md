@@ -6,7 +6,7 @@ After adding or changing a variable, re-run the deploy: Actions > Deploy to GitH
 
 ## 1. Analytics (cookieless)
 
-Pick one.
+Pick one. A third option, our own admin panel with city-level location, an event log and an audit log, is described in `docs/visitor-analytics.md`.
 
 | | Plausible | Cloudflare Web Analytics |
 | --- | --- | --- |

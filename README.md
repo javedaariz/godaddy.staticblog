@@ -95,6 +95,10 @@ Until it's set, the calculator offers the spreadsheet as a direct download only.
 - **Hubs:** AI Tools, Automation and Developer Hub content lives in `src/data/sections.ts`. A hub stays `noindex` until it lists a published article.
 - **Checks:** `npm run check` (types), `npm test` (unit), `npm run build` (also link and SEO checks). See `docs/`.
 
+## Visitor analytics panel
+
+Optional, cookieless, our own: `analytics-worker/` (Cloudflare Worker + D1) shows visitors, pages, referrers, location down to city, devices, tracked actions, a raw event log with CSV export, and an audit log of admin access and dropped beacons. No IP addresses or cookies. Setup and privacy details: `docs/visitor-analytics.md`.
+
 ## Add or edit a guide article
 
 Create `src/content/posts/your-topic-slug.md`. The file name becomes the URL: `/<category>/<file-name>/`.

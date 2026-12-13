@@ -2,7 +2,7 @@
 // tests/analytics.test.ts. Nothing loads unless a provider is configured, and events carry
 // no personal data: only the names and properties listed here, with short, plain values.
 
-export type Provider = 'plausible' | 'cloudflare';
+export type Provider = 'plausible' | 'cloudflare' | 'self';
 
 export interface AnalyticsEnv {
   PUBLIC_ANALYTICS_PROVIDER?: string;
@@ -12,14 +12,19 @@ export interface AnalyticsEnv {
   PUBLIC_PLAUSIBLE_SRC?: string;
   /** Cloudflare Web Analytics site token (public; it appears in the page). */
   PUBLIC_CF_BEACON_TOKEN?: string;
+  /** Self-hosted (analytics-worker/): the worker's https origin, e.g. https://stats.example.co.uk */
+  PUBLIC_ANALYTICS_ENDPOINT?: string;
 }
 
 export interface AnalyticsConfig {
   provider: Provider;
+  /** External script to load; empty for the self-hosted collector (its code is bundled). */
   src: string;
   attrs: Record<string, string>;
   /** Cloudflare Web Analytics records page views only; custom events need Plausible. */
   events: boolean;
+  /** Self-hosted only: where beacons are sent (origin + /collect). */
+  endpoint?: string;
 }
 
 const DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/i;
@@ -42,7 +47,21 @@ export function analyticsConfig(env: AnalyticsEnv): AnalyticsConfig | null {
     if (!TOKEN.test(token)) return null;
     return { provider, src: 'https://static.cloudflareinsights.com/beacon.min.js', attrs: { 'data-cf-beacon': JSON.stringify({ token }) }, events: false };
   }
+  if (provider === 'self') {
+    const ep = analyticsEndpoint(env.PUBLIC_ANALYTICS_ENDPOINT);
+    if (!ep) return null;
+    return { provider, src: '', attrs: {}, events: true, endpoint: `${ep}/collect` };
+  }
   return null;
+}
+
+/** The self-hosted collector's origin: plain https, no credentials, path or query. '' if invalid. */
+export function analyticsEndpoint(v: string | undefined): string {
+  let u: URL;
+  try { u = new URL(String(v ?? '').trim()); } catch { return ''; }
+  const local = u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+  if ((u.protocol !== 'https:' && !local) || u.username || u.password || u.search || u.hash || (u.pathname !== '/' && u.pathname !== '')) return '';
+  return u.origin;
 }
 
 /** The only events that can be sent, and the only properties each may carry. */

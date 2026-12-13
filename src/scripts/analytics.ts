@@ -1,8 +1,32 @@
 // Browser side of src/lib/analytics.ts. Components announce events with
 //   document.dispatchEvent(new CustomEvent('sb:track', { detail: { name, props } }))
 // or a data-track="event" attribute on a link/button (data-track-<prop>="value").
-// Events go to Plausible only if it is configured; otherwise they are dropped.
-import { sanitiseEvent } from '../lib/analytics.ts';
+// Events go to Plausible or the self-hosted collector (analytics-worker/) only if one is
+// configured; otherwise they are dropped.
+import { analyticsConfig, sanitiseEvent } from '../lib/analytics.ts';
+
+const self = analyticsConfig({
+  PUBLIC_ANALYTICS_PROVIDER: import.meta.env.PUBLIC_ANALYTICS_PROVIDER,
+  PUBLIC_ANALYTICS_ENDPOINT: import.meta.env.PUBLIC_ANALYTICS_ENDPOINT,
+});
+const endpoint = self?.provider === 'self' ? self.endpoint : undefined;
+export const OPT_OUT_KEY = 'sb-analytics-optout';
+
+/** True if this browser opted out on the privacy page, or sends Global Privacy Control. */
+export function optedOut(): boolean {
+  try { if (localStorage.getItem(OPT_OUT_KEY) === '1') return true; } catch { /* storage blocked */ }
+  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+}
+
+/** Self-hosted beacon: page address, referrer and window width only. No cookies, nothing stored. */
+function beacon(name: string, props: Record<string, string> = {}) {
+  if (!endpoint || optedOut()) return;
+  const body = JSON.stringify({ n: name, u: location.href, r: document.referrer || null, w: window.innerWidth, p: props });
+  try {
+    const blob = new Blob([body], { type: 'text/plain' });
+    if (!navigator.sendBeacon?.(endpoint, blob)) fetch(endpoint, { method: 'POST', body: blob, keepalive: true, mode: 'no-cors', credentials: 'omit' }).catch(() => {});
+  } catch { /* analytics must never break the page */ }
+}
 
 declare global { interface Window { plausible?: (name: string, opts?: { props?: Record<string, string> }) => void } }
 
@@ -15,9 +39,11 @@ export function track(name: string, props: Record<string, unknown> = {}) {
   if (!e) return;
   if (ONCE.has(e.name)) { if (sentOnce.has(e.name)) return; sentOnce.add(e.name); }
   try { window.plausible?.(e.name, { props: e.props }); } catch { /* analytics must never break the page */ }
+  beacon(e.name, e.props);
 }
 
 export function initAnalytics() {
+  beacon('pageview');
   document.addEventListener('sb:track', (ev) => {
     const d = (ev as CustomEvent).detail ?? {};
     track(d.name, d.props);

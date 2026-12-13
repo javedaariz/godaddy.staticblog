@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Visitor analytics · Suggestions Blog</title>
+  <link rel="stylesheet" href="/admin/app.css">
+  <script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+  <section id="signin" class="signin" hidden>
+    <form id="signin-form" class="card signin-card">
+      <h1>Visitor analytics</h1>
+      <p class="muted">Suggestions Blog admin panel. Sign in with the admin token you set with <code>wrangler secret put ADMIN_TOKEN</code>.</p>
+      <label for="token">Admin token</label>
+      <input id="token" name="token" type="password" autocomplete="current-password" required minlength="24">
+      <button type="submit" class="btn primary">Sign in</button>
+      <p id="signin-error" class="error" role="alert"></p>
+      <p class="muted small">Every sign-in, view and export is recorded in the audit log. The token is kept only in this browser tab and is forgotten when you close it.</p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">S</span>
+        <div>
+          <strong>Visitor analytics</strong>
+          <span class="muted small">suggestionsblog.co.uk</span>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" aria-selected="true" data-tab="dashboard">Dashboard</button>
+        <button role="tab" aria-selected="false" data-tab="log">Event log</button>
+        <button role="tab" aria-selected="false" data-tab="audit">Audit &amp; validation</button>
+        <button role="tab" aria-selected="false" data-tab="privacy">Privacy</button>
+      </nav>
+      <div class="top-right">
+        <span class="live" title="Distinct visitors in the last 30 minutes"><span class="dot" aria-hidden="true"></span><span id="live">–</span> live now</span>
+        <button id="signout" class="btn ghost">Sign out</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <label class="field">
+        <span>Period</span>
+        <select id="preset">
+          <option value="0">Today</option>
+          <option value="1">Yesterday</option>
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <label class="field"><span>From</span><input id="from" type="date"></label>
+      <label class="field"><span>To</span><input id="to" type="date"></label>
+      <div id="chips" class="chips" aria-live="polite"></div>
+      <span class="muted small tz">Days are UTC. Times shown in UK time.</span>
+    </div>
+
+    <main>
+      <section id="tab-dashboard" role="tabpanel">
+        <div class="kpis" id="kpis"></div>
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2>Visitors and page views per day</h2>
+            <div class="legend">
+              <span><i class="swatch s1"></i>Visitors</span>
+              <span><i class="swatch s2"></i>Page views</span>
+              <button id="chart-table-toggle" class="btn ghost small" aria-pressed="false">View as table</button>
+            </div>
+          </div>
+          <div id="chart" class="chart"></div>
+          <div id="chart-table" class="table-wrap" hidden></div>
+        </div>
+        <div class="grid" id="breakdowns"></div>
+      </section>
+
+      <section id="tab-log" role="tabpanel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2>Event log</h2>
+            <div class="actions">
+              <span id="log-count" class="muted small"></span>
+              <button id="export" class="btn">Export CSV</button>
+            </div>
+          </div>
+          <p class="muted small">Every page view and tracked action, newest first. "Visitor" is the first 8 characters of that day's one-way hash: it groups one person's views within a day and can't be linked to them or to another day.</p>
+          <div class="table-wrap"><table id="log-table" class="data"></table></div>
+          <div class="pager"><button id="prev" class="btn ghost">Newer</button><span id="page-info" class="muted small"></span><button id="next" class="btn ghost">Older</button></div>
+        </div>
+      </section>
+
+      <section id="tab-audit" role="tabpanel" hidden>
+        <div class="kpis" id="store"></div>
+        <div class="card">
+          <h2>Data validation</h2>
+          <p class="muted small">Every beacon the site sends is counted here, whether it was stored or dropped. Use it to check the numbers: stored page views and events should equal "Accepted".</p>
+          <div class="table-wrap"><table id="ingest-table" class="data"></table></div>
+        </div>
+        <div class="card">
+          <h2>Admin access log</h2>
+          <p class="muted small">Sign-ins, failed sign-ins, dashboard views, exports and automatic deletions. Kept for 2 years. IP addresses are not recorded.</p>
+          <div class="table-wrap"><table id="audit-table" class="data"></table></div>
+        </div>
+      </section>
+
+      <section id="tab-privacy" role="tabpanel" hidden>
+        <div class="card prose">
+          <h2>What this panel records, and what it doesn't</h2>
+          <ul>
+            <li><strong>No cookies and nothing stored on visitors' devices.</strong> So no consent banner is needed under PECR. Visitors can still opt out on the site's privacy page, and browsers that send Global Privacy Control are not counted.</li>
+            <li><strong>No IP addresses.</strong> The IP is used for a moment to make a one-way hash with a random salt that changes every day. Old salts are deleted, so nobody (including you) can work out who a visitor was or follow them across days.</li>
+            <li><strong>Location is approximate</strong> (country, region, city) and comes from Cloudflare's network, not from GPS or the browser.</li>
+            <li><strong>Pages without query strings.</strong> Only UTM campaign tags are kept. Referrers are reduced to the site name (for example google.com).</li>
+            <li><strong>Browser, OS and device type</strong> as families only, never the full user agent or version numbers.</li>
+            <li><strong>Retention:</strong> raw events are deleted automatically after <span id="retention">395</span> days. The admin audit log is kept for 2 years.</li>
+          </ul>
+          <p class="muted small">"Visitors" counts distinct people per day. The same person on two days counts twice, because nothing links one day to the next. This is the same method privacy-first tools such as Plausible use.</p>
+        </div>
+      </section>
+    </main>
+    <div id="tooltip" class="tooltip" role="status" hidden></div>
+  </div>
+</body>
+</html>

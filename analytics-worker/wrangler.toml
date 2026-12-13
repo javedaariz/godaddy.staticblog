@@ -1,0 +1,45 @@
+# Suggestions Blog visitor analytics (Cloudflare Workers + D1, free plan).
+# Setup steps: docs/visitor-analytics.md
+name = "suggestionsblog-analytics"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# The admin panel files are plain text modules served by the worker.
+[[rules]]
+type = "Text"
+globs = ["**/*.txt", "**/*.html"]
+fallthrough = false
+
+[vars]
+SITE_HOSTS = "www.suggestionsblog.co.uk,suggestionsblog.co.uk"
+ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk"
+RETENTION_DAYS = "395"
+RESPECT_GPC = "true"
+# ADMIN_TOKEN is a secret: `npx wrangler secret put ADMIN_TOKEN` (never put it in this file).
+
+[[d1_databases]]
+binding = "DB"
+database_name = "suggestionsblog-analytics"
+# Replace with the id printed by `npx wrangler d1 create suggestionsblog-analytics`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Daily at 03:15 UTC: delete yesterday's salt and anything older than RETENTION_DAYS.
+[triggers]
+crons = ["15 3 * * *"]
+
+# Local development only (`npm run dev` in this folder): accept beacons from the local site.
+[env.dev]
+name = "suggestionsblog-analytics-dev"
+[env.dev.vars]
+SITE_HOSTS = "localhost,127.0.0.1,www.suggestionsblog.co.uk"
+ALLOWED_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321,http://localhost:4322"
+RETENTION_DAYS = "395"
+RESPECT_GPC = "true"
+# ADMIN_TOKEN for local use is written to .dev.vars (git-ignored) by `npm run dev`.
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "suggestionsblog-analytics"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
