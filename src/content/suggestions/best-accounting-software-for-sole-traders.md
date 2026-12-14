@@ -7,7 +7,7 @@ summary: "If you bank with NatWest, RBS, Ulster Bank or Mettle, start with FreeA
 budget: { max: 20, label: "Under £20 a month" }
 criteria: ["Regular price after any offer", "Making Tax Digital for Income Tax", "Invoice and receipt limits", "VAT returns", "Free options"]
 pubDate: 2026-12-08
-updatedDate: 2026-12-09
+updatedDate: 2026-12-14
 pricesChecked: 2026-12-09
 handsOn: no
 evidence: research
@@ -30,7 +30,7 @@ products:
       Introductory offer: "50% off: £9.50/month for 6 months, or £95 for the first year"
       Billing: "Monthly or yearly"
       Users: "Not stated on the pricing page"
-      MTD for Income Tax: "Says it makes \"Making Tax Digital submissions to HMRC\"; Income Tax not named. Needs review"
+      MTD for Income Tax: "Pricing page says it submits MTD for Income Tax quarterly updates and the final declaration (re-checked 13 December 2026)"
       VAT returns: "Yes, MTD-compatible VAT returns"
       Receipt capture: "10 captures a month; unlimited is a £5/month add-on"
       Invoice limit: "None stated"
@@ -44,8 +44,7 @@ products:
     sources:
       - { title: "FreeAgent pricing", url: "https://www.freeagent.com/pricing/", checked: 2026-12-09 }
       - { title: "FreeAgent features", url: "https://www.freeagent.com/features/", checked: 2026-12-09 }
-    review:
-      - "MTD for Income Tax: FreeAgent's features page mentions Making Tax Digital submissions but doesn't name Income Tax. Confirm on HMRC's software finder."
+      - { title: "FreeAgent pricing (MTD for Income Tax re-check)", url: "https://www.freeagent.com/pricing/", checked: 2026-12-13 }
   - id: xero
     name: Xero Simple
     price: 7
@@ -224,5 +223,7 @@ We compared the accounting plans UK sole traders most often consider, focusing o
 - **You want the cheapest paid plan we could verify:** Xero Simple, £7 + VAT a month (70p a month for the first 6 months). Up to 10 invoices.
 - **You're VAT-registered:** compare Xero Ignite (£18 + VAT), Clear Books Sole Trader Plus (£15 + VAT) and FreeAgent (£19 + VAT, or free with a qualifying bank).
 - **You want £0 and only need the MTD basics:** Clear Books Sole Trader Free.
+
+Only need software for Making Tax Digital, including free plans and bridging software for spreadsheets? See [best MTD software for sole traders](/software/best-mtd-software-for-sole-traders/).
 
 New to MTD? Start with [Making Tax Digital in 2027: are you in?](/freelancer-finance/making-tax-digital-2027-are-you-in/) and the [quarterly deadlines](/freelancer-finance/mtd-quarterly-deadlines-2027-28/).

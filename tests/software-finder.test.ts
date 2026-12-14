@@ -84,5 +84,8 @@ test('real data: every verified price has a source and a check date; unknowns st
 
 test('real data: accounting, sole trader, £20 ex VAT, needs MTD', () => {
   const m = matchPlans(softwarePlans as unknown as FinderPlan[], { job: 'accounting', budget: 2000, seats: 1, vat: 'ex', required: ['mtdIt'] });
-  assert.deepEqual(m.fits.map((x) => x.plan.id), ['clear-books-sole-trader-free', 'xero-simple', 'xero-ignite']);
+  assert.deepEqual(m.fits.map((x) => x.plan.id), [
+    'clear-books-sole-trader-free', 'sage-sole-trader-free', 'clear-books-sole-trader', 'xero-simple', 'sage-sole-trader',
+    'clear-books-sole-trader-plus', 'freeagent-sole-trader-annual', 'xero-ignite', 'freeagent-sole-trader-monthly',
+  ]);
 });

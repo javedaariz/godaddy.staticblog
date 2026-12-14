@@ -110,7 +110,7 @@ export const niches: Record<NicheKey, Niche> = {
       integrations: 'Integrations',
       vat: 'VAT returns',
     },
-    specRows: ['Plan', 'Regular price', 'Introductory offer', 'Billing', 'Users', 'MTD for Income Tax', 'VAT returns', 'Receipt capture', 'Invoice limit', 'Free option', 'Best feature', 'Watch out for'],
+    specRows: ['Plan', 'Regular price', 'Introductory offer', 'Billing', 'Users', 'MTD for Income Tax', 'Bank feeds', 'VAT returns', 'Receipt capture', 'Invoice limit', 'Free option', 'Best feature', 'Watch out for'],
     planned: [
       'Best accounting software for UK freelancers',
       'Best free invoicing software in the UK',
