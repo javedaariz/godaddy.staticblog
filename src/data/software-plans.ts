@@ -106,10 +106,15 @@ const XERO: Source = { title: 'Xero UK: Pricing plans', url: 'https://www.xero.c
 const FREEAGENT: Source = { title: 'FreeAgent: Pricing', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-09' };
 const FREEAGENT_F: Source = { title: 'FreeAgent: Features', url: 'https://www.freeagent.com/features/', checked: '2026-12-09' };
 const CLEARBOOKS: Source = { title: 'Clear Books: Pricing', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-09' };
+const FREEAGENT_MTD: Source = { title: 'FreeAgent: Pricing (MTD for Income Tax re-check)', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-13' };
+const CLEARBOOKS_MTD: Source = { title: 'Clear Books: Pricing (MTD for Income Tax re-check)', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-13' };
 const QB: Source = { title: 'QuickBooks UK: Sole trader pricing', url: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', checked: '2026-12-09' };
 const SQUARE: Source = { title: 'Square UK: Appointments pricing', url: 'https://squareup.com/gb/en/appointments/pricing', checked: '2026-12-09' };
 const ZOHO: Source = { title: 'Zoho Invoice: Is it free?', url: 'https://zoho.com/invoice/kb/general/invoices-creation-free.html', checked: '2026-12-09' };
+const SAGE_ST: Source = { title: 'Sage UK: Sage Sole Trader', url: 'https://www.sage.com/en-gb/products/sage-sole-trader/', checked: '2026-12-14' };
+const SAGE: Source = { title: 'Sage UK: Pricing', url: 'https://www.sage.com/en-gb/pricing/', checked: '2026-12-14' };
 const ACCT = '/software/best-accounting-software-for-sole-traders/';
+const MTD = '/software/best-mtd-software-for-sole-traders/';
 
 const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
   {
@@ -160,10 +165,10 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     plan: 'Sole trader (monthly)',
     jobs: ['accounting', 'invoicing'],
     pricing: { name: 'FreeAgent Sole trader, monthly', billing: 'monthly', price: 1900, pricesIncludeVat: false, includedSeats: null, promo: { price: 950, periods: 6 } },
-    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: true, cardPayments: null },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: true, cardPayments: null },
     limits: ['10 receipt and bill captures a month; unlimited capture is a £5 a month add-on'],
     conditions: 'Free with a NatWest, RBS or Ulster Bank business current account, or a Mettle account with at least one transaction a month.',
-    sources: [FREEAGENT, FREEAGENT_F],
+    sources: [FREEAGENT, FREEAGENT_F, FREEAGENT_MTD],
     guide: `${ACCT}#freeagent`,
   },
   {
@@ -174,10 +179,10 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     plan: 'Sole trader (annual)',
     jobs: ['accounting', 'invoicing'],
     pricing: { name: 'FreeAgent Sole trader, annual', billing: 'annual', price: 19000, pricesIncludeVat: false, includedSeats: null, promo: { price: 9500, periods: 1 } },
-    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: true, cardPayments: null },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: true, cardPayments: null },
     limits: ['10 receipt and bill captures a month; unlimited capture is a £5 a month add-on', 'Paid yearly in advance'],
     conditions: 'Free with a NatWest, RBS or Ulster Bank business current account, or a Mettle account with at least one transaction a month.',
-    sources: [FREEAGENT, FREEAGENT_F],
+    sources: [FREEAGENT, FREEAGENT_F, FREEAGENT_MTD],
     guide: `${ACCT}#freeagent`,
   },
   {
@@ -188,9 +193,9 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     plan: 'Sole Trader Free',
     jobs: ['accounting'],
     pricing: { name: 'Clear Books Sole Trader Free', free: true, billing: 'monthly', price: 0, pricesIncludeVat: false, includedSeats: null },
-    features: { invoices: null, receipts: null, mtdIt: true, vatReturns: false },
-    limits: ['Invoicing and receipt capture are not listed for this plan', 'Not for VAT-registered businesses'],
-    sources: [CLEARBOOKS],
+    features: { invoices: false, receipts: false, mtdIt: true, vatReturns: false, bankFeeds: false },
+    limits: ['No invoicing, receipt scanning or bank feeds: those need the £5 Sole Trader plan', 'No transaction limits', 'Not for VAT-registered businesses'],
+    sources: [CLEARBOOKS, CLEARBOOKS_MTD],
     guide: `${ACCT}#clear-books`,
   },
   {
@@ -201,9 +206,9 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     plan: 'Sole Trader',
     jobs: ['accounting', 'invoicing'],
     pricing: { name: 'Clear Books Sole Trader', billing: 'monthly', price: 500, pricesIncludeVat: false, includedSeats: 'unlimited' },
-    features: { invoices: true, receipts: true, mtdIt: null, vatReturns: false },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: false, bankFeeds: true },
     limits: ['Unlimited users', 'Not for VAT-registered businesses'],
-    sources: [CLEARBOOKS],
+    sources: [CLEARBOOKS, CLEARBOOKS_MTD],
     guide: `${ACCT}#clear-books`,
   },
   {
@@ -214,9 +219,9 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     plan: 'Sole Trader Plus',
     jobs: ['accounting', 'invoicing'],
     pricing: { name: 'Clear Books Sole Trader Plus', billing: 'monthly', price: 1500, pricesIncludeVat: false, includedSeats: null },
-    features: { invoices: true, receipts: null, mtdIt: null, vatReturns: true },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: true, bankFeeds: true },
     limits: ['For VAT-registered sole traders'],
-    sources: [CLEARBOOKS],
+    sources: [CLEARBOOKS, CLEARBOOKS_MTD],
     guide: `${ACCT}#clear-books`,
   },
   {
@@ -235,17 +240,31 @@ const plans: Omit<SoftwarePlan, 'priceHistory'>[] = [
     reviewNote: 'Price not shown on the provider page when checked.',
   },
   {
+    id: 'sage-sole-trader-free',
+    productId: 'sage',
+    suitableFor: ['sole-trader'],
+    product: 'Sage',
+    plan: 'Sole Trader Free',
+    jobs: ['accounting', 'invoicing'],
+    pricing: { name: 'Sage Sole Trader Free', free: true, billing: 'monthly', price: 0, pricesIncludeVat: false, includedSeats: null },
+    features: { invoices: true, receipts: false, mtdIt: true, vatReturns: false, bankFeeds: true },
+    limits: ['5 sales invoices a month', '25 auto-categorised transactions a month', '1 bank account connection', 'Manual receipt entry only (no snap-and-scan)', 'Not for VAT-registered businesses'],
+    sources: [SAGE_ST, SAGE],
+    guide: `${MTD}#sage`,
+  },
+  {
     id: 'sage-sole-trader',
     productId: 'sage',
-    product: 'Sage Accounting',
-    plan: 'Sole trader plans',
+    suitableFor: ['sole-trader'],
+    product: 'Sage',
+    plan: 'Sole Trader',
     jobs: ['accounting', 'invoicing'],
-    pricing: { name: 'Sage Accounting', billing: 'monthly', price: null, pricesIncludeVat: null, includedSeats: null },
-    features: { invoices: null, receipts: null, mtdIt: null, vatReturns: null },
-    limits: [],
-    sources: [],
-    guide: ACCT,
-    reviewNote: "Sage's UK pricing page could not be loaded when we checked, so nothing here is verified.",
+    pricing: { name: 'Sage Sole Trader', billing: 'monthly', price: 700, pricesIncludeVat: false, includedSeats: null, promo: { price: 70, periods: 3 } },
+    features: { invoices: true, receipts: true, mtdIt: true, vatReturns: false, bankFeeds: true },
+    limits: ['Unlimited sales invoices and auto-categorised transactions', 'Multiple bank accounts', 'No VAT returns: VAT-registered traders need Accounting Start (£20 a month ex VAT)'],
+    conditions: 'Introductory 90% off for 3 months.',
+    sources: [SAGE_ST, SAGE],
+    guide: `${MTD}#sage`,
   },
   {
     id: 'zoho-invoice',

@@ -29,7 +29,7 @@ Each update is cumulative, so it covers the year so far, not just the last three
 ## Other dates around it
 
 - **31 January 2027:** file your 2025-26 Self Assessment return the usual way.
-- **6 April 2027:** MTD starts and you begin keeping digital records.
+- **6 April 2027:** MTD starts and you begin keeping digital records. You need MTD-compatible software by then: see [the best MTD software for sole traders](/software/best-mtd-software-for-sole-traders/), including free options.
 - **31 January 2028:** file your 2026-27 return the usual way.
 - **31 January 2029:** final declaration for 2027-28, the year you used MTD.
 
