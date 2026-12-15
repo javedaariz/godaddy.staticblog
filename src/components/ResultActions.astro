@@ -5,7 +5,7 @@
 // endpoint. The page sets data-url and data-summary on [data-result-actions] whenever its
 // result changes; nothing is sent unless the reader submits the email form.
 import { site } from '../data/site';
-interface Props { tool: 'finder' | 'software-cost' | 'roi'; link?: boolean; email?: boolean; uid?: string }
+interface Props { tool: 'finder' | 'software-cost' | 'roi' | 'ai-api-cost' | 'ai-readiness' | 'modernisation'; link?: boolean; email?: boolean; uid?: string }
 const { tool, link = true, email = true, uid = tool } = Astro.props;
 const action = email ? site.resultsEmailAction : '';
 ---

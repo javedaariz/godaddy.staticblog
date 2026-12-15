@@ -1,0 +1,218 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ResultActions from '../../../components/ResultActions.astro';
+import { models, usageDefaults, usageRules, PRICES_VERIFIED, type UsageInput } from '../../../lib/ai-api-cost.ts';
+import { site } from '../../../data/site';
+
+const fields: { key: keyof UsageInput; hint: string; step: string; suffix?: string }[] = [
+  { key: 'requestsPerDay', hint: 'Each message to the model is one request. A chat reply, a summarised email or a classified ticket is usually one.', step: '1' },
+  { key: 'daysPerMonth', hint: '22 for working days, 30 for a service that runs every day.', step: '1', suffix: 'days' },
+  { key: 'inputTokens', hint: 'Everything you send: instructions, the document or conversation, and examples. Roughly 750 English words is 1,000 tokens.', step: '100', suffix: 'tokens' },
+  { key: 'outputTokens', hint: 'What the model writes back. Reasoning ("thinking") tokens are usually billed as output too.', step: '50', suffix: 'tokens' },
+  { key: 'discountPercent', hint: 'Leave at 0 unless you will use a discount the provider publishes, such as batch processing.', step: '5', suffix: '%' },
+  { key: 'bufferPercent', hint: 'For retries, testing, prompt changes and growth. 20% is a sensible start.', step: '5', suffix: '%' },
+];
+const verified = new Date(PRICES_VERIFIED).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const providers = [...new Set(models.map((m) => m.provider))];
+const sources = providers.map((p) => ({ provider: p, url: models.find((m) => m.provider === p)!.source }));
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AI API cost calculator and model comparison',
+  url: `${site.url}/tools/ai-api-cost-calculator/`,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (runs in the browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+---
+<Base title="AI API cost calculator and model comparison" description="Estimate the monthly cost of Claude, GPT or Gemini through their APIs and compare every model at your usage. Prices from the providers' own pages." jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }, { name: 'AI API cost calculator', href: '/tools/ai-api-cost-calculator/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Free tool</p>
+      <h1 class="page-title">AI API cost calculator and model comparison</h1>
+      <p class="lead-text">What will it cost to build AI into your own system? Enter how much you expect to use it, pick a model, and see a monthly budget, plus every listed model at the same usage. Prices were checked on the providers' own pages on {verified}. Everything runs in your browser.</p>
+    </header>
+
+    <div class="calc-grid">
+      <form class="calc-form" data-api data-track-complete="calculator_completed" data-track-tool="ai-api-cost" novalidate aria-label="AI API usage">
+        <fieldset>
+          <legend>Your usage</legend>
+          <div class="two">
+            {fields.map((f) => (
+              <div class="field">
+                <label for={`api-${f.key}`}>{usageRules[f.key].label}{f.suffix ? ` (${f.suffix})` : ''}</label>
+                <input id={`api-${f.key}`} name={f.key} type="number" inputmode="numeric" step={f.step} min={usageRules[f.key].min} max={usageRules[f.key].max} value={String(usageDefaults[f.key])} aria-describedby={`api-${f.key}-hint api-${f.key}-err`} />
+                <small class="muted" id={`api-${f.key}-hint`}>{f.hint}</small>
+                <small class="err" id={`api-${f.key}-err`} hidden></small>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Model and price</legend>
+          <div class="field">
+            <label for="api-model">Model</label>
+            <select id="api-model" name="model" data-api-model aria-describedby="api-model-hint">
+              {providers.map((p) => (
+                <optgroup label={p}>
+                  {models.filter((m) => m.provider === p).map((m) => <option value={m.id} selected={m.id === 'claude-sonnet-5-5'}>{m.name}</option>)}
+                </optgroup>
+              ))}
+              <option value="custom">Other model: enter its prices</option>
+            </select>
+            <small class="muted" id="api-model-hint" data-api-model-note></small>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="api-inprice">Input price (US$ per 1M tokens)</label>
+              <input id="api-inprice" name="inprice" type="number" inputmode="decimal" step="0.01" min="0" max="1000" aria-describedby="api-price-err" />
+            </div>
+            <div class="field">
+              <label for="api-outprice">Output price (US$ per 1M tokens)</label>
+              <input id="api-outprice" name="outprice" type="number" inputmode="decimal" step="0.01" min="0" max="1000" aria-describedby="api-price-err" />
+            </div>
+          </div>
+          <small class="err" id="api-price-err" hidden></small>
+          <p class="small muted">Change the prices if the provider has updated them, or if you have agreed different rates.</p>
+        </fieldset>
+        <button type="reset" class="btn ghost">Reset to the example</button>
+      </form>
+
+      <section class="roi-out" aria-live="polite" aria-labelledby="api-res-h">
+        <h2 id="api-res-h" class="h3">Results</h2>
+        <div data-api-out><p class="muted">Results appear here as you type.</p></div>
+        <ResultActions tool="ai-api-cost" link={false} email={false} />
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="api-cmp-h">
+      <h2 id="api-cmp-h">Every model at the same usage</h2>
+      <p class="small muted">Cheapest first, at the usage above, including your discount and safety margin. Price is only one factor: quality, speed, context length and where your data is processed matter as much. Try two or three models on your own real examples before choosing.</p>
+      <div class="table-scroll" data-api-compare tabindex="0" role="region" aria-labelledby="api-cmp-h"></div>
+    </section>
+
+    <section class="block prose" id="method">
+      <h2>How it is calculated</h2>
+      <ol>
+        <li><strong>Requests per month</strong> = requests per day × days per month.</li>
+        <li><strong>Input cost</strong> = requests × input tokens per request ÷ 1,000,000 × input price. <strong>Output cost</strong> is worked out the same way with the output price.</li>
+        <li>Where a provider charges more for long prompts, the higher price is used when one request's input is over the limit shown next to the model.</li>
+        <li><strong>After discount</strong> = (input cost + output cost) × (1 − discount).</li>
+        <li><strong>Monthly budget</strong> = after discount × (1 + safety margin). <strong>Yearly</strong> = monthly × 12.</li>
+      </ol>
+      <h3>Assumptions and limits</h3>
+      <ul>
+        <li>Prices are the providers' standard pay-as-you-go text prices in US dollars, before any tax. Your bill is in dollars; what it costs in pounds depends on the exchange rate and your card or bank fees.</li>
+        <li>It does not include prompt caching, which can make repeated instructions much cheaper, or extra charges for images, audio, web search, tools or data storage.</li>
+        <li>Free tiers and monthly subscriptions (such as a chat app plan for each person) are priced differently and are not covered here.</li>
+        <li>Token counts vary between providers: the same text can be a different number of tokens on each. Measure a few real requests once you have built a prototype.</li>
+        <li>It is an estimate to support a decision, not a quote. Check the provider's page before you commit.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul>
+        {sources.map((s) => <li>{s.provider}: <a href={s.url} rel="noopener" data-outbound="official" data-product={s.provider.toLowerCase()}>{s.url.replace('https://', '')}</a>, checked {verified}</li>)}
+      </ul>
+      <h3>Related</h3>
+      <ul>
+        <li><a href="/tools/ai-automation-roi-calculator/">AI and automation ROI calculator</a>: does the time saved cover what it costs?</li>
+        <li><a href="/tools/ai-readiness-assessment/">AI readiness assessment</a>: are your data and processes ready?</li>
+        <li><a href="/ai-tools/">AI tools directory</a>, including <a href="/ai-tools/claude/">Claude</a></li>
+        <li><a href="/services/private-ai-assessment/">Private AI assessment</a>: if you'd like help choosing a model and keeping your data under control</li>
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { modelById, calculateCost, compareModels, validateUsage, validPrices, usd, type UsageInput, type Prices } from '../../../lib/ai-api-cost.ts';
+  const form = document.querySelector<HTMLFormElement>('[data-api]')!;
+  const out = document.querySelector<HTMLElement>('[data-api-out]')!;
+  const cmp = document.querySelector<HTMLElement>('[data-api-compare]')!;
+  const sel = document.querySelector<HTMLSelectElement>('[data-api-model]')!;
+  const note = document.querySelector<HTMLElement>('[data-api-model-note]')!;
+  const inPrice = document.querySelector<HTMLInputElement>('#api-inprice')!;
+  const outPrice = document.querySelector<HTMLInputElement>('#api-outprice')!;
+  const priceErr = document.getElementById('api-price-err')!;
+  const usageKeys = ['requestsPerDay', 'daysPerMonth', 'inputTokens', 'outputTokens', 'discountPercent', 'bufferPercent'] as const;
+  const num = (n: number) => n.toLocaleString('en-GB');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  const fillPrices = () => {
+    const m = modelById(sel.value);
+    if (m) {
+      inPrice.value = String(m.input); outPrice.value = String(m.output);
+      note.textContent = `${m.provider} list price, checked ${new Date(m.verified).toLocaleDateString('en-GB')}.${m.note ? ' ' + m.note : ''}`;
+    } else {
+      note.textContent = 'Enter the prices from the provider\'s pricing page.';
+    }
+  };
+
+  const run = () => {
+    const raw: Partial<Record<keyof UsageInput, number>> = {};
+    for (const k of usageKeys) {
+      const t = (form.elements.namedItem(k) as HTMLInputElement).value.trim();
+      raw[k] = t === '' ? NaN : Number(t);
+    }
+    const v = validateUsage(raw);
+    for (const k of usageKeys) {
+      const el = form.elements.namedItem(k) as HTMLInputElement;
+      const msg = v.errors[k];
+      const err = document.getElementById(`${el.id}-err`)!;
+      err.textContent = msg ?? ''; err.hidden = !msg;
+      el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+    const chosen = modelById(sel.value);
+    const p: Prices = { input: inPrice.value.trim() === '' ? NaN : Number(inPrice.value), output: outPrice.value.trim() === '' ? NaN : Number(outPrice.value) };
+    // Keep a listed model's long-prompt tier only while its published prices are unchanged.
+    if (chosen?.longContext && p.input === chosen.input && p.output === chosen.output) p.longContext = chosen.longContext;
+    const pe = validPrices(p);
+    priceErr.textContent = pe ?? ''; priceErr.hidden = !pe;
+    for (const el of [inPrice, outPrice]) el.setAttribute('aria-invalid', pe ? 'true' : 'false');
+
+    if (!v.ok) { out.innerHTML = '<p class="err">Check the highlighted fields to see results.</p>'; cmp.innerHTML = ''; return; }
+
+    const rows = compareModels(v.value);
+    cmp.innerHTML = `<table class="roi-table cmp-table"><thead><tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Input / output per 1M</th><th scope="col">Per request</th><th scope="col">Per month</th></tr></thead><tbody>${rows.map(({ model: m, result: r }) => `<tr${m.id === sel.value ? ' class="is-current"' : ''}><td>${esc(m.name)}${r.longContextApplied ? ' <small>(long-prompt price)</small>' : ''}</td><td>${m.provider}</td><td>${usd(r.inputPrice)} / ${usd(r.outputPrice)}</td><td>${usd(r.costPerRequest)}</td><td><strong>${usd(r.budgetMonth)}</strong></td></tr>`).join('')}</tbody></table>`;
+
+    if (pe) { out.innerHTML = '<p class="err">Check the prices to see results for your model.</p>'; return; }
+    const r = calculateCost(v.value, p);
+    const name = chosen ? chosen.name : 'your model';
+    const cheapest = rows[0];
+    out.innerHTML = `
+      <dl class="roi-cards">
+        <div class="roi-card cash"><dt>Monthly budget</dt><dd>${usd(r.budgetMonth)}<small>${esc(name)}, including your ${num(v.value.bufferPercent)}% safety margin</small></dd></div>
+        <div class="roi-card cash"><dt>Yearly budget</dt><dd>${usd(r.budgetYear)}<small>At the same usage every month</small></dd></div>
+        <div class="roi-card"><dt>Cost per request</dt><dd>${usd(r.costPerRequest)}<small>${num(v.value.inputTokens)} tokens in, ${num(v.value.outputTokens)} out, before discount</small></dd></div>
+        <div class="roi-card"><dt>Cheapest listed model</dt><dd>${usd(cheapest.result.budgetMonth)}<small>${esc(cheapest.model.name)} per month. Cheaper is not always good enough: test it on your own examples.</small></dd></div>
+      </dl>
+      ${r.longContextApplied ? '<p class="notice">Your prompts are over this model\'s long-prompt limit, so the higher price is used.</p>' : ''}
+      ${r.outputCostMonth > r.inputCostMonth * 2 ? '<p class="notice">Most of the cost is output. Asking for shorter answers, or limiting the model\'s reasoning, will save the most.</p>' : ''}
+      <details open><summary>Workings</summary>
+        <table class="roi-table"><tbody>
+          <tr><td>Requests per month</td><td>${num(r.requestsPerMonth)}</td></tr>
+          <tr><td>Input tokens per month</td><td>${num(r.inputTokensMonth)}</td></tr>
+          <tr><td>Output tokens per month</td><td>${num(r.outputTokensMonth)}</td></tr>
+          <tr><td>Input cost (${usd(r.inputPrice)} per 1M)</td><td>${usd(r.inputCostMonth)}</td></tr>
+          <tr><td>Output cost (${usd(r.outputPrice)} per 1M)</td><td>${usd(r.outputCostMonth)}</td></tr>
+          <tr><td>List cost per month</td><td>${usd(r.listCostMonth)}</td></tr>
+          <tr><td>After ${num(v.value.discountPercent)}% discount</td><td>${usd(r.discountedMonth)}</td></tr>
+          <tr><td><strong>With ${num(v.value.bufferPercent)}% safety margin</strong></td><td><strong>${usd(r.budgetMonth)}</strong></td></tr>
+        </tbody></table>
+      </details>`;
+    const ra = document.querySelector<HTMLElement>('[data-result-actions]');
+    if (ra) ra.dataset.summary = `${name}: ${num(r.requestsPerMonth)} requests a month, ${num(v.value.inputTokens)} tokens in and ${num(v.value.outputTokens)} out each. Budget ${usd(r.budgetMonth)} a month, ${usd(r.budgetYear)} a year (US dollars, before tax).`;
+  };
+
+  sel.addEventListener('change', () => { fillPrices(); run(); });
+  form.addEventListener('input', (e) => { if (e.target !== sel) run(); });
+  form.addEventListener('reset', () => setTimeout(() => { sel.value = 'claude-sonnet-5-5'; fillPrices(); run(); }, 0));
+  // Prices typed by hand switch the menu to "Other model" so the note is not misleading.
+  for (const el of [inPrice, outPrice]) el.addEventListener('input', () => {
+    const m = modelById(sel.value);
+    if (m && (Number(inPrice.value) !== m.input || Number(outPrice.value) !== m.output)) { sel.value = 'custom'; fillPrices(); }
+  });
+  fillPrices();
+  run();
+</script>

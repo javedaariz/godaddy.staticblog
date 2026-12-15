@@ -1,0 +1,51 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import SelfAssessment from '../../../components/SelfAssessment.astro';
+import { modernisation as a } from '../../../lib/assessment.ts';
+import { site } from '../../../data/site';
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Software modernisation assessment',
+  url: `${site.url}/tools/software-modernisation-assessment/`,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (runs in the browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+---
+<Base title="Software modernisation assessment" description={`A free ${a.questions.length}-question check of how urgently an older business application needs modernising: support and security, speed of change, skills, business fit and running costs.`} jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }, { name: 'Software modernisation assessment', href: '/tools/software-modernisation-assessment/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Free tool</p>
+      <h1 class="page-title">Software modernisation assessment</h1>
+      <p class="lead-text">Is your older system a quiet risk, or fine as it is? Answer {a.questions.length} questions about one application to get an urgency score out of 100 and the areas to tackle first. A higher score means more urgent. Your answers stay in your browser.</p>
+    </header>
+
+    <SelfAssessment assessment={a} label="Software modernisation questions" scoreLabel="Modernisation urgency" />
+
+    <section class="block prose" id="method">
+      <h2>How it is scored</h2>
+      <ol>
+        <li>Each answer scores 0 to 3 points: 0 is healthy and 3 is the most urgent. "We do not know" about support status scores 2, because not knowing is itself a risk.</li>
+        <li>Each area's score is its points as a share of the most it could score, out of 100.</li>
+        <li>The overall urgency score is the average of the {a.dimensions.length} area scores.</li>
+        <li>Bands: {a.bands.map((b, i) => `${b.title.split(':')[0]} (${b.min}${i === 0 ? ' and above' : `–${a.bands[i - 1].min - 1}`})`).join('; ')}.</li>
+        <li>"Where to start" shows up to two areas scoring 34 or more, highest first.</li>
+      </ol>
+      <h3>Limits</h3>
+      <ul>
+        <li>It is a self-assessment of one application. It does not look at the code, and it cannot tell you which option (upgrade, re-platform, replace or rebuild) is right.</li>
+        <li>A high score does not always mean a rewrite. Many systems are best modernised step by step while they keep running.</li>
+        <li>The areas and weights are our own judgement, not an industry standard.</li>
+      </ul>
+      <h3>Next steps</h3>
+      <ul>
+        <li><a href="/services/legacy-migration-assessment/">Legacy migration assessment</a>: a review of the options and a plan, if you'd like help</li>
+        <li><a href="/services/architecture-review/">Architecture review</a></li>
+        <li><a href="/tools/software-cost-calculator/">12-month software cost calculator</a>: if replacing it with an off-the-shelf product is an option</li>
+      </ul>
+    </section>
+  </div>
+</Base>
