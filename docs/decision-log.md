@@ -39,3 +39,8 @@
 | D30 | 2026-12-10 | "Email me this result" posts natively to a form service in a new tab; needs a consent tick and sends only a summary and the link | Adopted | Hidden until `PUBLIC_RESULTS_EMAIL_ACTION` is set |
 | D32 | 2026-12-13 | Own visitor analytics panel: Cloudflare Worker + D1, cookieless, no IP storage (daily-salted hash), city-level location from Cloudflare, raw event log with CSV export, admin audit log and ingest validation counts, 13-month retention, GPC and on-site opt-out respected | Adopted (owner asked for a panel with visitors, location and audit) | Third option for D6 (`PUBLIC_ANALYTICS_PROVIDER=self`); off until the owner deploys it. Works on GitHub Pages or Cloudflare Pages |
 | D31 | 2026-12-10 | Forms that use `fetch()` get their endpoint origin added to the CSP `connect-src` at build time; the spreadsheet form now submits natively | Adopted | Fixes a latent bug: with the strict CSP, those forms could not have sent once switched on |
+| D33 | 2026-12-15 | Reuse this repository as the "suggestionsblog" repo of the ecosystem brief (no duplicate) | Adopted | |
+| D34 | 2026-12-15 | Both sites static Astro; server features in Cloudflare Workers + D1 | Proposed | Needs D1/D2 (B1 in `PROJECT_STATUS.md`) |
+| D35 | 2026-12-15 | Cloudflare D1 preferred over Supabase for runtime data | Proposed | Supabase free projects pause after 1 week of inactivity |
+| D36 | 2026-12-15 | Directory data stays as schema-validated files in Git; runtime data in D1 | Proposed | |
+| D37 | 2026-12-15 | Brief routes that duplicate existing pages become aliases (redirects), not moves | Proposed | Keeps indexed URLs |
