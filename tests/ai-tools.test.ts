@@ -61,3 +61,47 @@ test('validator rejects unknown alternatives and a free plan contradiction', () 
   assert.ok(p.some((m) => m.includes('does not exist')));
   assert.ok(p.some((m) => m.includes('contradicts')));
 });
+
+import { reservedSlugs, liveTools, populatedCategories, formatPrice, priceSummary, filterTokens, parseCompare, lowestPaidMonthly } from '../src/lib/ai-tools.ts';
+
+test('no tool uses a reserved /ai-tools/ page slug', () => {
+  for (const t of aiTools) assert.ok(!reservedSlugs.includes(t.slug), t.slug);
+});
+
+test('only published or needs-update records are live', () => {
+  assert.ok(liveTools().every((t) => t.editorial === 'published' || t.editorial === 'needs-update'));
+  assert.ok(!liveTools().some((t) => t.slug === 'chatgpt'));
+});
+
+test('populated categories only include categories with a live tool', () => {
+  const cats = populatedCategories();
+  assert.ok(cats.includes('automation'));
+  assert.ok(!cats.includes('video'));
+});
+
+test('formatPrice keeps the published currency and never invents a figure', () => {
+  assert.equal(formatPrice({ price: 2000, currency: 'USD', billing: 'month', perUser: false }), '$20/month');
+  assert.equal(formatPrice({ price: 1999, currency: 'USD', billing: 'month', perUser: true }), '$19.99 per user/month');
+  assert.equal(formatPrice({ price: 2000, currency: 'EUR', billing: 'month', perUser: false }), '€20/month');
+  assert.equal(formatPrice({ price: null, currency: 'GBP', billing: 'month', perUser: null }), 'Price not confirmed');
+  assert.equal(formatPrice({ price: 0, currency: 'GBP', billing: 'month', perUser: null }), 'Free');
+});
+
+test('price summaries', () => {
+  const by = (s: string) => aiTools.find((t) => t.slug === s)!;
+  assert.equal(priceSummary(by('zapier')), 'Free plan · paid from $19.99/month');
+  assert.equal(priceSummary(by('ollama')), 'Open-source software');
+  assert.equal(lowestPaidMonthly(by('n8n'))?.name, 'Starter (hosted)');
+});
+
+test('filter tokens', () => {
+  const t = filterTokens(aiTools.find((x) => x.slug === 'ollama')!).split(' ');
+  for (const k of ['api', 'open-source', 'private', 'deploy-local', 'aud-developers', 'cat-local-open-source']) assert.ok(t.includes(k), k);
+  assert.ok(!t.includes('free'));
+});
+
+test('compare links accept at most four known live tools', () => {
+  assert.deepEqual(parseCompare('claude,ZAPIER,zapier,nope,chatgpt,n8n,ollama,github-copilot'), ['claude', 'zapier', 'n8n', 'ollama']);
+  assert.deepEqual(parseCompare(null), []);
+  assert.deepEqual(parseCompare('<script>'), []);
+});

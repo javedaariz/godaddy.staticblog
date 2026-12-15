@@ -1,0 +1,24 @@
+---
+// Newsletter landing page. Indexed only once sign-up is live (form endpoint + double opt-in).
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { site } from '../../data/site';
+const live = Boolean(site.newsletterAction) && site.newsletterDoubleOptIn;
+---
+<Base title="Newsletter" description="An occasional email with new AI tool and software comparisons, verified price changes and practical automation tips for UK businesses." noindex={!live}>
+  <div class="wrap page">
+    <Breadcrumbs items={[{ name: 'Newsletter', href: '/newsletter/' }]} />
+    <h1 class="page-title">The Suggestions Blog newsletter</h1>
+    <p class="lead">New comparisons, price changes we have checked, and practical AI and automation tips for UK businesses. Occasional, never sold on, unsubscribe in one click.</p>
+    <h2>What you get</h2>
+    <ul>
+      <li>New AI tool and business software comparisons when they are published.</li>
+      <li>Price and plan changes we have confirmed on the provider’s own pages.</li>
+      <li>Free calculators and templates as they are released.</li>
+    </ul>
+    <h2>How we handle your email</h2>
+    <p>You confirm your subscription from a link we email you (double opt-in). We use your address only to send this newsletter. Any affiliate links in it are labelled “Ad”. Details are in the <a href="/privacy/">privacy policy</a>.</p>
+    {live ? <Newsletter placement="newsletter-page" /> : <p class="soon">Sign-up opens soon. In the meantime, the <a href="/rss.xml">RSS feed</a> lists every new article.</p>}
+  </div>
+</Base>

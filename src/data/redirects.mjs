@@ -36,6 +36,14 @@ export const redirects = {
   '/topics/online-learning.html': '/learn/',
   '/topics/ecommerce-products.html': '/freelancer-finance/',
   '/topics/remote-work-travel.html': '/remote-work/',
+  // Ecosystem brief route names (D37): aliases to the existing pages, which keep their URLs.
+  '/business-software/': '/software/',
+  '/developer-tools/': '/developers/',
+  '/calculators/': '/tools/',
+  '/digital-products/': '/templates/',
+  '/guides/': '/blog/',
+  '/affiliate-disclosure/': '/disclosure/',
+  '/privacy-policy/': '/privacy/',
 };
 
 // Only for hosts with real redirect support (_redirects). Astro cannot generate /index.html itself.

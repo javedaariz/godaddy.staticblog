@@ -1,0 +1,7 @@
+---
+import AiToolList from '../../../components/AiToolList.astro';
+import { liveTools } from '../../../lib/ai-tools.ts';
+// "Free" means a free plan the provider confirms, or open-source software. Free trials do not count.
+const tools = liveTools().filter((t) => t.freePlan === true || t.plans.some((p) => p.price === 0) || t.openSource === true);
+---
+<AiToolList title="Free AI tools" heading="Free AI tools" lead="AI tools with a free plan confirmed on the provider’s own pricing page, or open-source software you can run yourself. Free trials are not included. Free plans usually have usage limits, listed on each tool’s page." description="Free AI tools with a confirmed free plan or open-source licence, with their limits, paid upgrade prices and sources." path="/ai-tools/free/" tools={tools} />

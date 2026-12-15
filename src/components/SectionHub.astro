@@ -10,15 +10,15 @@ import PostCard from './PostCard.astro';
 import Newsletter from './Newsletter.astro';
 import { sections, type SectionKey } from '../data/sections';
 import { servicePrice } from '../lib/format.ts';
-interface Props { k: SectionKey }
-const { k } = Astro.props;
+interface Props { k: SectionKey; hasListing?: boolean }
+const { k, hasListing = false } = Astro.props;
 const s = sections[k];
 const posts = (await getCollection('posts', (p) => live(p) && (s.categories.includes(p.data.category) || (s.posts ?? []).includes(p.id)))).sort(
   (a, b) => +b.data.updatedDate - +a.data.updatedDate,
 );
 const service = s.service ? await getEntry('services', s.service) : undefined;
 ---
-<Base title={s.title} description={s.description} noindex={posts.length === 0}>
+<Base title={s.title} description={s.description} noindex={posts.length === 0 && !hasListing}>
   <section class="niche-hero" style="--h:200">
     <div class="wrap">
       <Breadcrumbs items={[{ name: s.title, href: `/${k}/` }]} />
@@ -29,6 +29,7 @@ const service = s.service ? await getEntry('services', s.service) : undefined;
   </section>
 
   <div class="wrap">
+    <slot />
     <section class="block">
       <div class="hub-two">
         <div class="soon checklist">

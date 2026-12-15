@@ -1,0 +1,67 @@
+---
+// Filterable AI tools grid. The full list is static HTML (works without JavaScript); the script
+// only hides cards and builds the compare link. Order is alphabetical: commission never affects it.
+import AiToolCard from './AiToolCard.astro';
+import type { AiTool } from '../data/ai-tools.ts';
+import { aiCategories, audiences } from '../data/ai-tools.ts';
+import { populatedCategories } from '../lib/ai-tools.ts';
+import '../styles/ai-tools.css';
+interface Props { tools: AiTool[]; filters?: boolean; heading?: string }
+const { tools, filters = true, heading = 'Directory' } = Astro.props;
+const cats = populatedCategories().filter((c) => tools.some((t) => t.category === c || t.alsoIn.includes(c)));
+---
+<section class="block" data-ai-dir aria-labelledby="ai-dir-h">
+  <div class="section-head"><h2 id="ai-dir-h">{heading}</h2></div>
+  {filters && tools.length > 1 && (
+    <form class="ai-bar" data-ai-filters>
+      <label>Search<input type="search" data-f-q placeholder="Name or feature" autocomplete="off" /></label>
+      {cats.length > 1 && <label>Category<select data-f-cat><option value="">All</option>{cats.map((c) => <option value={c}>{aiCategories[c].label}</option>)}</select></label>}
+      <label>Audience<select data-f-aud><option value="">Anyone</option>{Object.entries(audiences).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+      <label class="chk"><input type="checkbox" data-f-tok="free" /> Free plan</label>
+      <label class="chk"><input type="checkbox" data-f-tok="paid" /> Paid plans</label>
+      <label class="chk"><input type="checkbox" data-f-tok="api" /> Has an API</label>
+      <label class="chk"><input type="checkbox" data-f-tok="private" /> Runs locally or self-hosted</label>
+      <label class="chk"><input type="checkbox" data-f-tok="open-source" /> Open source</label>
+    </form>
+  )}
+  <p class="small muted" aria-live="polite" data-ai-count>{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</p>
+  <ul class="ai-grid">{tools.map((t) => <AiToolCard tool={t} />)}</ul>
+  <p class="small" style="margin-top:1rem"><a href="/compare/" data-compare-link>Compare tools side by side</a> <span class="muted xsmall" data-compare-note>Tick up to four tools.</span></p>
+</section>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ai-dir]')) {
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-tool]')];
+    const q = root.querySelector<HTMLInputElement>('[data-f-q]');
+    const cat = root.querySelector<HTMLSelectElement>('[data-f-cat]');
+    const aud = root.querySelector<HTMLSelectElement>('[data-f-aud]');
+    const toks = [...root.querySelectorAll<HTMLInputElement>('[data-f-tok]')];
+    const count = root.querySelector<HTMLElement>('[data-ai-count]')!;
+    const apply = () => {
+      const text = (q?.value ?? '').trim().toLowerCase();
+      const need = toks.filter((t) => t.checked).map((t) => t.dataset.fTok!);
+      if (cat?.value) need.push(`cat-${cat.value}`);
+      if (aud?.value) need.push(`aud-${aud.value}`);
+      let n = 0;
+      for (const c of cards) {
+        const have = (c.dataset.tokens ?? '').split(' ');
+        const ok = need.every((k) => have.includes(k)) && (!text || (c.dataset.text ?? '').includes(text));
+        c.hidden = !ok;
+        if (ok) n++;
+      }
+      count.textContent = `${n} ${n === 1 ? 'tool' : 'tools'}${n < cards.length ? ` of ${cards.length}` : ''}`;
+    };
+    const form = root.querySelector('[data-ai-filters]');
+    form?.addEventListener('input', apply);
+    form?.addEventListener('submit', (e) => e.preventDefault());
+    const link = root.querySelector<HTMLAnchorElement>('[data-compare-link]')!;
+    const note = root.querySelector<HTMLElement>('[data-compare-note]')!;
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('[data-compare]')];
+    const sync = () => {
+      const picked = boxes.filter((b) => b.checked).map((b) => b.value);
+      for (const b of boxes) b.disabled = !b.checked && picked.length >= 4;
+      link.href = picked.length ? `/compare/?tools=${picked.map(encodeURIComponent).join(',')}` : '/compare/';
+      note.textContent = picked.length ? `${picked.length} selected${picked.length >= 4 ? ' (maximum)' : ''}` : 'Tick up to four tools.';
+    };
+    for (const b of boxes) b.addEventListener('change', sync);
+  }
+</script>

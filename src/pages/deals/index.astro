@@ -1,0 +1,15 @@
+---
+// Deals page. Stays noindex until it lists at least one verified, dated offer: we never publish
+// discount claims we have not checked on the provider's own page.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+const deals: { name: string; offer: string; source: string; checked: string; ends: string | null }[] = [];
+---
+<Base title="Software and AI tool deals" description="Verified software and AI tool offers, each checked on the provider’s own page with the date we checked and when it ends." noindex={deals.length === 0}>
+  <div class="wrap page">
+    <Breadcrumbs items={[{ name: 'Deals', href: '/deals/' }]} />
+    <h1 class="page-title">Software and AI tool deals</h1>
+    <p class="lead">Offers are listed only after we confirm them on the provider’s own page, with the date we checked and the end date where one is published.</p>
+    {deals.length === 0 ? <p class="soon">No offers are verified right now. Free plans are listed on <a href="/ai-tools/free/">free AI tools</a>, and introductory prices for business software show in the <a href="/discover/">software directory</a>.</p> : null}
+  </div>
+</Base>

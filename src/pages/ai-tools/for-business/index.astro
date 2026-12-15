@@ -1,0 +1,7 @@
+---
+import AiToolList from '../../../components/AiToolList.astro';
+import { liveTools, forAudience, audienceRoutes } from '../../../lib/ai-tools.ts';
+const r = audienceRoutes.find((x) => x.slug === 'for-business')!;
+const tools = liveTools().filter((t) => forAudience(t, r.audience));
+---
+<AiToolList title={r.title} heading={r.heading} lead={r.lead} description={`${r.heading}: confirmed features, published prices and limitations, checked against official sources.`} path={`/ai-tools/${r.slug}/`} tools={tools} />

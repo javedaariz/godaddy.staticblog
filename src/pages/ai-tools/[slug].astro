@@ -1,0 +1,105 @@
+---
+// One page per live AI tool. Every fact comes from the record in src/data/ai-tools-records.ts;
+// unknowns are shown as "Not confirmed". No ratings: we have not tested these tools hands-on.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import OutboundLink from '../../components/OutboundLink.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import { aiTools, aiCategories, audiences, type AiTool } from '../../data/ai-tools.ts';
+import { liveTools, formatPrice } from '../../lib/ai-tools.ts';
+import { outbound } from '../../lib/outbound.ts';
+import { programmes } from '../../data/affiliate';
+import { fmtDate } from '../../lib/format.ts';
+import { site } from '../../data/site';
+import '../../styles/ai-tools.css';
+
+export function getStaticPaths() {
+  return liveTools().map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+const { tool: t } = Astro.props as { tool: AiTool };
+const yesNo = (v: boolean | null) => (v === null ? null : v ? 'Yes' : 'No');
+const paid = outbound(t.website, 'auto', programmes).sponsored;
+const alts = t.alternatives.map((s) => aiTools.find((x) => x.slug === s)).filter((x): x is AiTool => !!x && (x.editorial === 'published' || x.editorial === 'needs-update'));
+const url = new URL(`/ai-tools/${t.slug}/`, site.url).href;
+const offers = t.plans.filter((p) => p.price !== null && p.billing === 'month').map((p) => ({ '@type': 'Offer', name: p.name, price: (p.price as number) / 100, priceCurrency: p.currency, url: p.source.url }));
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: t.name,
+  url: t.website,
+  applicationCategory: aiCategories[t.category].label,
+  description: t.description,
+  publisher: { '@type': 'Organization', name: t.provider },
+  ...(offers.length ? { offers } : {}),
+  mainEntityOfPage: url,
+};
+const facts: [string, string | null][] = [
+  ['Provider', t.provider],
+  ['Category', [t.category, ...t.alsoIn].map((c) => aiCategories[c].label).join(', ')],
+  ['Free plan', yesNo(t.freePlan ?? (t.plans.some((p) => p.price === 0) ? true : null))],
+  ['Free trial', yesNo(t.freeTrial)],
+  ['API', yesNo(t.api)],
+  ['Open source', yesNo(t.openSource)],
+  ['Runs', t.deployment.map((d) => ({ cloud: 'In the provider’s cloud', local: 'On your own computer', 'self-hosted': 'On your own server', hybrid: 'Cloud and local' })[d]).join(', ') || null],
+  ['Platforms', t.platforms.length ? t.platforms.join(', ') : null],
+  ['Suited to', t.audiences.map((a) => audiences[a]).join(', ') || null],
+  ['Commercial use', t.commercialUse],
+];
+---
+<Base title={`${t.name}: features, pricing and limitations`} description={`${t.name} by ${t.provider}: ${t.description}`.slice(0, 158)} jsonLd={[ld]}>
+  <div class="wrap page" style="max-width:52rem">
+    <Breadcrumbs items={[{ name: 'AI Tools', href: '/ai-tools/' }, { name: aiCategories[t.category].label, href: `/ai-tools/categories/${t.category}/` }, { name: t.name, href: `/ai-tools/${t.slug}/` }]} />
+    <p class="eyebrow">{aiCategories[t.category].label}</p>
+    <h1 class="page-title">{t.name}</h1>
+    <p class="lead">{t.description}</p>
+    <p class="notice small"><strong>Research-based, not hands-on tested.</strong> Everything on this page was read from {t.provider}’s own pages{t.lastVerified && <> on {fmtDate(new Date(t.lastVerified))}</>}. Prices change: check the provider’s page before you buy. <a href="/editorial-policy/">How we research</a>.</p>
+    {paid && <Disclosure kind="affiliate" />}
+    <p><OutboundLink href={t.website} product={t.slug} label={`Visit ${t.name}`} /></p>
+
+    <h2>Key facts</h2>
+    <dl class="ai-facts">
+      {facts.map(([k, v]) => <><dt>{k}</dt><dd>{v ?? <span class="unknown">Not confirmed</span>}</dd></>)}
+    </dl>
+
+    <h2>Confirmed features</h2>
+    <ul>{t.features.map((f) => <li>{f}</li>)}</ul>
+
+    <h2>Pricing</h2>
+    {t.plans.length ? (
+      <div class="compare-wrap">
+        <table class="ai-plans">
+          <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Notes</th><th scope="col">Checked</th></tr></thead>
+          <tbody>{t.plans.map((p) => (
+            <tr><th scope="row">{p.name}</th><td>{formatPrice(p)}{p.includesTax === false && <span class="xsmall muted"> excl. tax</span>}</td><td class="small">{p.note ?? ''}</td><td class="small"><a href={p.source.url} rel="nofollow noopener" target="_blank">{fmtDate(new Date(p.source.checked))}</a></td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    ) : <p class="unknown">No plan prices confirmed yet.</p>}
+    <p class="small muted">Prices are shown in the currency the provider publishes. We do not convert them, because card fees and exchange rates vary.</p>
+
+    <div class="pc" style="margin-top:1.5rem">
+      <div class="pros card"><h2 class="h3">Advantages</h2>{t.advantages.length ? <ul>{t.advantages.map((x) => <li>{x}</li>)}</ul> : <p class="unknown">None recorded yet.</p>}</div>
+      <div class="cons card"><h2 class="h3">Limitations</h2><ul>{t.limitations.map((x) => <li>{x}</li>)}</ul></div>
+    </div>
+
+    <h2>Privacy and data</h2>
+    <dl class="ai-facts">
+      <dt>Uses inputs for training by default</dt><dd>{yesNo(t.privacy.trainsOnInputsByDefault) ?? <span class="unknown">Not confirmed</span>}</dd>
+      <dt>Training opt-out</dt><dd>{yesNo(t.privacy.trainingOptOut) ?? <span class="unknown">Not confirmed</span>}</dd>
+      <dt>Data processing agreement</dt><dd>{yesNo(t.privacy.dpa) ?? <span class="unknown">Not confirmed</span>}</dd>
+    </dl>
+    {t.privacy.notes && <p>{t.privacy.notes}</p>}
+    <p class="small">Before putting business or customer data into any AI tool, read its privacy policy and data processing terms yourself.</p>
+
+    {alts.length > 0 && (
+      <>
+        <h2>Alternatives</h2>
+        <ul>{alts.map((a) => <li><a href={`/ai-tools/${a.slug}/`}>{a.name}</a> <span class="muted small">{a.description}</span></li>)}</ul>
+        <p><a class="btn ghost" href={`/compare/?tools=${[t.slug, ...alts.map((a) => a.slug)].slice(0, 4).join(',')}`}>Compare {t.name} with these</a></p>
+      </>
+    )}
+
+    <h2>Sources</h2>
+    <ul class="small">{t.sources.map((s) => <li><a href={s.url} rel="nofollow noopener" target="_blank">{s.title}</a>, read {fmtDate(new Date(s.checked))}</li>)}</ul>
+  </div>
+</Base>

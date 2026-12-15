@@ -1,0 +1,24 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { aiCategories, aiCategoryKeys } from '../../../data/ai-tools.ts';
+import { liveTools, inCategory } from '../../../lib/ai-tools.ts';
+const live = liveTools();
+const rows = aiCategoryKeys.map((k) => ({ k, ...aiCategories[k], n: live.filter((t) => inCategory(t, k)).length }));
+---
+<Base title="AI tool categories" description="Browse AI tools by category: chatbots, coding assistants, agents, video, voice, automation, local models and more, each checked against official sources.">
+  <div class="wrap page" style="max-width:60rem">
+    <Breadcrumbs items={[{ name: 'AI Tools', href: '/ai-tools/' }, { name: 'Categories', href: '/ai-tools/categories/' }]} />
+    <h1 class="page-title">AI tool categories</h1>
+    <p class="lead">Nineteen categories, from general assistants to models you run on your own computer. A category links once at least one tool in it has been checked against the provider’s own pages.</p>
+    <ul class="grid" style="list-style:none;padding:0">
+      {rows.map((r) => (
+        <li class="card">
+          <h2 class="h3">{r.n ? <a href={`/ai-tools/categories/${r.k}/`}>{r.label}</a> : r.label}</h2>
+          <p class="small">{r.blurb}</p>
+          <p class="meta small muted">{r.n ? `${r.n} verified ${r.n === 1 ? 'tool' : 'tools'}` : 'Being researched'}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

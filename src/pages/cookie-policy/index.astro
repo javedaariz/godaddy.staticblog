@@ -1,0 +1,35 @@
+---
+// Cookie and device storage policy (UK GDPR / PECR). Lists only what the code actually does:
+// keep it in step with src/scripts/site.ts, src/scripts/analytics.ts and Base.astro.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { site } from '../../data/site';
+const provider = site.analytics?.provider ?? null;
+---
+<Base title="Cookie policy" description="Which cookies and device storage Suggestions Blog uses (none for tracking or advertising), why, and how to clear them.">
+  <div class="wrap page">
+    <Breadcrumbs items={[{ name: 'Cookie policy', href: '/cookie-policy/' }]} />
+    <h1 class="page-title">Cookie policy</h1>
+    <p class="notice small">Draft for legal review before payments, accounts or advertising are added.</p>
+    <p>This site does not set cookies. It does not use advertising, social media or cross-site tracking cookies, so there is no cookie banner.</p>
+    <h2>What we store on your device</h2>
+    <div class="compare-wrap">
+      <table class="ai-plans">
+        <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Purpose</th><th scope="col">How long</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>sb-theme</code></th><td>Local storage</td><td>Remembers light or dark mode after you choose it with the theme button. Only set when you press it.</td><td>Until you clear it</td></tr>
+          <tr><th scope="row"><code>sb-analytics-optout</code></th><td>Local storage</td><td>Remembers that you opted out of visit counting on the privacy page. Only set if you opt out.</td><td>Until you clear it</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Both are set only at your request and are needed to do what you asked, so under PECR they do not need consent. Nothing in them identifies you or leaves this site.</p>
+    <h2>Visit statistics</h2>
+    {provider ? <p>We count visits with a cookieless tool. It does not store anything on your device. Details, and how to opt out, are in the <a href="/privacy/">privacy policy</a>.</p> : <p>Visit statistics are not switched on at the moment.</p>}
+    <h2>Links to other sites</h2>
+    <p>When you follow a link to a provider or retailer, that site’s own cookie policy applies.</p>
+    <h2>Clearing storage</h2>
+    <p>You can clear this site’s data at any time in your browser’s settings (usually under Privacy, then Site data).</p>
+    <h2>Changes</h2>
+    <p>If we ever add cookies that need consent, such as advertising, we will ask before setting them and update this page first.</p>
+  </div>
+</Base>
