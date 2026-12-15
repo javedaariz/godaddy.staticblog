@@ -86,7 +86,7 @@ export const products: Product[] = [
     verification: 'partial', editorial: 'published',
   },
   {
-    id: 'zoho-invoice', name: 'Zoho Invoice', website: 'https://www.zoho.com/invoice/',
+    id: 'zoho-invoice', name: 'Zoho Invoice', website: 'https://www.zoho.com/uk/invoice/',
     description: 'Free online invoicing software from Zoho.',
     categories: ['invoicing'], audience: 'Freelancers and small businesses',
     currency: 'GBP', freePlan: true, freeTrial: null,

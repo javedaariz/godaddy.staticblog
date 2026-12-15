@@ -127,7 +127,7 @@ export const aiTools: AiTool[] = [
     alternatives: [], editorial: 'published',
   },
   {
-    slug: 'gemini', name: 'Google Gemini', provider: 'Google', website: 'https://gemini.google/',
+    slug: 'gemini', name: 'Google Gemini', provider: 'Google', website: 'https://gemini.google.com/',
     category: 'chatbots', alsoIn: ['research', 'productivity'],
     description: 'Google\'s AI assistant, free with a Google Account, with Google AI Plus, Pro and Ultra plans that also add storage, and per-seat business plans.',
     features: [
