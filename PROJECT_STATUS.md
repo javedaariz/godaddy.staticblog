@@ -69,6 +69,13 @@ Done and tested:
 - `DOMAIN_AND_DNS_GUIDE.md`: DNS export, Pages project, zone setup, cut-over, verification, rollback.
 - Tests: 153 unit tests pass (13 new for the worker); worker run end to end on local D1 with `wrangler dev`; type check 0 errors; build 0 broken links, SEO 0 problems.
 
+## Cloudflare account (15 Dec 2026)
+
+- Pages project `suggestionsblog` connected to this repo (production branch `main`, `npm run build`, output `dist`, `NODE_VERSION=22`). First build passed its link and SEO checks; https://suggestionsblog.pages.dev serves the site with the `_headers` and 46 `_redirects` rules.
+- Zone `suggestionsblog.co.uk` added on the Free plan, status pending: **nameservers are still GoDaddy's** (`ns49/ns50.domaincontrol.com`), so nothing live has changed. Cloudflare's nameservers would be `edward.ns.cloudflare.com` and `margaret.ns.cloudflare.com`. Bot preference sync to robots.txt and site insight sharing were left off.
+- DNS scan matches public DNS: 4 GitHub Pages A records on the apex, `www` CNAME to `javedaariz.github.io`, `_dmarc` TXT, Google site verification TXT, GoDaddy `_domainconnect` CNAME. No MX records exist, so no email service depends on this zone today.
+- Turnstile widget and D1 `inclusive-leads` created; see `docs/leads-worker.md` for what is left.
+
 ## Outstanding (by phase, details in `IMPLEMENTATION_PLAN.md`)
 
 - Phase 2: AI tools directory and its routes (`/ai-tools/free/`, `/ai-tools/for-*`, `/ai-tools/categories/`, `/compare/`), route aliases from the brief, `/calculators/`, `/digital-products/`, `/guides/`, `/newsletter/`, `/cookie-policy/`.

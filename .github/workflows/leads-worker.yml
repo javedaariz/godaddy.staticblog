@@ -3,7 +3,7 @@ name: Deploy leads worker
 # Runs only when the worker changes on main, or by hand. Does nothing until these are set:
 #   Secret   CLOUDFLARE_API_TOKEN   (Cloudflare API token with "Workers Scripts: Edit" and "D1: Edit")
 #   Secret   CLOUDFLARE_ACCOUNT_ID
-#   Variable CF_LEADS_D1_DATABASE_ID      (printed by `npx wrangler d1 create inclusive-leads`)
+#   Variable CF_LEADS_D1_DATABASE_ID      optional: overrides the database_id already in wrangler.toml
 # ADMIN_TOKEN and TURNSTILE_SECRET are set once in Cloudflare (`npx wrangler secret put ...`), never here.
 on:
   push:
@@ -29,8 +29,8 @@ jobs:
       - name: Skip until Cloudflare is set up
         id: ready
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || ! [[ "$DB_ID" =~ ^[0-9a-f-]{36}$ ]]; then
-            echo "Cloudflare secrets or CF_LEADS_D1_DATABASE_ID not set: nothing deployed. See docs/leads-worker.md." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets not set: nothing deployed. See docs/leads-worker.md." >> "$GITHUB_STEP_SUMMARY"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
@@ -45,8 +45,8 @@ jobs:
         run: npm ci
       - if: steps.ready.outputs.go == 'true'
         run: npx tsc --noEmit
-      - if: steps.ready.outputs.go == 'true'
-        run: sed -i "0,/00000000-0000-0000-0000-000000000000/s//$DB_ID/" wrangler.toml
+      - if: steps.ready.outputs.go == 'true' && env.DB_ID != ''
+        run: sed -i "0,/^database_id = \".*\"/s//database_id = \"$DB_ID\"/" wrangler.toml
       - if: steps.ready.outputs.go == 'true'
         run: npx wrangler d1 migrations apply DB --remote
       - if: steps.ready.outputs.go == 'true'
