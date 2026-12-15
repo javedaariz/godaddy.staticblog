@@ -77,7 +77,7 @@ Done and tested:
 - Turnstile widget and D1 `inclusive-leads` created; see `docs/leads-worker.md` for what is left.
 - **Cut-over done (15 Dec 2026).** The owner switched the nameservers at GoDaddy to Cloudflare and the zone went active at 12:34 UTC. `www.suggestionsblog.co.uk` and the apex are Pages custom domains, and a Redirect Rule sends the apex to `www` (301, query string kept). The original DNS records are saved for rollback. The GitHub Pages workflow still runs but no longer serves the domain.
 - Leads Worker `inclusive-leads` is deployed by Workers Builds, with the `ADMIN_TOKEN` and `TURNSTILE_SECRET` secrets set. The Pages variables `PUBLIC_ENQUIRY_ACTION` and `PUBLIC_TURNSTILE_SITE_KEY` are set, so the live form posts to the Worker. An end-to-end test lead is still to be sent from a normal browser.
-- Inclusive Inventions site: Pages project `inclusive-inventions` (repo `inclusive-inventions-website`, staging with `PUBLIC_NOINDEX=1`). Its origin is added to the Worker's `ALLOWED_ORIGINS`, and its hostname to the Turnstile widget.
+- Inclusive Inventions site: Pages project `inclusive-inventions` (repo `inclusive-inventions-website`, staging with `PUBLIC_NOINDEX=1`). Its origin is added to the Worker's `ALLOWED_ORIGINS`, and its hostname to the Turnstile widget. The owner bought `inclusiveinventions.com` and `inclusiveinventions.co.uk` through Cloudflare Registrar on 15 Dec. `www.inclusiveinventions.com` is the main address; the apex and both .co.uk hosts 301 to it.
 
 ## Outstanding (by phase, details in `IMPLEMENTATION_PLAN.md`)
 
