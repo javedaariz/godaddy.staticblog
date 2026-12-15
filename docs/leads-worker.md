@@ -21,14 +21,17 @@ A visual lead dashboard comes with the admin portal (Phase 6, behind Cloudflare 
 curl -H "Authorization: Bearer $ADMIN_TOKEN" https://inclusive-leads.<your-subdomain>.workers.dev/api/leads
 ```
 
-## Set up (owner, about 15 minutes, free)
+## Set up
 
-1. Cloudflare dashboard > Turnstile > Add widget: hostnames `www.suggestionsblog.co.uk` and `suggestionsblog.co.uk`, mode Managed. Copy the **site key** and **secret key**.
-2. On your PC, in `leads-worker/`: `npm ci`, `npx wrangler login`, `npx wrangler d1 create inclusive-leads`. Note the database id.
-3. `npx wrangler secret put ADMIN_TOKEN` (paste a random string of 32+ characters, e.g. from a password manager), then `npx wrangler secret put TURNSTILE_SECRET`. Optional: `npx wrangler secret put NOTIFY_WEBHOOK` (an https webhook, e.g. a Slack or Discord incoming webhook).
-4. GitHub repo > Settings > Secrets and variables > Actions: secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`; variable `CF_LEADS_D1_DATABASE_ID`. Run Actions > Deploy leads worker.
-5. Variables for the site: `PUBLIC_ENQUIRY_ACTION=https://inclusive-leads.<your-subdomain>.workers.dev/leads` and `PUBLIC_TURNSTILE_SITE_KEY=<site key>`. The next deploy points the form at the worker; the privacy policy switches its wording automatically.
-6. Send a test enquiry from the live site and check it with the `curl` command above, then delete it.
+Done in the Cloudflare dashboard on 15 Dec 2026:
+- Turnstile widget `suggestionsblog-enquiry` (Managed, hostname `suggestionsblog.co.uk`, which covers `www`). Site key `0x4AAAAAAGwzUSJGiHZa7EQy` (public). The secret key stays in Cloudflare.
+- D1 database `inclusive-leads` (id in `wrangler.toml`), with `migrations/0001_init.sql` applied through the D1 console and recorded in `d1_migrations`, so `wrangler d1 migrations apply` starts at 0002.
+
+Still to do:
+1. Deploy the worker: Workers & Pages > Create > Import a repository > `godaddy.staticblog`, root directory `leads-worker`, deploy command `npx wrangler deploy`, build watch path `leads-worker/*`. (Or the GitHub workflow: secrets `CLOUDFLARE_API_TOKEN` with Workers Scripts: Edit and D1: Edit, and `CLOUDFLARE_ACCOUNT_ID`.)
+2. Owner only, in the worker's Settings > Variables and secrets: `ADMIN_TOKEN` (random 32+ characters from a password manager) and `TURNSTILE_SECRET` (Turnstile > suggestionsblog-enquiry > secret key). Optional `NOTIFY_WEBHOOK`.
+3. Site variables (Pages project settings and GitHub Actions variables): `PUBLIC_ENQUIRY_ACTION=https://inclusive-leads.<your-subdomain>.workers.dev/leads` and `PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGwzUSJGiHZa7EQy`. Set them only after step 2, or the form's submissions will be refused.
+4. Send a test enquiry and check it with the `curl` command above, then delete it.
 
 After the DNS move, uncomment the `routes` line in `wrangler.toml` so the worker answers on `https://www.suggestionsblog.co.uk/api/leads` (same origin) and update `PUBLIC_ENQUIRY_ACTION`.
 
