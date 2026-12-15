@@ -1,4 +1,18 @@
 ---
 import SectionHub from '../../components/SectionHub.astro';
+import AiToolDirectory from '../../components/AiToolDirectory.astro';
+import { aiCategories } from '../../data/ai-tools.ts';
+import { liveTools, populatedCategories, audienceRoutes } from '../../lib/ai-tools.ts';
+const tools = liveTools();
+const cats = populatedCategories();
 ---
-<SectionHub k="ai-tools" />
+<SectionHub k="ai-tools" hasListing={tools.length > 0}>
+  <nav class="chips" aria-label="Browse AI tools" style="margin-top:1.5rem">
+    <a class="chip" href="/ai-tools/free/">Free AI tools</a>
+    {audienceRoutes.map((r) => <a class="chip" href={`/ai-tools/${r.slug}/`}>{r.title.replace('AI tools ', '')}</a>)}
+    <a class="chip" href="/ai-tools/categories/">All categories</a>
+    <a class="chip" href="/compare/">Compare tools</a>
+  </nav>
+  <AiToolDirectory tools={tools} heading="AI tools directory" />
+  {cats.length > 0 && <p class="small muted">Categories with checked tools: {cats.map((c, i) => <>{i > 0 && ', '}<a href={`/ai-tools/categories/${c}/`}>{aiCategories[c].label}</a></>)}.</p>}
+</SectionHub>

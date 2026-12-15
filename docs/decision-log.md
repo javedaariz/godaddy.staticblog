@@ -43,4 +43,7 @@
 | D34 | 2026-12-15 | Both sites static Astro; server features in Cloudflare Workers + D1 | Proposed | Needs D1/D2 (B1 in `PROJECT_STATUS.md`) |
 | D35 | 2026-12-15 | Cloudflare D1 preferred over Supabase for runtime data | Proposed | Supabase free projects pause after 1 week of inactivity |
 | D36 | 2026-12-15 | Directory data stays as schema-validated files in Git; runtime data in D1 | Proposed | |
-| D37 | 2026-12-15 | Brief routes that duplicate existing pages become aliases (redirects), not moves | Proposed | Keeps indexed URLs |
+| D37 | 2026-12-15 | Brief routes that duplicate existing pages become aliases (redirects), not moves; `/compare/` is a new AI tools comparison page | Adopted | Keeps indexed URLs |
+| D38 | 2026-12-15 | AI tool prices kept in the provider's published currency, never converted | Adopted | |
+| D39 | 2026-12-15 | AI tool records are built only when published with sources, verified date, confirmed features and a limitation | Adopted | Enforced by `validateAiTool` |
+| D40 | 2026-12-15 | robots.txt keeps allowing all crawlers until the owner decides on AI training agents | Proposed | See `AI_SEARCH_OPTIMISATION.md` |

@@ -19,4 +19,9 @@ export const pages = [
   { name: 'privacy', path: '/privacy/' },
   { name: 'ask', path: '/ask/' },
   { name: 'about', path: '/about/' },
+  { name: 'AI tool', path: '/ai-tools/claude/' },
+  { name: 'AI tool list', path: '/ai-tools/free/' },
+  { name: 'AI categories', path: '/ai-tools/categories/' },
+  { name: 'AI compare', path: '/compare/?tools=n8n,zapier' },
+  { name: 'cookie policy', path: '/cookie-policy/' },
 ];

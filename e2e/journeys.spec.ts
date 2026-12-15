@@ -113,3 +113,40 @@ test.describe('Old URLs', () => {
     });
   }
 });
+
+test.describe('AI tools directory', () => {
+  test('filters narrow the list and the count updates', async ({ page }) => {
+    await page.goto('/ai-tools/');
+    const dir = page.locator('[data-ai-dir]');
+    const visible = dir.locator('[data-tool]:visible');
+    const before = await visible.count();
+    expect(before).toBeGreaterThan(1);
+    await dir.getByLabel('Open source').check();
+    await expect(visible).toHaveCount(1);
+    await expect(dir.locator('[data-ai-count]')).toContainText(`1 tool of ${before}`);
+  });
+
+  test('ticking tools builds a compare link capped at four', async ({ page }) => {
+    await page.goto('/ai-tools/');
+    const boxes = page.locator('[data-ai-dir] [data-compare]');
+    for (let i = 0; i < 4; i++) await boxes.nth(i).check();
+    await expect(boxes.nth(4)).toBeDisabled();
+    await expect(page.locator('[data-compare-link]')).toHaveAttribute('href', /^\/compare\/\?tools=([a-z0-9-]+,){3}[a-z0-9-]+$/);
+  });
+
+  test('compare link shows only the chosen tools and ignores unknown ones', async ({ page }) => {
+    await page.goto('/compare/?tools=n8n,zapier,not-a-tool');
+    await expect(page.locator('thead th[data-col]:visible')).toHaveCount(2);
+    await expect(page.locator('[data-cmp-status]')).toContainText('Comparing 2');
+    await expect(page.locator('[data-cmp-link]')).toHaveAttribute('href', '/compare/?tools=n8n,zapier');
+  });
+
+  test('tool page shows research label, sources and no rating', async ({ page }) => {
+    await page.goto('/ai-tools/n8n/');
+    await expect(page.getByText('Research-based, not hands-on tested.')).toBeVisible();
+    await expect(page.locator('h2', { hasText: 'Sources' })).toBeVisible();
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(ld.join(' ')).toContain('SoftwareApplication');
+    expect(ld.join(' ')).not.toMatch(/aggregateRating|ratingValue/);
+  });
+});

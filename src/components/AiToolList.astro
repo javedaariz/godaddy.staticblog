@@ -1,0 +1,31 @@
+---
+// Shared layout for AI tool listing pages (category, audience, free). Indexed only when it
+// lists at least one live tool, like the other hubs.
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import AiToolDirectory from './AiToolDirectory.astro';
+import type { AiTool } from '../data/ai-tools.ts';
+import { site } from '../data/site';
+interface Props { title: string; heading: string; lead: string; description: string; path: string; tools: AiTool[]; crumbs?: { name: string; href: string }[] }
+const { title, heading, lead, description, path, tools, crumbs = [] } = Astro.props;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: heading,
+  itemListElement: tools.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(`/ai-tools/${t.slug}/`, site.url).href, name: t.name })),
+};
+---
+<Base title={title} description={description} noindex={tools.length === 0} jsonLd={tools.length ? [ld] : []}>
+  <section class="niche-hero" style="--h:248">
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: 'AI Tools', href: '/ai-tools/' }, ...crumbs, { name: title, href: path }]} />
+      <h1 class="page-title">{heading}</h1>
+      <p class="lead">{lead}</p>
+      <p class="small muted">Listed alphabetically. Every entry is research-based from the provider’s own pages, with the date we checked. Commission never affects what is listed or the order. <a href="/editorial-policy/">How we research</a>.</p>
+    </div>
+  </section>
+  <div class="wrap">
+    {tools.length ? <AiToolDirectory tools={tools} /> : <section class="block"><p class="soon">No tools here have been verified yet. They are being researched and will appear once their facts and prices are checked.</p></section>}
+    <slot />
+  </div>
+</Base>

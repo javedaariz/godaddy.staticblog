@@ -1,0 +1,26 @@
+---
+// One AI tool in a directory grid. Facts only: no ratings or scores.
+import type { AiTool } from '../data/ai-tools.ts';
+import { aiCategories } from '../data/ai-tools.ts';
+import { priceSummary, filterTokens } from '../lib/ai-tools.ts';
+import { fmtDate } from '../lib/format.ts';
+interface Props { tool: AiTool }
+const { tool: t } = Astro.props;
+---
+<li class="ai-card" data-tool={t.slug} data-tokens={filterTokens(t)} data-text={`${t.name} ${t.provider} ${t.description} ${t.features.join(' ')}`.toLowerCase()}>
+  <span class="badge">{aiCategories[t.category].label}</span>
+  <h3><a href={`/ai-tools/${t.slug}/`}>{t.name}</a></h3>
+  <p class="small muted">{t.provider}</p>
+  <p class="small">{t.description}</p>
+  <p class="price small">{priceSummary(t)}</p>
+  <div>
+    {t.openSource === true && <span class="ai-tag">Open source</span>}
+    {(t.deployment.includes('local') || t.deployment.includes('self-hosted')) && <span class="ai-tag">Can run privately</span>}
+    {t.api === true && <span class="ai-tag">API</span>}
+  </div>
+  <p class="meta">{t.assessment === 'hands-on' ? 'Hands-on tested' : 'Research-based, not hands-on tested'}{t.lastVerified && <> · checked {fmtDate(new Date(t.lastVerified))}</>}</p>
+  <div class="ai-actions">
+    <a href={`/ai-tools/${t.slug}/`}>Details</a>
+    <label class="xsmall"><input type="checkbox" data-compare value={t.slug} /> Compare</label>
+  </div>
+</li>

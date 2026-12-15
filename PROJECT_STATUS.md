@@ -1,6 +1,6 @@
 # Project status: Inclusive Inventions digital business ecosystem
 
-Last updated: 15 December 2026 (Phase 1 of the expanded brief).
+Last updated: 15 December 2026 (Phase 2 of the expanded brief in progress).
 Brief: the "Inclusive Inventions – AI Digital Business Ecosystem" master prompt (two websites, shared automation platform, four repositories).
 
 This file is the resume point. Update it at the end of every working session.
@@ -47,6 +47,17 @@ Everything here was run in this session, not copied from older docs.
 - Feature branch `claude/ecosystem-phase-1` with this file, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `COST_ESTIMATE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ENVIRONMENT_SETUP.md`.
 - Free-tier limits for the proposed backend checked on official pages (see `COST_ESTIMATE.md`).
 
+## Phase 2 (branch `claude/ecosystem-phase-2`)
+
+Done and tested:
+- AI tool data model with the brief's fields (`src/data/ai-tools.ts`), 19-category taxonomy, validator.
+- Records researched from official pages on 15 Dec 2026. Published: Claude, GitHub Copilot, n8n, Zapier, Ollama. Held in research (prices not readable on their pages): ChatGPT, Make, Perplexity. Cursor not added: its pricing URL redirected to another company's site when checked, so it needs a manual check.
+- Pages: `/ai-tools/` directory with filters (search, category, audience, free, paid, API, local/self-hosted, open source) and compare ticks; `/ai-tools/<tool>/` with SoftwareApplication data (no ratings); `/ai-tools/categories/` and per-category pages; `/ai-tools/free/`; four audience pages; `/compare/` (up to four tools, shareable link, works without JavaScript); `/cookie-policy/`; `/newsletter/` and `/deals/` (noindex until live or verified); `/llms.txt`; seven alias redirects.
+- `SEO_STRATEGY.md`, `AI_SEARCH_OPTIMISATION.md`.
+- Tests: unit 140 passed (16 new for the directory); type check 0 errors; build 149 HTML files, 0 broken links, SEO check 75 indexable / 16 noindex / 0 problems; Playwright 215 passed, 1 skipped (desktop and mobile, axe in light and dark, 4 new directory journeys).
+
+Not done in Phase 2: `/accounting-software/`, `/crm-software/`, `/web-hosting/` (no verified content yet), more tool records, homepage "featured AI tools" block, IndexNow (Phase 7).
+
 ## Outstanding (by phase, details in `IMPLEMENTATION_PLAN.md`)
 
 - Phase 2: AI tools directory and its routes (`/ai-tools/free/`, `/ai-tools/for-*`, `/ai-tools/categories/`, `/compare/`), route aliases from the brief, `/calculators/`, `/digital-products/`, `/guides/`, `/newsletter/`, `/cookie-policy/`.
@@ -78,7 +89,10 @@ Existing decisions D0–D32: `docs/decision-log.md`. New in this phase:
 | D34 | Keep Astro static for public pages of both sites. Server features go in Cloudflare Workers + D1 (already used by the analytics worker), not a separate ASP.NET or Node server | Proposed (needs B1) |
 | D35 | Prefer Cloudflare D1 over Supabase for leads, clicks and admin data: same account as hosting, free plan has no inactivity pause, already in the codebase. Supabase pauses free projects after 1 week of inactivity, which would break lead capture on a quiet site | Proposed |
 | D36 | Directory data stays as typed, validated files in Git (built into static pages, fast and indexable). "Database-driven" is met by a schema-validated data layer; runtime data (clicks, leads, orders) lives in D1 | Proposed |
-| D37 | Routes from the brief that duplicate existing URLs (`/affiliate-disclosure`, `/privacy-policy`, `/business-software`, `/calculators`, `/digital-products`, `/compare`) become 301 aliases to the existing pages, not moves, so indexed URLs keep their rankings | Proposed |
+| D37 | Routes from the brief that duplicate existing URLs (`/affiliate-disclosure`, `/privacy-policy`, `/business-software`, `/developer-tools`, `/calculators`, `/digital-products`, `/guides`) redirect to the existing pages, not moves, so indexed URLs keep their rankings. `/compare/` became a new AI tools comparison page instead of an alias | Adopted (Phase 2) |
+| D38 | AI tool prices are stored and shown in the currency the provider publishes (USD, EUR, GBP), never converted | Adopted |
+| D39 | A tool record is built into pages only when `editorial: published`, with sources, a verified date, confirmed features and at least one limitation; enforced by `validateAiTool` and tests | Adopted |
+| D40 | robots.txt keeps allowing all crawlers, including AI search and training agents, until the owner decides otherwise (`AI_SEARCH_OPTIMISATION.md`) | Proposed |
 
 ## Risks
 
@@ -91,7 +105,7 @@ Existing decisions D0–D32: `docs/decision-log.md`. New in this phase:
 ## Next actions
 
 1. Owner: decide hosting (B1). Recommendation: Cloudflare Pages for both sites, Workers + D1 for server features.
-2. Claude: Phase 2, starting with the AI tools directory data model and pages on this branch (works on either host).
+2. Claude: finish Phase 2 (more verified tool records, homepage featured tools), then Phase 3 (Inclusive Inventions site).
 3. Owner: turn on branch protection for `main` (B7).
 
 ## Documentation map
@@ -109,8 +123,8 @@ The brief's required documents, and where each lives today.
 | DOMAIN_AND_DNS_GUIDE.md | | Phase 3/7 |
 | AFFILIATE_ONBOARDING.md | | Phase 4 |
 | AI_AUTOMATION_GUIDE.md | | Phase 5 (automation repo) |
-| SEO_STRATEGY.md | `docs/url-migration-plan.md` (partial) | Phase 2 |
-| AI_SEARCH_OPTIMISATION.md | | Phase 2 |
+| SEO_STRATEGY.md | `SEO_STRATEGY.md` | New (Phase 2) |
+| AI_SEARCH_OPTIMISATION.md | `AI_SEARCH_OPTIMISATION.md` | New (Phase 2) |
 | CONTENT_STRATEGY.md | `docs/content-calendar.md`, `editorial/briefs/` (30 briefs) | Phase 4 (60 topics) |
 | SECURITY.md | `SECURITY.md`, `docs/security-review.md`, `docs/security-and-privacy.md` | New policy file |
 | TEST_REPORT.md | `docs/testing-report.md` | Exists; refreshed each phase |

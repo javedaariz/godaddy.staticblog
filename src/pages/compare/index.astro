@@ -1,0 +1,79 @@
+---
+// Compare up to four AI tools side by side. Every live tool is rendered into one static table
+// (readable without JavaScript); the script shows only the columns named in ?tools=a,b,c,d,
+// so a comparison is saved and shared as a link. No server, nothing stored.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { aiCategories, audiences } from '../../data/ai-tools.ts';
+import { liveTools, priceSummary, formatPrice } from '../../lib/ai-tools.ts';
+import { fmtDate } from '../../lib/format.ts';
+import '../../styles/ai-tools.css';
+const tools = liveTools();
+const yn = (v: boolean | null) => (v === null ? 'Not confirmed' : v ? 'Yes' : 'No');
+const rows: [string, (t: (typeof tools)[number]) => string][] = [
+  ['Category', (t) => aiCategories[t.category].label],
+  ['Provider', (t) => t.provider],
+  ['Price summary', (t) => priceSummary(t)],
+  ['Plans', (t) => (t.plans.length ? t.plans.map((p) => `${p.name}: ${formatPrice(p)}`).join('; ') : 'Not confirmed')],
+  ['Free plan', (t) => yn(t.freePlan ?? (t.plans.some((p) => p.price === 0) ? true : null))],
+  ['API', (t) => yn(t.api)],
+  ['Open source', (t) => yn(t.openSource)],
+  ['Runs locally or self-hosted', (t) => yn(t.deployment.includes('local') || t.deployment.includes('self-hosted'))],
+  ['Suited to', (t) => t.audiences.map((a) => audiences[a]).join(', ')],
+  ['Limitations', (t) => t.limitations.join(' ')],
+  ['Assessment', (t) => (t.assessment === 'hands-on' ? 'Hands-on tested' : 'Research-based')],
+  ['Last checked', (t) => (t.lastVerified ? fmtDate(new Date(t.lastVerified)) : 'Not confirmed')],
+];
+---
+<Base title="Compare AI tools side by side" description="Compare up to four AI tools on confirmed features, published prices, free plans, API access, privacy and limitations. Share the comparison as a link.">
+  <div class="wrap page" style="max-width:72rem">
+    <Breadcrumbs items={[{ name: 'AI Tools', href: '/ai-tools/' }, { name: 'Compare', href: '/compare/' }]} />
+    <h1 class="page-title">Compare AI tools</h1>
+    <p class="lead">Pick up to four tools. The table only shows facts confirmed on each provider’s own pages; anything we could not confirm says so. Prices stay in the currency the provider publishes.</p>
+    <form class="cmp-pick" data-cmp-form action="/compare/" method="get">
+      <fieldset style="border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem">
+        <legend class="small" style="font-weight:650;margin-bottom:.4rem">Tools to compare (up to four)</legend>
+        {tools.map((t) => <label class="small"><input type="checkbox" name="t" value={t.slug} data-cmp-box /> {t.name}</label>)}
+      </fieldset>
+      <button class="btn sm" type="submit">Compare</button>
+    </form>
+    <p class="small muted" aria-live="polite" data-cmp-status>Showing all {tools.length} tools. Tick up to four to narrow the table.</p>
+    <p class="small" data-cmp-share hidden>Share this comparison: <a href="/compare/" data-cmp-link>link</a> <button type="button" class="linkish" data-cmp-copy>Copy link</button></p>
+    <div class="compare-wrap">
+      <table class="compare cmp-table">
+        <caption class="sr">AI tools compared</caption>
+        <thead><tr><th scope="col">Fact</th>{tools.map((t) => <th scope="col" data-col={t.slug}><a href={`/ai-tools/${t.slug}/`}>{t.name}</a></th>)}</tr></thead>
+        <tbody>{rows.map(([label, fn]) => <tr><th scope="row">{label}</th>{tools.map((t) => <td data-col={t.slug} class="small">{fn(t)}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:1rem">Looking for business software comparisons (accounting, invoicing, phones, cars)? See <a href="/comparisons/">all comparisons</a>.</p>
+  </div>
+</Base>
+<script>
+  import { parseCompare } from '../../lib/ai-tools.ts';
+  const cols = [...document.querySelectorAll<HTMLElement>('[data-col]')];
+  const all = [...new Set(cols.map((c) => c.dataset.col!))];
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('[data-cmp-box]')];
+  const status = document.querySelector<HTMLElement>('[data-cmp-status]')!;
+  const share = document.querySelector<HTMLElement>('[data-cmp-share]')!;
+  const link = document.querySelector<HTMLAnchorElement>('[data-cmp-link]')!;
+  const params = new URLSearchParams(location.search);
+  // Accept ?tools=a,b and the no-JS form's ?t=a&t=b.
+  const raw = params.get('tools') ?? params.getAll('t').join(',');
+  const render = (picked: string[]) => {
+    for (const c of cols) c.hidden = picked.length > 0 && !picked.includes(c.dataset.col!);
+    for (const b of boxes) { b.checked = picked.includes(b.value); b.disabled = !b.checked && picked.length >= 4; }
+    status.textContent = picked.length ? `Comparing ${picked.length} of ${all.length} tools.` : `Showing all ${all.length} tools. Tick up to four to narrow the table.`;
+    const href = picked.length ? `/compare/?tools=${picked.join(',')}` : '/compare/';
+    link.href = href;
+    link.textContent = new URL(href, location.origin).href;
+    share.hidden = picked.length === 0;
+    history.replaceState(null, '', href);
+  };
+  const known = new Set(all);
+  render(parseCompare(raw).filter((s) => known.has(s)));
+  for (const b of boxes) b.addEventListener('change', () => render(boxes.filter((x) => x.checked).map((x) => x.value).slice(0, 4)));
+  document.querySelector('[data-cmp-copy]')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link.href); status.textContent = 'Link copied.'; } catch { status.textContent = 'Copy blocked: select the link and copy it.'; }
+  });
+</script>

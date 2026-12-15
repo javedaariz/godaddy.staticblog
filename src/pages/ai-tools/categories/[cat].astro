@@ -1,0 +1,13 @@
+---
+// One page per category that has at least one live tool. Empty categories get no page.
+import AiToolList from '../../../components/AiToolList.astro';
+import { aiCategories, type AiCategory } from '../../../data/ai-tools.ts';
+import { liveTools, inCategory, populatedCategories } from '../../../lib/ai-tools.ts';
+export function getStaticPaths() {
+  return populatedCategories().map((cat) => ({ params: { cat } }));
+}
+const cat = Astro.params.cat as AiCategory;
+const c = aiCategories[cat];
+const tools = liveTools().filter((t) => inCategory(t, cat));
+---
+<AiToolList title={c.label} heading={c.label} lead={c.blurb} description={`${c.label} compared on confirmed features, published pricing and limitations, with sources and check dates.`} path={`/ai-tools/categories/${cat}/`} tools={tools} crumbs={[{ name: 'Categories', href: '/ai-tools/categories/' }]} />
