@@ -105,3 +105,11 @@ test('compare links accept at most four known live tools', () => {
   assert.deepEqual(parseCompare(null), []);
   assert.deepEqual(parseCompare('<script>'), []);
 });
+
+test('added records: Gemini, ElevenLabs and Notion are live with sourced prices', () => {
+  const live = liveTools().map((t) => t.slug);
+  for (const s of ['gemini', 'elevenlabs', 'notion']) assert.ok(live.includes(s), s);
+  const el = aiTools.find((t) => t.slug === 'elevenlabs')!;
+  assert.ok(el.plans.every((p) => p.source.url.startsWith('https://elevenlabs.io/')));
+  assert.ok(populatedCategories().includes('voice'));
+});

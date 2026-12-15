@@ -17,6 +17,9 @@ const ollamaRepo = src('Ollama on GitHub', 'https://github.com/ollama/ollama');
 const chatgptPricing = src('ChatGPT pricing', 'https://chatgpt.com/pricing');
 const makePricing = src('Make pricing', 'https://www.make.com/en/pricing');
 const perplexityPro = src('Perplexity Pro', 'https://www.perplexity.ai/pro');
+const geminiPlans = src('Google AI plans', 'https://gemini.google/subscriptions/', '2026-12-04');
+const elevenPricing = src('ElevenLabs pricing', 'https://elevenlabs.io/pricing');
+const notionPricing = src('Notion pricing', 'https://www.notion.com/pricing');
 
 export const aiTools: AiTool[] = [
   {
@@ -121,6 +124,84 @@ export const aiTools: AiTool[] = [
     privacy: { trainsOnInputsByDefault: null, trainingOptOut: null, dpa: null, notes: 'Local use runs on your own hardware. Cloud features, if used, have their own terms.', policyUrl: null },
     commercialUse: 'The Ollama software is MIT-licensed. Each model has its own licence, which decides commercial use.',
     sources: [src('Ollama home page', 'https://ollama.com/'), ollamaRepo], lastVerified: D, assessment: 'research',
+    alternatives: [], editorial: 'published',
+  },
+  {
+    slug: 'gemini', name: 'Google Gemini', provider: 'Google', website: 'https://gemini.google/',
+    category: 'chatbots', alsoIn: ['research', 'productivity'],
+    description: 'Google\'s AI assistant, free with a Google Account, with Google AI Plus, Pro and Ultra plans that also add storage, and per-seat business plans.',
+    features: [
+      'Free with a Google Account, including Deep Research, Gemini Live and Canvas',
+      'Paid personal plans (Google AI Plus, Pro, Ultra) raise usage limits and add Google storage',
+      'Gemini in Gmail and Docs through Google Workspace business plans',
+      'Google AI Studio for developers, with no cost to start; the Gemini API is billed by usage',
+    ],
+    plans: [
+      { name: 'Free', price: 0, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: 'With a Google Account; 15 GB storage', source: geminiPlans },
+      { name: 'Google AI Plus', price: 499, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '400 GB storage', source: geminiPlans },
+      { name: 'Google AI Pro', price: 1999, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '5 TB storage', source: geminiPlans },
+      { name: 'Google AI Ultra (from)', price: 9999, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: 'A higher tier is listed at $199.99/month', source: geminiPlans },
+      { name: 'Gemini with Google Workspace (from)', price: 1400, currency: 'USD', billing: 'month', perUser: true, includesTax: null, source: geminiPlans },
+      { name: 'Gemini Enterprise (from)', price: 3000, currency: 'USD', billing: 'month', perUser: true, includesTax: null, source: geminiPlans },
+    ],
+    freePlan: true, freeTrial: null,
+    platforms: ['web', 'api'], api: true, integrations: [],
+    audiences: ['individuals', 'students', 'business', 'developers'], deployment: ['cloud'], openSource: false,
+    advantages: ['The free plan already includes Deep Research', 'Paid personal plans bundle Google storage, which may replace a separate Google One plan'],
+    limitations: ['Prices were read from the US version of the page; UK prices may differ', 'Usage limits are described relative to other plans rather than as fixed numbers'],
+    privacy: noPrivacy, commercialUse: null,
+    sources: [geminiPlans], lastVerified: '2026-12-04', assessment: 'research',
+    alternatives: ['claude', 'chatgpt'], editorial: 'published',
+  },
+  {
+    slug: 'elevenlabs', name: 'ElevenLabs', provider: 'ElevenLabs', website: 'https://elevenlabs.io/',
+    category: 'voice', alsoIn: [],
+    description: 'AI voice generator for text-to-speech and voice work, priced by monthly credits, with a free plan and a commercial licence from the Starter plan up.',
+    features: [
+      'Free plan with 10,000 credits a month',
+      'Paid plans from Starter to Business, with more credits on each',
+      'Commercial licence included from the Starter plan',
+      'Yearly billing is offered on paid plans',
+    ],
+    plans: [
+      { name: 'Free', price: 0, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '10,000 credits/month', source: elevenPricing },
+      { name: 'Starter', price: 600, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '30,000 credits/month; $60/year billed yearly', source: elevenPricing },
+      { name: 'Creator', price: 2200, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '121,000 credits/month; $220/year billed yearly', source: elevenPricing },
+      { name: 'Pro', price: 9900, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '600,000 credits/month', source: elevenPricing },
+      { name: 'Scale', price: 29900, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '1.8M credits/month', source: elevenPricing },
+      { name: 'Business', price: 99000, currency: 'USD', billing: 'month', perUser: false, includesTax: null, note: '6M credits/month', source: elevenPricing },
+    ],
+    freePlan: true, freeTrial: null,
+    platforms: ['web'], api: null, integrations: [],
+    audiences: ['content-creators', 'business', 'developers'], deployment: ['cloud'], openSource: false,
+    advantages: ['A free plan lets you test voices before paying', 'Commercial licence starts at the lowest paid plan'],
+    limitations: ['The free plan does not list a commercial licence, so check before using its output in paid work', 'Introductory discounts on the pricing page are temporary; the prices here are the regular ones'],
+    privacy: noPrivacy, commercialUse: 'Commercial licence included from the Starter plan, according to the pricing page.',
+    sources: [elevenPricing], lastVerified: D, assessment: 'research',
+    alternatives: [], editorial: 'published',
+  },
+  {
+    slug: 'notion', name: 'Notion', provider: 'Notion Labs', website: 'https://www.notion.com/',
+    category: 'productivity', alsoIn: ['business-software'],
+    description: 'Workspace for notes, documents and databases, priced per seat, with Notion AI credits included in the Business plan.',
+    features: [
+      'Free plan',
+      'Plus plan includes a trial of Notion AI',
+      'Business plan includes 1,500 Standard and 500 Select AI credits per seat each month',
+      'Enterprise adds Notion Agent, Custom Agents, Notion Notetaker and zero data retention with AI providers',
+    ],
+    plans: [
+      { name: 'Free', price: 0, currency: 'USD', billing: 'month', perUser: true, includesTax: null, source: notionPricing },
+      { name: 'Plus', price: 1000, currency: 'USD', billing: 'month', perUser: true, includesTax: null, note: 'The page does not say whether this is the monthly or yearly-billed rate', source: notionPricing },
+      { name: 'Business', price: 2000, currency: 'USD', billing: 'month', perUser: true, includesTax: null, note: 'The page does not say whether this is the monthly or yearly-billed rate', source: notionPricing },
+    ],
+    freePlan: true, freeTrial: null,
+    platforms: ['web'], api: null, integrations: [],
+    audiences: ['business', 'individuals', 'students'], deployment: ['cloud'], openSource: false,
+    advantages: ['A free plan covers basic notes and documents', 'AI credits come with each Business seat rather than as a separate add-on'],
+    limitations: ['AI on the Plus plan is a trial only', 'Yearly billing saves up to 20%, but the page does not show which rate the listed prices are'],
+    privacy: noPrivacy, commercialUse: null,
+    sources: [notionPricing], lastVerified: D, assessment: 'research',
     alternatives: [], editorial: 'published',
   },
   // ---- Researching: not built until the gaps are filled from official pages ----
