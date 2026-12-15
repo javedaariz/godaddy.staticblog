@@ -7,7 +7,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk,https://suggestionsblog.pages.dev,https://inclusive-inventions.pages.dev"
+ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk,https://suggestionsblog.pages.dev,https://inclusive-inventions.pages.dev,https://www.inclusiveinventions.com,https://inclusiveinventions.com"
 LEAD_RETENTION_DAYS = "730"
 # Max submissions per visitor per hour (visitor = daily-salted hash of the IP; the IP is never stored).
 RATE_LIMIT_PER_HOUR = "5"
