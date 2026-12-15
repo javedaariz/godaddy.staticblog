@@ -84,3 +84,7 @@ Options A and B from `docs/phase-6-future-options.md`, no backend:
 - **Email me this result** (optional): appears only when `PUBLIC_RESULTS_EMAIL_ACTION` is set. Requires a consent tick, has a honeypot, sends only a plain-text summary and the link. Privacy policy text appears with it.
 - New event `result_shared` (`tool`, `method`: link, print or email) to measure the Phase 6 go thresholds.
 - Fixed: with the strict CSP, the enquiry and spreadsheet email forms could not have sent once switched on. The enquiry form's endpoint origin is now added to `connect-src` at build time; the spreadsheet form submits natively.
+
+## Ecosystem brief, Phase 1 (15 December 2026)
+
+The owner replaced the brief with the "Inclusive Inventions – AI Digital Business Ecosystem" prompt. Phase numbering restarts under that brief; the resume point is now `PROJECT_STATUS.md` at the repo root. Phase 1 (audit, recovery branch `backup/pre-ecosystem-2026-12-15`, architecture, plan, costs, security policy) is on `claude/ecosystem-phase-1`.
