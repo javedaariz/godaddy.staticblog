@@ -75,11 +75,14 @@ Done and tested:
 - Zone `suggestionsblog.co.uk` added on the Free plan, status pending: **nameservers are still GoDaddy's** (`ns49/ns50.domaincontrol.com`), so nothing live has changed. Cloudflare's nameservers would be `edward.ns.cloudflare.com` and `margaret.ns.cloudflare.com`. Bot preference sync to robots.txt and site insight sharing were left off.
 - DNS scan matches public DNS: 4 GitHub Pages A records on the apex, `www` CNAME to `javedaariz.github.io`, `_dmarc` TXT, Google site verification TXT, GoDaddy `_domainconnect` CNAME. No MX records exist, so no email service depends on this zone today.
 - Turnstile widget and D1 `inclusive-leads` created; see `docs/leads-worker.md` for what is left.
+- **Cut-over done (15 Dec 2026).** The owner switched the nameservers at GoDaddy to Cloudflare and the zone went active at 12:34 UTC. `www.suggestionsblog.co.uk` and the apex are Pages custom domains, and a Redirect Rule sends the apex to `www` (301, query string kept). The original DNS records are saved for rollback. The GitHub Pages workflow still runs but no longer serves the domain.
+- Leads Worker `inclusive-leads` is deployed by Workers Builds, with the `ADMIN_TOKEN` and `TURNSTILE_SECRET` secrets set. The Pages variables `PUBLIC_ENQUIRY_ACTION` and `PUBLIC_TURNSTILE_SITE_KEY` are set, so the live form posts to the Worker. An end-to-end test lead is still to be sent from a normal browser.
+- Inclusive Inventions site: Pages project `inclusive-inventions` (repo `inclusive-inventions-website`, staging with `PUBLIC_NOINDEX=1`). Its origin is added to the Worker's `ALLOWED_ORIGINS`, and its hostname to the Turnstile widget.
 
 ## Outstanding (by phase, details in `IMPLEMENTATION_PLAN.md`)
 
 - Phase 2: AI tools directory and its routes (`/ai-tools/free/`, `/ai-tools/for-*`, `/ai-tools/categories/`, `/compare/`), route aliases from the brief, `/calculators/`, `/digital-products/`, `/guides/`, `/newsletter/`, `/cookie-policy/`.
-- Phase 3: Inclusive Inventions corporate site (new repository).
+- Phase 3: Inclusive Inventions corporate site: built in `inclusive-inventions-website`, staging on Cloudflare Pages; domain still to choose and buy.
 - Phase 4: more calculators, AFFILIATE_ONBOARDING.md, Stripe test mode.
 - Phase 5: `inclusive-ai-automation` repository (agents, provider abstraction, approval queue).
 - Phase 6: admin portal, lead management.
@@ -91,7 +94,7 @@ Done and tested:
 | --- | --- | --- | --- |
 | B1 | **Resolved 15 Dec: owner chose Cloudflare.** Remaining: owner sets up the Cloudflare account, Pages project and DNS cut-over (`DOMAIN_AND_DNS_GUIDE.md`); cut-over itself needs a go-ahead. Original issue: GitHub Pages serves static files only: no admin login, lead storage, payments, subscriptions or webhooks, and no real 301s or security headers. The brief's preferred setup (Cloudflare Pages/Workers) needs the `suggestionsblog.co.uk` DNS moved or pointed at Cloudflare | Phases 3 (lead forms with server validation), 4 (checkout), 6 (admin), private repo | Owner approval |
 | B2 | **Repository visibility.** The brief asks for private repos; `godaddy.staticblog` is public. Private GitHub Pages needs a paid GitHub plan, so making it private today would take the site offline. Safe order: move hosting (B1), then make it private | Storing commission rates or any business data in Git | Owner approval |
-| B3 | **New repositories.** Creating `inclusive-inventions-website`, `inclusive-ai-automation`, `inclusive-inventions-infrastructure` is authorised by the brief and will be done when each phase starts, so they don't sit empty | Phases 3, 5, 7 | None (Claude) |
+| B3 | **New repositories.** `inclusive-inventions-website` created by the owner on 15 Dec. Still to create: `inclusive-ai-automation`, `inclusive-inventions-infrastructure` is authorised by the brief and will be done when each phase starts, so they don't sit empty | Phases 3, 5, 7 | None (Claude) |
 | B4 | Company details: registration number, registered office, VAT status, ICO fee status | Legal pages, footers, checkout | Owner |
 | B5 | Accounts: Cloudflare, Stripe (test mode), Google Search Console, Bing Webmaster Tools, affiliate networks, email provider | Phases 4–8 | Owner |
 | B6 | Domain for Inclusive Inventions (availability and price check, then purchase) | Phase 3 go-live (the site can be built and previewed first) | Claude researches, owner buys |
