@@ -5,7 +5,9 @@
 // - With no service but a contact email, it opens the visitor's email app instead.
 // - With neither, it is hidden on the live site and shown only in development, clearly marked.
 import { site } from '../data/site';
-import { budgetRanges, LIMITS } from '../lib/enquiry.ts';
+import { budgetRanges, timelines, contactMethods, LIMITS } from '../lib/enquiry.ts';
+const turnstileKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+const turnstile = /^[0-9A-Za-z_-]{10,100}$/.test(turnstileKey) ? turnstileKey : '';
 interface Props { services: { slug: string; title: string }[]; selected?: string; uid?: string }
 const { services, selected, uid = 'enq' } = Astro.props;
 const action = site.enquiryAction;
@@ -14,6 +16,7 @@ const mode = action ? 'service' : email ? 'mailto' : 'off';
 const show = mode !== 'off' || import.meta.env.DEV;
 ---
 {show ? (
+  <>
   <form
     class:list={['ask-form', 'enquiry-form', { 'dev-only': mode === 'off' }]}
     method="post"
@@ -58,6 +61,22 @@ const show = mode !== 'off' || import.meta.env.DEV;
       <small class="err" id={`${uid}-budget-err`} hidden></small>
     </div>
     <div class="field">
+      <label for={`${uid}-timeline`}>When do you want to start? <span class="muted">(optional)</span></label>
+      <select id={`${uid}-timeline`} name="timeline" aria-describedby={`${uid}-timeline-err`}>
+        <option value="">Choose a timeline</option>
+        {Object.entries(timelines).map(([k, v]) => <option value={k}>{v}</option>)}
+      </select>
+      <small class="err" id={`${uid}-timeline-err`} hidden></small>
+    </div>
+    <div class="field">
+      <label for={`${uid}-contact`}>How should we contact you? <span class="muted">(optional)</span></label>
+      <select id={`${uid}-contact`} name="contact" aria-describedby={`${uid}-contact-err`}>
+        <option value="">Email is fine</option>
+        {Object.entries(contactMethods).map(([k, v]) => <option value={k}>{v}</option>)}
+      </select>
+      <small class="err" id={`${uid}-contact-err`} hidden></small>
+    </div>
+    <div class="field">
       <label for={`${uid}-desc`}>What do you need help with?</label>
       <textarea id={`${uid}-desc`} name="description" rows="5" maxlength={LIMITS.descriptionMax} required aria-describedby={`${uid}-desc-note ${uid}-desc-err`}></textarea>
       <small class="muted" id={`${uid}-desc-note`}><strong>Do not include</strong> passwords, access keys, source code or customer personal data. Describe the situation instead.</small>
@@ -67,12 +86,17 @@ const show = mode !== 'off' || import.meta.env.DEV;
       <label for={`${uid}-website`}>Leave this empty</label>
       <input id={`${uid}-website`} name="website" tabindex="-1" autocomplete="off" />
     </div>
+    <input type="hidden" name="page" value={Astro.url.pathname} />
+    <input type="hidden" name="elapsed" value="" />
+    {turnstile && mode === 'service' && <div class="cf-turnstile" data-sitekey={turnstile} data-theme="auto"></div>}
     <label class="check small"><input type="checkbox" name="marketing" value="yes" /> Also send me the occasional newsletter (optional, you can unsubscribe at any time)</label>
     <button class="btn" type="submit">Send enquiry</button>
     <p class="small" role="status" aria-live="polite" data-enquiry-status></p>
     <small class="muted">We use these details only to reply to your enquiry and, if it goes ahead, to provide the service. See the <a href="/privacy/">privacy policy</a>.</small>
     {mode === 'off' && <small>DEV PREVIEW ONLY: set PUBLIC_ENQUIRY_ACTION (form service URL) or PUBLIC_CONTACT_EMAIL. Hidden on the live site until then.</small>}
   </form>
+  {turnstile && mode === 'service' && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  </>
 ) : (
   <p class="notice">Enquiries are not open yet. Please check back soon.</p>
 )}
@@ -84,10 +108,12 @@ const show = mode !== 'off' || import.meta.env.DEV;
     const services: string[] = JSON.parse(form.dataset.services || '[]');
     const status = form.querySelector<HTMLElement>('[data-enquiry-status]')!;
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    const fields = ['name', 'email', 'company', 'service', 'budget', 'description'] as const;
+    const fields = ['name', 'email', 'company', 'service', 'budget', 'timeline', 'contact', 'description'] as const;
     const started = performance.now();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const elapsedField = form.elements.namedItem('elapsed') as HTMLInputElement | null;
+      if (elapsedField) elapsedField.value = String(Math.round(performance.now() - started));
       const d = new FormData(form);
       const entry = Object.fromEntries([...d.entries()].map(([k, v]) => [k, String(v)])) as unknown as Enquiry;
       const r = validateEnquiry(entry, services, { elapsedMs: performance.now() - started });
@@ -104,13 +130,21 @@ const show = mode !== 'off' || import.meta.env.DEV;
       if (!r.ok) { first?.focus(); return; }
       if (mode === 'off') { status.className = 'small no'; status.textContent = 'Not connected yet (development preview).'; return; }
       if (mode === 'mailto') {
-        const body = ['name', 'email', 'company', 'service', 'budget', 'description'].map((k) => `${k}: ${d.get(k) ?? ''}`).join('\n');
+        const body = ['name', 'email', 'company', 'service', 'budget', 'timeline', 'contact', 'description'].map((k) => `${k}: ${d.get(k) ?? ''}`).join('\n');
         location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent('Enquiry: ' + d.get('service'))}&body=${encodeURIComponent(body)}`;
         return;
       }
       btn.disabled = true; status.className = 'small'; status.textContent = 'Sending…';
       try {
         const res = await fetch(form.action, { method: 'POST', body: d, headers: { Accept: 'application/json' } });
+        if (res.status === 429) { btn.disabled = false; status.className = 'small no'; status.textContent = 'Too many enquiries from this connection. Please try again in an hour, or email us.'; return; }
+        if (res.status === 400 || res.status === 422) {
+          const body = await res.json().catch(() => ({})) as { errors?: Record<string, string> };
+          btn.disabled = false; status.className = 'small no';
+          status.textContent = Object.values(body.errors ?? {})[0] ?? 'Please check the form and try again.';
+          (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
+          return;
+        }
         if (!res.ok) throw new Error(String(res.status));
         status.className = 'small ok';
         status.textContent = 'Thanks, your enquiry has been sent. We will reply by email within 2 working days.';

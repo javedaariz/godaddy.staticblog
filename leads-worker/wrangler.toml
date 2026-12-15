@@ -1,0 +1,44 @@
+# Lead capture for SuggestionsBlog and the Inclusive Inventions site (Cloudflare Workers + D1, free plan).
+# Separate from the analytics worker so personal data sits in its own database with its own secrets.
+# Setup: docs/leads-worker.md
+name = "inclusive-leads"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk"
+LEAD_RETENTION_DAYS = "730"
+# Max submissions per visitor per hour (visitor = daily-salted hash of the IP; the IP is never stored).
+RATE_LIMIT_PER_HOUR = "5"
+# Secrets (never in this file):
+#   npx wrangler secret put ADMIN_TOKEN        long random string for the lead API
+#   npx wrangler secret put TURNSTILE_SECRET   from Cloudflare dashboard > Turnstile
+#   npx wrangler secret put NOTIFY_WEBHOOK     optional https URL that receives "new lead" pings (no lead content)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "inclusive-leads"
+# Replace with the id printed by `npx wrangler d1 create inclusive-leads`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Once suggestionsblog.co.uk is on Cloudflare, serve the worker on the site itself (same origin,
+# no CORS) by uncommenting:
+# routes = [{ pattern = "www.suggestionsblog.co.uk/api/leads*", zone_name = "suggestionsblog.co.uk" }]
+
+# Daily at 03:30 UTC: delete leads past LEAD_RETENTION_DAYS and old rate-limit rows.
+[triggers]
+crons = ["30 3 * * *"]
+
+[env.dev]
+name = "inclusive-leads-dev"
+[env.dev.vars]
+ALLOWED_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321"
+LEAD_RETENTION_DAYS = "730"
+RATE_LIMIT_PER_HOUR = "50"
+ALLOW_NO_TURNSTILE = "true"
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "inclusive-leads"
+database_id = "00000000-0000-0000-0000-000000000000"

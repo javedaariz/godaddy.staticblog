@@ -58,6 +58,17 @@ Done and tested:
 
 Not done in Phase 2: `/accounting-software/`, `/crm-software/`, `/web-hosting/` (no verified content yet), more tool records, homepage "featured AI tools" block, IndexNow (Phase 7).
 
+## Cloudflare foundation (branch `claude/cloudflare-foundation`)
+
+Done and tested:
+- `leads-worker/`: Cloudflare Worker + D1 for enquiries. Server-side validation shared with the site, credential refusal, Turnstile, per-visitor rate limit with no IP stored, lead pipeline statuses, admin API (token), CSV export, deletion, audit table, 730-day retention cron, optional webhook with no personal data. Docs: `docs/leads-worker.md`.
+- Enquiry form: timeline and contact-method fields, Turnstile widget and CSP entries only when a site key is set, server error messages shown, elapsed-time field for the server.
+- Privacy policy switches its enquiry wording when the form posts to our own worker.
+- `public/_headers` (HSTS, frame-ancestors, nosniff, referrer and permissions policies, immutable asset caching).
+- Workflows: Deploy to Cloudflare Pages (production on main, previews on PRs) and Deploy leads worker; both do nothing until the secrets are set. CI type-checks the worker.
+- `DOMAIN_AND_DNS_GUIDE.md`: DNS export, Pages project, zone setup, cut-over, verification, rollback.
+- Tests: 153 unit tests pass (13 new for the worker); worker run end to end on local D1 with `wrangler dev`; type check 0 errors; build 0 broken links, SEO 0 problems.
+
 ## Outstanding (by phase, details in `IMPLEMENTATION_PLAN.md`)
 
 - Phase 2: AI tools directory and its routes (`/ai-tools/free/`, `/ai-tools/for-*`, `/ai-tools/categories/`, `/compare/`), route aliases from the brief, `/calculators/`, `/digital-products/`, `/guides/`, `/newsletter/`, `/cookie-policy/`.
@@ -71,7 +82,7 @@ Not done in Phase 2: `/accounting-software/`, `/crm-software/`, `/web-hosting/` 
 
 | # | Blocker | Blocks | Who |
 | --- | --- | --- | --- |
-| B1 | **Hosting and backend decision (D1/D2).** GitHub Pages serves static files only: no admin login, lead storage, payments, subscriptions or webhooks, and no real 301s or security headers. The brief's preferred setup (Cloudflare Pages/Workers) needs the `suggestionsblog.co.uk` DNS moved or pointed at Cloudflare | Phases 3 (lead forms with server validation), 4 (checkout), 6 (admin), private repo | Owner approval |
+| B1 | **Resolved 15 Dec: owner chose Cloudflare.** Remaining: owner sets up the Cloudflare account, Pages project and DNS cut-over (`DOMAIN_AND_DNS_GUIDE.md`); cut-over itself needs a go-ahead. Original issue: GitHub Pages serves static files only: no admin login, lead storage, payments, subscriptions or webhooks, and no real 301s or security headers. The brief's preferred setup (Cloudflare Pages/Workers) needs the `suggestionsblog.co.uk` DNS moved or pointed at Cloudflare | Phases 3 (lead forms with server validation), 4 (checkout), 6 (admin), private repo | Owner approval |
 | B2 | **Repository visibility.** The brief asks for private repos; `godaddy.staticblog` is public. Private GitHub Pages needs a paid GitHub plan, so making it private today would take the site offline. Safe order: move hosting (B1), then make it private | Storing commission rates or any business data in Git | Owner approval |
 | B3 | **New repositories.** Creating `inclusive-inventions-website`, `inclusive-ai-automation`, `inclusive-inventions-infrastructure` is authorised by the brief and will be done when each phase starts, so they don't sit empty | Phases 3, 5, 7 | None (Claude) |
 | B4 | Company details: registration number, registered office, VAT status, ICO fee status | Legal pages, footers, checkout | Owner |
@@ -86,8 +97,8 @@ Existing decisions D0–D32: `docs/decision-log.md`. New in this phase:
 | ID | Decision | Status |
 | --- | --- | --- |
 | D33 | Reuse `javedaariz/godaddy.staticblog` as the "suggestionsblog" repository (brief §4: reuse, don't duplicate). Renaming it is optional and cosmetic | Adopted |
-| D34 | Keep Astro static for public pages of both sites. Server features go in Cloudflare Workers + D1 (already used by the analytics worker), not a separate ASP.NET or Node server | Proposed (needs B1) |
-| D35 | Prefer Cloudflare D1 over Supabase for leads, clicks and admin data: same account as hosting, free plan has no inactivity pause, already in the codebase. Supabase pauses free projects after 1 week of inactivity, which would break lead capture on a quiet site | Proposed |
+| D34 | Keep Astro static for public pages of both sites. Server features go in Cloudflare Workers + D1 (already used by the analytics worker), not a separate ASP.NET or Node server | Adopted (owner chose Cloudflare, 15 Dec) |
+| D35 | Use Cloudflare D1 over Supabase for leads, clicks and admin data: same account as hosting, free plan has no inactivity pause, already in the codebase. Supabase pauses free projects after 1 week of inactivity, which would break lead capture on a quiet site | Adopted |
 | D36 | Directory data stays as typed, validated files in Git (built into static pages, fast and indexable). "Database-driven" is met by a schema-validated data layer; runtime data (clicks, leads, orders) lives in D1 | Proposed |
 | D37 | Routes from the brief that duplicate existing URLs (`/affiliate-disclosure`, `/privacy-policy`, `/business-software`, `/developer-tools`, `/calculators`, `/digital-products`, `/guides`) redirect to the existing pages, not moves, so indexed URLs keep their rankings. `/compare/` became a new AI tools comparison page instead of an alias | Adopted (Phase 2) |
 | D38 | AI tool prices are stored and shown in the currency the provider publishes (USD, EUR, GBP), never converted | Adopted |

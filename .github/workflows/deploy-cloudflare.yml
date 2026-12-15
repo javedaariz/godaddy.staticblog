@@ -1,0 +1,71 @@
+name: Deploy to Cloudflare Pages
+# Builds the site and uploads it to Cloudflare Pages. Runs alongside the GitHub Pages deploy until
+# the DNS cut-over (DOMAIN_AND_DNS_GUIDE.md); the custom domain decides which one visitors see.
+# - Push to main: production deployment of the Pages project.
+# - Pull request from this repository: a preview deployment with its own URL (shown in the summary).
+# Does nothing until these are set (Settings > Secrets and variables > Actions):
+#   Secret   CLOUDFLARE_API_TOKEN        token with "Cloudflare Pages: Edit" only
+#   Secret   CLOUDFLARE_ACCOUNT_ID
+#   Variable CF_PAGES_PROJECT            the Pages project name, e.g. suggestionsblog
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cf-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # Fork pull requests never see secrets; skip them rather than fail.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+    steps:
+      - name: Skip until Cloudflare is set up
+        id: ready
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || ! [[ "$PROJECT" =~ ^[a-z0-9-]{1,58}$ ]]; then
+            echo "Cloudflare secrets or CF_PAGES_PROJECT not set: nothing deployed. See DOMAIN_AND_DNS_GUIDE.md." >> "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.ready.outputs.go == 'true'
+        with: { node-version: 22, cache: npm }
+      - if: steps.ready.outputs.go == 'true'
+        run: npm ci
+      - if: steps.ready.outputs.go == 'true'
+        run: npm run build
+        env:
+          PUBLIC_NEWSLETTER_ACTION: ${{ vars.PUBLIC_NEWSLETTER_ACTION }}
+          PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
+          PUBLIC_ASK_ACTION: ${{ vars.PUBLIC_ASK_ACTION }}
+          PUBLIC_ENQUIRY_ACTION: ${{ vars.PUBLIC_ENQUIRY_ACTION }}
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
+          PUBLIC_SPREADSHEET_FORM_ACTION: ${{ vars.PUBLIC_SPREADSHEET_FORM_ACTION }}
+          PUBLIC_NEWSLETTER_DOUBLE_OPT_IN: ${{ vars.PUBLIC_NEWSLETTER_DOUBLE_OPT_IN }}
+          PUBLIC_NEWSLETTER_PROVIDER: ${{ vars.PUBLIC_NEWSLETTER_PROVIDER }}
+          PUBLIC_WAITLIST_ACTION: ${{ vars.PUBLIC_WAITLIST_ACTION }}
+          PUBLIC_RESULTS_EMAIL_ACTION: ${{ vars.PUBLIC_RESULTS_EMAIL_ACTION }}
+          PUBLIC_ANALYTICS_PROVIDER: ${{ vars.PUBLIC_ANALYTICS_PROVIDER }}
+          PUBLIC_PLAUSIBLE_DOMAIN: ${{ vars.PUBLIC_PLAUSIBLE_DOMAIN }}
+          PUBLIC_PLAUSIBLE_SRC: ${{ vars.PUBLIC_PLAUSIBLE_SRC }}
+          PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
+          PUBLIC_ANALYTICS_ENDPOINT: ${{ vars.PUBLIC_ANALYTICS_ENDPOINT }}
+      - name: Upload to Cloudflare Pages
+        if: steps.ready.outputs.go == 'true'
+        env:
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+        run: |
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch="$BRANCH" --commit-hash="$GITHUB_SHA" | tee deploy.log
+          url=$(grep -Eo 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1 || true)
+          echo "Deployed **$BRANCH** to Cloudflare Pages: ${url:-see the Cloudflare dashboard}" >> "$GITHUB_STEP_SUMMARY"

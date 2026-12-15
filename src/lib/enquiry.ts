@@ -10,6 +10,19 @@ export const budgetRanges: Record<string, string> = {
   'not-sure': 'Not sure yet',
 };
 
+export const timelines: Record<string, string> = {
+  asap: 'As soon as possible',
+  '1-3-months': 'In 1 to 3 months',
+  '3-6-months': 'In 3 to 6 months',
+  exploring: 'Just exploring',
+};
+
+export const contactMethods: Record<string, string> = {
+  email: 'Email',
+  phone: 'Phone call',
+  video: 'Video call',
+};
+
 export interface Enquiry {
   name: string;
   email: string;
@@ -17,6 +30,10 @@ export interface Enquiry {
   service: string;
   budget: string;
   description: string;
+  /** Optional: when the work should start (key of `timelines`). */
+  timeline?: string;
+  /** Optional: how to get in touch (key of `contactMethods`). */
+  contact?: string;
   /** Honeypot field: hidden from people, often filled by bots. */
   website?: string;
 }
@@ -76,6 +93,9 @@ export function validateEnquiry(e: Enquiry, services: string[], opts: { elapsedM
   else if (description.length > LIMITS.descriptionMax) errors.description = `Keep it under ${LIMITS.descriptionMax} characters. We can go into detail on a call.`;
   else if ((description.match(/https?:\/\//gi) ?? []).length > LIMITS.links) errors.description = `Please include no more than ${LIMITS.links} links.`;
   else if (looksLikeSecret(description)) errors.description = 'This looks like it contains a password, key or connection string. Please remove it: never send credentials through this form.';
+
+  if (e.timeline && !(e.timeline in timelines)) errors.timeline = 'Choose a timeline from the list.';
+  if (e.contact && !(e.contact in contactMethods)) errors.contact = 'Choose a contact method from the list.';
 
   return { ok: !spam && Object.keys(errors).length === 0, spam, errors };
 }

@@ -29,6 +29,10 @@ const analyticsOrigin = (() => {
   }
 })();
 
+// Cloudflare Turnstile (spam check on the enquiry form) loads a script and an iframe from
+// challenges.cloudflare.com, so both are allowed only when a site key is configured.
+const turnstile = /^[0-9A-Za-z_-]{10,100}$/.test(String(env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim()) ? ['https://challenges.cloudflare.com'] : [];
+
 // Keep every page marked noindex (empty hubs, planned products, 404) out of the sitemap.
 // The sitemap is written after all pages are built, so the filter reads the generated HTML.
 const isNoindex = (page) => {
@@ -99,9 +103,10 @@ export default defineConfig({
         "form-action 'self' https:",
         "base-uri 'self'",
         "object-src 'none'",
+        ...(turnstile.length ? [`frame-src ${turnstile.join(' ')}`] : []),
         "upgrade-insecure-requests",
       ],
-      scriptDirective: { resources: ["'self'", 'https://plausible.io', 'https://static.cloudflareinsights.com'] },
+      scriptDirective: { resources: ["'self'", 'https://plausible.io', 'https://static.cloudflareinsights.com', ...turnstile] },
       styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] },
     },
   },
