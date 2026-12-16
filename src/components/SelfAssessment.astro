@@ -1,0 +1,77 @@
+---
+// A scored self-assessment. The question set and scoring live in src/lib/assessment.ts; this
+// renders the questions as radio groups and the results panel. Each radio's value is the points
+// for that answer. Nothing is sent anywhere except the anonymous "calculator completed" count.
+import ResultActions from './ResultActions.astro';
+import type { Assessment } from '../lib/assessment.ts';
+interface Props { assessment: Assessment; label: string; scoreLabel: string }
+const { assessment: a, label, scoreLabel } = Astro.props;
+---
+<div class="calc-grid">
+  <form class="calc-form" data-assess={a.id} data-track-complete="calculator_completed" data-track-tool={a.id} novalidate aria-label={label}>
+    <p class="assess-progress" data-assess-progress aria-live="polite">0 of {a.questions.length} answered</p>
+    {a.dimensions.map((d) => (
+      <section aria-labelledby={`${a.id}-${d.id}-h`}>
+        <h2 class="h3" id={`${a.id}-${d.id}-h`}>{d.name}</h2>
+        {a.questions.filter((q) => q.dimension === d.id).map((q) => (
+          <fieldset class="assess-q">
+            <legend>{q.text}</legend>
+            {q.help && <p class="small muted">{q.help}</p>}
+            {q.options.map((o, i) => (
+              <label class="opt"><input type="radio" name={q.id} value={String(o.points)} id={`${a.id}-${q.id}-${i}`} /> <span>{o.label}</span></label>
+            ))}
+          </fieldset>
+        ))}
+      </section>
+    ))}
+    <button type="reset" class="btn ghost">Clear my answers</button>
+  </form>
+
+  <section class="roi-out" aria-live="polite" aria-labelledby={`${a.id}-res-h`}>
+    <h2 id={`${a.id}-res-h`} class="h3">Your result</h2>
+    <div data-assess-out data-score-label={scoreLabel}><p class="muted">Answer every question to see your score. Your answers stay in your browser.</p></div>
+    <ResultActions tool={a.id as 'ai-readiness' | 'modernisation'} link={false} email={false} />
+  </section>
+</div>
+
+<script>
+  import { aiReadiness, modernisation, scoreAssessment, type Answers } from '../lib/assessment.ts';
+  const sets = { [aiReadiness.id]: aiReadiness, [modernisation.id]: modernisation };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  document.querySelectorAll<HTMLFormElement>('form[data-assess]').forEach((form) => {
+    const a = sets[form.dataset.assess!];
+    if (!a) return;
+    const root = form.parentElement!;
+    const out = root.querySelector<HTMLElement>('[data-assess-out]')!;
+    const progress = form.querySelector<HTMLElement>('[data-assess-progress]')!;
+    const scoreLabel = out.dataset.scoreLabel || 'Score';
+    const run = () => {
+      const answers: Answers = {};
+      for (const q of a.questions) {
+        const el = form.querySelector<HTMLInputElement>(`input[name="${q.id}"]:checked`);
+        answers[q.id] = el ? Number(el.value) : undefined;
+      }
+      const r = scoreAssessment(a, answers);
+      progress.textContent = `${r.answered} of ${r.total} answered`;
+      if (!r.complete || r.overall === null || !r.band) {
+        out.innerHTML = `<p class="muted">Answer every question to see your score (${r.total - r.answered} to go). Your answers stay in your browser.</p>`;
+        return;
+      }
+      const bars = r.dimensions.map((d) => `<li><span>${esc(d.dimension.name)}: <strong>${d.score}</strong> / 100</span><div class="bar" aria-hidden="true"><span style="width:${d.score}%"></span></div></li>`).join('');
+      const pri = r.priorities.length
+        ? `<h3 class="h4">Where to start</h3><ol>${r.priorities.map((p) => `<li><strong>${esc(p.dimension.name)}.</strong> ${esc(p.dimension.advice)}</li>`).join('')}</ol>`
+        : '<p>No area stands out as needing attention first.</p>';
+      out.innerHTML = `
+        <dl class="roi-cards"><div class="roi-card cash"><dt>${esc(scoreLabel)}</dt><dd>${r.overall} / 100<small>${esc(r.band.title)}</small></dd></div></dl>
+        <p>${esc(r.band.summary)}</p>
+        ${pri}
+        <h3 class="h4">By area</h3>
+        <ul class="assess-bars">${bars}</ul>`;
+      const ra = root.querySelector<HTMLElement>('[data-result-actions]');
+      if (ra) ra.dataset.summary = `${scoreLabel}: ${r.overall}/100, ${r.band.title}.\n` + r.dimensions.map((d) => `${d.dimension.name}: ${d.score}/100`).join('\n');
+    };
+    form.addEventListener('change', run);
+    form.addEventListener('reset', () => setTimeout(run, 0));
+    run();
+  });
+</script>

@@ -66,7 +66,7 @@ test('registry never stores commission data', () => {
 });
 
 test('ranking and pricing code cannot see affiliate data', () => {
-  for (const f of ['../src/lib/pricing.ts', '../src/lib/software-finder.ts', '../src/data/scoring.ts', '../src/data/software-plans.ts', '../src/data/products.ts', '../src/data/finder-plans.ts', '../src/lib/roi.ts']) {
+  for (const f of ['../src/lib/pricing.ts', '../src/lib/software-finder.ts', '../src/data/scoring.ts', '../src/data/software-plans.ts', '../src/data/products.ts', '../src/data/finder-plans.ts', '../src/lib/roi.ts', '../src/lib/ai-api-cost.ts', '../src/lib/assessment.ts']) {
     // Code only: comments may explain the rule.
     const code = readFileSync(new URL(f, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
     assert.doesNotMatch(code, /affiliate|outbound/i, `${f} must not reference affiliate data`);

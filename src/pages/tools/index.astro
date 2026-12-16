@@ -5,9 +5,12 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 const business = [
   { name: '12-month software cost calculator', href: '/tools/software-cost-calculator/', desc: 'Compare what software really costs over a year: introductory offers, annual billing, extra users, add-ons and VAT. Includes a free spreadsheet.', badge: 'Business' },
   { name: 'AI and automation ROI calculator', href: '/tools/ai-automation-roi-calculator/', desc: 'Will an automation pay for itself? Separates the value of time saved from real cash savings, with payback and first-year return.', badge: 'Business' },
+  { name: 'AI API cost calculator', href: '/tools/ai-api-cost-calculator/', desc: 'Monthly cost of Claude, GPT or Gemini at your usage, and every listed model compared side by side. Prices from the providers\' own pages, dated.', badge: 'AI' },
+  { name: 'AI readiness assessment', href: '/tools/ai-readiness-assessment/', desc: 'Thirteen questions on use cases, data, processes, people, governance and systems. A score out of 100 and the two things to work on first.', badge: 'AI' },
+  { name: 'Software modernisation assessment', href: '/tools/software-modernisation-assessment/', desc: 'How urgently an older application needs attention: support and security, speed of change, skills, business fit and running costs.', badge: 'Business' },
   { name: 'Software Finder', href: '/find/?niche=software', desc: 'Accounting, invoicing and booking plans that meet your must-haves within budget, ranked by published weights, with first-year, post-offer and per-user costs.', badge: 'Business' },
 ];
-const planned = ['IT contractor rate calculator', 'AI model usage cost calculator', 'Legacy application migration cost estimator', 'Cloud vs on-premises cost calculator', 'Business automation readiness assessment'];
+const planned = ['IT contractor rate calculator', 'Cloud hosting cost estimator', 'Website development cost estimator', 'AI agent implementation cost estimator', 'Legacy application migration cost estimator'];
 const other = [
   ['Loan EMI calculator', '/loan_emi_calculator.html', 'Estimate monthly repayments on a loan.'],
   ['Currency converter', '/currency_converter.html', 'Convert between currencies. Fetches live rates from a third-party service.'],
@@ -20,7 +23,7 @@ const other = [
   ['Scientific calculator', '/calculator_scientific.html', 'Trigonometry, powers and logs.'],
 ];
 ---
-<Base title="Free tools and calculators" description="Free business tools for UK small businesses: a 12-month software cost calculator and a budget finder, plus everyday calculators. No sign-up needed.">
+<Base title="Free tools and calculators" description="Free business tools for UK small businesses: software and AI cost calculators, AI readiness and modernisation assessments, and a software finder. No sign-up needed.">
   <div class="wrap">
     <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }]} />
     <header class="article-head">

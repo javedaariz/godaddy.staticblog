@@ -16,6 +16,14 @@ const lines = [
   '',
   'Priority: 1 = do first. Search demand is "not researched" until checked in a keyword tool; we do not estimate it.',
   '',
+  `${briefs.length} topics in total.`,
+  '',
+  '## First to write',
+  '',
+  'The priority 1 briefs, in order. They support the free tools, the main comparisons and the services, and every one can be fully sourced from official pages or our own tests. Drafts are written to `status: draft` and are never published without review.',
+  '',
+  ...briefs.filter((b) => b.priority === 1).map((b, i) => `${i + 1}. [${b.title}](../editorial/briefs/${b.slug}.md) (${name(String(b.targetMonth))})`),
+  '',
 ];
 for (const m of months) {
   lines.push(`## ${name(m)}`, '', '| P | Title | Type | Section | Status | Evidence needed |', '| --- | --- | --- | --- | --- | --- |');

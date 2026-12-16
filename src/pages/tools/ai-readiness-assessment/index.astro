@@ -1,0 +1,52 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import SelfAssessment from '../../../components/SelfAssessment.astro';
+import { aiReadiness as a } from '../../../lib/assessment.ts';
+import { site } from '../../../data/site';
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AI business readiness assessment',
+  url: `${site.url}/tools/ai-readiness-assessment/`,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (runs in the browser)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+---
+<Base title="AI business readiness assessment" description={`A free ${a.questions.length}-question check of whether your business is ready to use AI: use cases, data, processes, people, governance and systems, with a score and where to start.`} jsonLd={[ld]}>
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }, { name: 'AI readiness assessment', href: '/tools/ai-readiness-assessment/' }]} />
+    <header class="article-head">
+      <p class="eyebrow">Free tool</p>
+      <h1 class="page-title">AI business readiness assessment</h1>
+      <p class="lead-text">{a.questions.length} questions, about five minutes. You get a score out of 100, a score for each of {a.dimensions.length} areas, and the two things to work on first. No sign-up, and your answers stay in your browser.</p>
+    </header>
+
+    <SelfAssessment assessment={a} label="AI readiness questions" scoreLabel="AI readiness" />
+
+    <section class="block prose" id="method">
+      <h2>How it is scored</h2>
+      <ol>
+        <li>Each answer scores 0 to 3 points. The first answer in each list scores 0 and the last scores 3.</li>
+        <li>Each area's score is its points as a share of the most it could score, out of 100.</li>
+        <li>The overall score is the average of the {a.dimensions.length} area scores, so an area with more questions does not count for more.</li>
+        <li>Bands: {a.bands.map((b, i) => `${b.title} (${b.min}${i === 0 ? ' and above' : `–${a.bands[i - 1].min - 1}`})`).join('; ')}.</li>
+        <li>"Where to start" shows up to two areas scoring under 67, lowest first.</li>
+      </ol>
+      <h3>Limits</h3>
+      <ul>
+        <li>It is a self-assessment: the result is only as accurate as the answers. It is a starting point for a conversation, not an audit.</li>
+        <li>It does not assess legal or regulatory duties. If you handle personal data, read the <a href="https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/" rel="noopener" data-outbound="official" data-product="ico">ICO's guidance on AI and data protection</a>.</li>
+        <li>The areas and weights are our own judgement, based on common reasons small-business AI projects stall. They are not an industry standard.</li>
+      </ul>
+      <h3>Next steps</h3>
+      <ul>
+        <li><a href="/tools/ai-automation-roi-calculator/">AI and automation ROI calculator</a>: check a specific idea pays for itself</li>
+        <li><a href="/tools/ai-api-cost-calculator/">AI API cost calculator</a>: what a model would cost at your usage</li>
+        <li><a href="/automation/">How to pick your first automation</a></li>
+        <li><a href="/services/automation-assessment/">Automation assessment</a> or <a href="/services/private-ai-assessment/">private AI assessment</a>: if you'd like help with the next step</li>
+      </ul>
+    </section>
+  </div>
+</Base>

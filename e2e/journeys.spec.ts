@@ -45,6 +45,46 @@ test.describe('AI Automation ROI calculator', () => {
   });
 });
 
+test.describe('AI API cost calculator', () => {
+  test('prices the default model, compares every model and handles custom prices', async ({ page }) => {
+    await page.goto('/tools/ai-api-cost-calculator/');
+    const out = page.locator('[data-api-out]');
+    // 4,400 requests: 8.8M in × $2 + 2.2M out × $10 = $39.60, +20% = $47.52
+    await expect(out).toContainText('$47.52');
+    await expect(page.locator('[data-api-compare] tbody tr')).toHaveCount(11);
+    await page.selectOption('#api-model', 'claude-haiku-5-5');
+    await expect(page.locator('#api-inprice')).toHaveValue('0.1');
+    await page.fill('#api-inprice', '3');
+    await expect(page.locator('#api-model')).toHaveValue('custom');
+    await page.fill('#api-requestsPerDay', '1.5');
+    await expect(page.locator('#api-requestsPerDay-err')).toBeVisible();
+    await expect(out).toContainText('Check the highlighted fields');
+  });
+});
+
+test.describe('Self-assessments', () => {
+  test('AI readiness scores only once every question is answered', async ({ page }) => {
+    await page.goto('/tools/ai-readiness-assessment/');
+    const out = page.locator('[data-assess-out]');
+    const groups = page.locator('form[data-assess] fieldset.assess-q');
+    const n = await groups.count();
+    expect(n).toBe(13);
+    for (let i = 0; i < n - 1; i++) await groups.nth(i).locator('input[type=radio]').last().check();
+    await expect(out).toContainText('1 to go');
+    await groups.nth(n - 1).locator('input[type=radio]').last().check();
+    await expect(out).toContainText('100 / 100');
+    await expect(out).toContainText('Ready to scale');
+  });
+
+  test('modernisation: all healthy answers give a low urgency', async ({ page }) => {
+    await page.goto('/tools/software-modernisation-assessment/');
+    const groups = page.locator('form[data-assess] fieldset.assess-q');
+    const n = await groups.count();
+    for (let i = 0; i < n; i++) await groups.nth(i).locator('input[value="0"]').check();
+    await expect(page.locator('[data-assess-out]')).toContainText('Low priority');
+  });
+});
+
 test.describe('Software cost calculator', () => {
   test('can add a plan and rejects an invalid user count', async ({ page }) => {
     await page.goto('/tools/software-cost-calculator/');

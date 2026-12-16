@@ -73,8 +73,9 @@ const briefs = readdirSync(dir).filter((f) => f.endsWith('.md'));
 const types = ['review', 'comparison', 'best-of', 'alternatives', 'pricing-guide', 'tutorial', 'case-study', 'developer-tutorial', 'architecture-guide', 'guide', 'tool-landing'];
 const fm = (f: string) => parse(readFileSync(`${dir}/${f}`, 'utf8').split('---')[1]);
 
-test('there are 30 briefs and all are valid', () => {
-  assert.equal(briefs.length, 30);
+test('there are at least 60 briefs, 15 of them priority 1, and all are valid', () => {
+  assert.ok(briefs.length >= 60, `${briefs.length} briefs`);
+  assert.equal(briefs.filter((f) => fm(f).priority === 1).length, 15);
   for (const f of briefs) {
     const b = fm(f);
     assert.ok(b.title && b.question && b.audience, f);
