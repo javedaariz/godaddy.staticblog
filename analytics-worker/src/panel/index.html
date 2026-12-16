@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Visitor analytics · Suggestions Blog</title>
+  <title>Visitor analytics · {{SITE_NAME}}</title>
   <link rel="stylesheet" href="/admin/app.css">
   <script type="module" src="/admin/app.js"></script>
 </head>
@@ -12,7 +12,7 @@
   <section id="signin" class="signin" hidden>
     <form id="signin-form" class="card signin-card">
       <h1>Visitor analytics</h1>
-      <p class="muted">Suggestions Blog admin panel. Sign in with the admin token you set with <code>wrangler secret put ADMIN_TOKEN</code>.</p>
+      <p class="muted">{{SITE_NAME}} admin panel. Sign in with the admin token you set with <code>wrangler secret put ADMIN_TOKEN</code>.</p>
       <label for="token">Admin token</label>
       <input id="token" name="token" type="password" autocomplete="current-password" required minlength="24">
       <button type="submit" class="btn primary">Sign in</button>
@@ -27,7 +27,7 @@
         <span class="logo" aria-hidden="true">S</span>
         <div>
           <strong>Visitor analytics</strong>
-          <span class="muted small">suggestionsblog.co.uk</span>
+          <span class="muted small">{{SITE_HOST}}</span>
         </div>
       </div>
       <nav class="tabs" role="tablist" aria-label="Sections">

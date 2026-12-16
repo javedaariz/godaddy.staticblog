@@ -98,3 +98,11 @@ Headless browsers are counted as bots, so use a normal browser.
 - `analytics-worker/src/panel/`: the admin panel (HTML, JS and CSS served by the worker).
 - `analytics-worker/migrations/`: database tables.
 - `src/scripts/analytics.ts`: the site's beacon and opt-out; `src/lib/analytics.ts`: configuration and the event allow-list shared by both.
+
+## Inclusive Inventions (second site)
+
+The same worker code runs a second time as **`inclusive-analytics`**, with its own D1 database (`inclusive-analytics`, created 16 Dec 2026), so the two sites' figures never mix. Its settings are the `[env.inclusive]` block in `analytics-worker/wrangler.toml`.
+
+- Deployed by Cloudflare Workers Builds from this repository: root directory `/analytics-worker`, deploy command `npx wrangler d1 migrations apply DB --remote --env inclusive && npx wrangler deploy --env inclusive`.
+- Its admin panel is at `https://inclusive-analytics.suggestionsblog-analytics.workers.dev/admin/` and needs its own `ADMIN_TOKEN` secret on that worker.
+- The site sends beacons when the Pages variable `PUBLIC_ANALYTICS_ENDPOINT` is set to the worker's URL.

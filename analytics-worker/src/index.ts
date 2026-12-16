@@ -16,12 +16,22 @@ import panelHtml from './panel/index.html';
 import panelJs from './panel/app.js.txt';
 import panelCss from './panel/app.css.txt';
 
+const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The panel page with this deployment's site name and main host filled in. */
+function panelFor(env: Env): string {
+  const name = escHtml((env.SITE_NAME ?? '').trim() || 'Suggestions Blog');
+  const host = escHtml(parseList(env.SITE_HOSTS)[0] ?? '');
+  return panelHtml.replaceAll('{{SITE_NAME}}', name).replaceAll('{{SITE_HOST}}', host);
+}
+
 export interface Env {
   DB: D1Database;
   /** Secret: set with `wrangler secret put ADMIN_TOKEN`. Long and random (32+ characters). */
   ADMIN_TOKEN?: string;
   /** Hosts the site is served from, comma separated. */
   SITE_HOSTS: string;
+  /** Shown in the admin panel. Optional; defaults to "Suggestions Blog". */
+  SITE_NAME?: string;
   /** Origins allowed to send beacons, comma separated. */
   ALLOWED_ORIGINS: string;
   /** Days to keep raw events (default 395, about 13 months). */
@@ -52,7 +62,7 @@ export default {
     try {
       if (p === '/collect') return await collect(req, env, ctx);
       if (p === '/' || p === '/admin') return Response.redirect(new URL('/admin/', url).href, 302);
-      if (p === '/admin/') return asset(panelHtml, 'text/html; charset=utf-8', { 'Content-Security-Policy': PANEL_CSP, 'X-Frame-Options': 'DENY' });
+      if (p === '/admin/') return asset(panelFor(env), 'text/html; charset=utf-8', { 'Content-Security-Policy': PANEL_CSP, 'X-Frame-Options': 'DENY' });
       if (p === '/admin/app.js') return asset(panelJs, 'text/javascript; charset=utf-8');
       if (p === '/admin/app.css') return asset(panelCss, 'text/css; charset=utf-8');
       if (p.startsWith('/api/')) return await api(req, env, url);
