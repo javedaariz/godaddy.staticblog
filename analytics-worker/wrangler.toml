@@ -16,6 +16,7 @@ SITE_HOSTS = "www.suggestionsblog.co.uk,suggestionsblog.co.uk"
 ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk"
 RETENTION_DAYS = "395"
 RESPECT_GPC = "true"
+SITE_NAME = "Suggestions Blog"
 # ADMIN_TOKEN is a secret: `npx wrangler secret put ADMIN_TOKEN` (never put it in this file).
 
 [[d1_databases]]
@@ -27,6 +28,26 @@ migrations_dir = "migrations"
 
 # Daily at 03:15 UTC: delete yesterday's salt and anything older than RETENTION_DAYS.
 [triggers]
+crons = ["15 3 * * *"]
+
+# Inclusive Inventions: the same code deployed as a separate worker with its own database, so the
+# two sites' figures never mix. Deploy: npx wrangler d1 migrations apply DB --remote --env inclusive
+# && npx wrangler deploy --env inclusive. Its ADMIN_TOKEN is set separately on this worker.
+[env.inclusive]
+name = "inclusive-analytics"
+workers_dev = true
+[env.inclusive.vars]
+SITE_NAME = "Inclusive Inventions"
+SITE_HOSTS = "www.inclusiveinventions.com,inclusiveinventions.com"
+ALLOWED_ORIGINS = "https://www.inclusiveinventions.com,https://inclusiveinventions.com"
+RETENTION_DAYS = "395"
+RESPECT_GPC = "true"
+[[env.inclusive.d1_databases]]
+binding = "DB"
+database_name = "inclusive-analytics"
+database_id = "b1f033c1-ebf9-4462-818e-864251c48695"
+migrations_dir = "migrations"
+[env.inclusive.triggers]
 crons = ["15 3 * * *"]
 
 # Local development only (`npm run dev` in this folder): accept beacons from the local site.
