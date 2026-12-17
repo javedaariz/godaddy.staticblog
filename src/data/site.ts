@@ -10,11 +10,12 @@ export const site = {
   description:
     'Practical AI tools, business software, independent comparisons and free calculators for UK businesses and technology professionals.',
   // EDIT: shown on every article. Do not add credentials you do not hold.
+  // Published as a team byline: no personal names or details on the site (owner's request, 17 Dec 2026).
   author: {
-    slug: 'javed',
-    name: 'Javed',
-    role: 'Editor and writer',
-    bio: 'Javed writes Suggestions Blog. He researches each topic from official UK sources, manufacturer data and expert reviews, and explains it in plain English. He is not a regulated financial adviser, accountant or medical professional.',
+    slug: 'editorial-team',
+    name: 'Suggestions Blog editorial team',
+    role: 'Research and editorial',
+    bio: 'The Suggestions Blog editorial team researches each topic from official UK sources, provider pages, manufacturer data and expert reviews, and explains it in plain English. The team does not give regulated financial, accounting or medical advice.',
   },
   // EDIT: add your email-list provider form action to switch the sign-up on.
   // Example (Buttondown): https://buttondown.com/api/emails/embed-subscribe/YOUR-NAME

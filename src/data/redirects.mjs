@@ -18,6 +18,8 @@ export const redirects = {
   ...posts,
   ...Object.fromEntries(Object.entries(posts).map(([from, to]) => [from.replace('blog-post', 'blog-post-'), to])),
   // Old hub and utility pages
+  // Author page renamed to a team byline (17 Dec 2026)
+  '/authors/javed/': '/authors/editorial-team/',
   '/blog.html': '/blog/',
   '/about.html': '/about/',
   '/contact.html': '/contact/',

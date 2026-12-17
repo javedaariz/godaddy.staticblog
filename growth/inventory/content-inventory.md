@@ -88,7 +88,7 @@ All noindex, "In preparation" or not yet available.
 
 ## Authors
 
-1: `/authors/javed/` (ProfilePage + Person). `/authors/` index.
+1 team byline: `/authors/editorial-team/` (ProfilePage + Organization), `/authors/` index. Personal name removed from the site on 17 Dec 2026; the old author URL 301-redirects to the team page.
 
 ## Metadata records (from the build's SEO check and the CSV)
 
