@@ -31,6 +31,8 @@ export interface Config {
   NOTIFY_EMAIL_FROM?: string;
   /** Only send email for leads from these hosts (comma-separated). Empty = every site. */
   NOTIFY_EMAIL_SITES?: string;
+  /** Most notification emails per day (UTC); later leads are still stored and shown in the panel. Default 20. */
+  NOTIFY_EMAIL_DAILY_MAX?: string;
 }
 
 export interface LeadRow extends Lead, Partial<Omit<FollowUp, 'lead_id'>> {}
@@ -69,6 +71,8 @@ export interface Deps {
 
 const PANEL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 const DUPLICATE_WINDOW_DAYS = 30;
+const SPAM_LINKS = 3;
+const linkCount = (t: string) => (t.match(/https?:\/\/|www\./gi) ?? []).length;
 
 const BASE_HEADERS: Record<string, string> = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' };
 const asset = (body: string, type: string, extra: Record<string, string> = {}) => new Response(body, { headers: { 'Content-Type': type, ...BASE_HEADERS, ...extra } });
@@ -141,7 +145,16 @@ async function submit(req: Request, cfg: Config, deps: Deps): Promise<Response> 
   }
   const sites = parseList(cfg.NOTIFY_EMAIL_SITES);
   const mail = deps.email && (!sites.length || sites.includes(lead.site)) ? buildNotification(lead, { to: cfg.NOTIFY_EMAIL_TO, from: cfg.NOTIFY_EMAIL_FROM, panelUrl: new URL('/admin/', req.url).href, duplicateOf: dup }) : null;
+  // Keep the inbox clean: repeats, link-stuffed messages and anything past the daily cap are stored
+  // and shown in the panel, but not emailed.
+  let skip = '';
   if (mail) {
+    if (dup) skip = 'repeat enquiry';
+    else if (linkCount(lead.description) >= SPAM_LINKS) skip = 'many links';
+    else if ((await deps.store.hit(`${dayOf(now)}T24`, 'notify-email')) > (Number(cfg.NOTIFY_EMAIL_DAILY_MAX ?? '20') || 20)) skip = 'daily cap';
+    if (skip) await deps.store.audit('notify_email', lead.id, `skipped ${skip}`, iso);
+  }
+  if (mail && !skip) {
     // Failures are recorded (code only, no personal data) and never fail the visitor's submission:
     // the lead is already stored and visible in the panel.
     work.push(deps.email!.send(mail).then(
@@ -175,13 +188,19 @@ async function turnstileCheck(token: string | undefined, ip: string, cfg: Config
   const secrets = [cfg.TURNSTILE_SECRET, cfg.TURNSTILE_SECRET_2].map((x) => x?.trim()).filter((x): x is string => !!x);
   if (!secrets.length) return { ok: cfg.ALLOW_NO_TURNSTILE === 'true', detail: 'no secret configured' };
   if (!token || token.length > 2048) return { ok: false, detail: 'missing token' };
+  const allowedHosts = parseList(cfg.ALLOWED_ORIGINS).map((o) => { try { return new URL(o).hostname; } catch { return ''; } }).filter(Boolean);
   const details: string[] = [];
   for (const [i, secret] of secrets.entries()) {
     const body = new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) });
     try {
       const r = await (deps.fetch ?? fetch)('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
       const data = (await r.json()) as { success?: boolean; 'error-codes'?: unknown; hostname?: unknown };
-      if (data.success === true) return { ok: true, detail: '' };
+      if (data.success === true) {
+        // A token solved on another site that shares the widget must not be accepted here.
+        const host = typeof data.hostname === 'string' ? data.hostname.toLowerCase() : '';
+        if (host && allowedHosts.length && !allowedHosts.includes(host)) return { ok: false, detail: headerSafe(`hostname not allowed: ${host}`, 120) };
+        return { ok: true, detail: '' };
+      }
       const codes = Array.isArray(data['error-codes']) ? data['error-codes'].map(String).join(' ') : 'unknown';
       details.push(headerSafe(`secret ${i + 1}: ${codes}`, 120));
       // A wrong secret or a token for another widget may succeed with the next secret; anything else won't.

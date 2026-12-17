@@ -36,7 +36,7 @@ function memStore() {
     async setStatus(id, s, now) { const l = leads.get(id); if (!l) return false; l.status = s; l.updated = now; return true; },
     async remove(id) { return leads.delete(id); },
     async audit(a, id, detail, now) { audit.push(`${a}:${id ?? ''}`); auditRows.push({ ts: now, action: a, detail }); },
-    async problems(since) { return auditRows.filter((r) => r.ts >= since && (r.action === 'turnstile_failed' || (r.action === 'notify_email' && r.detail?.startsWith('failed')))).reverse(); },
+    async problems(since) { return auditRows.filter((r) => r.ts >= since && (r.action === 'turnstile_failed' || (r.action === 'notify_email' && (r.detail?.startsWith('failed') || r.detail === 'skipped daily cap')))).reverse(); },
     async purge(cutoff) { for (const [id, l] of leads) if ((l.last_contact ?? l.created) < cutoff) leads.delete(id); },
   };
   return { store, leads, audit, notes, follow };
@@ -285,4 +285,31 @@ test('a second Turnstile secret is tried when the first does not match, and fail
   const { problems } = await res.json() as { problems: { action: string; detail: string }[] };
   assert.equal(problems[0].action, 'turnstile_failed');
   assert.match(problems[0].detail, /secret 1: timeout-or-duplicate/);
+});
+
+test('inbox protection: repeats, link-stuffed messages and leads past the daily cap are saved but not emailed', async () => {
+  const sent: OutgoingEmail[] = [];
+  const email = { async send(msg: OutgoingEmail) { sent.push(msg); return {}; } };
+  const mailCfg = { ...cfg, RATE_LIMIT_PER_HOUR: '100', NOTIFY_EMAIL_TO: 'owner@example.com', NOTIFY_EMAIL_FROM: 'enquiries@example.org', NOTIFY_EMAIL_DAILY_MAX: '2' };
+  const m = memStore();
+  const send = (body: Record<string, string>) => handle(post(body), mailCfg, { store: m.store, uuid, fetch: okTurnstile, email });
+  await send(good);
+  await send(good); // same email again: repeat
+  await send({ ...good, email: 'spam@example.com', description: 'Cheap SEO http://a.example http://b.example www.c.example buy now' });
+  await send({ ...good, email: 'b@example.com' });
+  await send({ ...good, email: 'c@example.com' }); // third email today: over the cap of 2
+  assert.equal(m.leads.size, 5);
+  assert.deepEqual(sent.map((x) => x.replyTo.email), ['ada@example.co.uk', 'b@example.com']);
+  const res = await handle(adminReq('/api/problems'), cfg, { store: m.store });
+  const { problems } = await res.json() as { problems: { detail: string }[] };
+  assert.deepEqual(problems.map((p) => p.detail), ['skipped daily cap']);
+});
+
+test('a Turnstile token solved on a hostname that is not allowed is refused', async () => {
+  const m = memStore();
+  const f = (async () => new Response(JSON.stringify({ success: true, hostname: 'evil.example' }))) as unknown as typeof fetch;
+  assert.equal((await handle(post(good), cfg, { store: m.store, uuid, fetch: f })).status, 400);
+  assert.equal(m.leads.size, 0);
+  const ok = (async () => new Response(JSON.stringify({ success: true, hostname: 'www.suggestionsblog.co.uk' }))) as unknown as typeof fetch;
+  assert.equal((await handle(post(good), cfg, { store: m.store, uuid, fetch: ok })).status, 200);
 });
