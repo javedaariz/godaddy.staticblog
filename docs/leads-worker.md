@@ -32,6 +32,22 @@ Needs, all in the Cloudflare dashboard (owner only):
 
 An automatic acknowledgement to the enquirer is **not** built: sending to unverified addresses needs Workers Paid (USD 5 a month, 3,000 emails included), which needs approval.
 
+## Spam protection
+
+Before anything is stored:
+- A Cloudflare Turnstile check, verified on the server. The token must have been solved on one of the `ALLOWED_ORIGINS` hosts.
+- Only those origins are accepted.
+- A hidden honeypot field, plus a minimum time to fill in the form. Bots that trip these get a fake "sent" reply and nothing is stored.
+- A limit of 5 submissions per visitor per hour.
+- Messages containing passwords or keys are refused.
+
+Before anything is emailed, to protect your inbox (the enquiry is still saved and shown on the inbox page):
+- No email for a repeat enquiry from the same address within 30 days.
+- No email for a message with 3 or more links, which is typical of SEO and link spam.
+- At most `NOTIFY_EMAIL_DAILY_MAX` emails a day (default 20). If the cap is reached, it shows in the Problems box on the inbox page.
+
+The email's Reply-To is the enquirer, so a reply never goes to the sending address.
+
 ## Enquiries inbox
 
 Open `https://inclusive-leads.<your-subdomain>.workers.dev/admin/` and sign in with `ADMIN_TOKEN` (kept only in that browser tab). You can filter by status, site and text; open an enquiry; **Reply by email** (opens your mail app addressed to the enquirer); change the pipeline status; set owner, next action and due date (overdue items get a badge); log emails, calls, meetings and notes; download CSV; and delete for erasure requests. The page has a strict CSP, no third-party code, and writes all data as text.
@@ -64,12 +80,14 @@ Problems from the last 7 days appear in a box at the top of the enquiries inbox 
 | `turnstile_failed`: `invalid-input-response` (with every secret) | The site uses a widget whose secret the worker doesn't have | Find the widget whose site key matches the site's `PUBLIC_TURNSTILE_SITE_KEY`, then put its secret in `TURNSTILE_SECRET_2` |
 | `turnstile_failed`: `timeout-or-duplicate` | The token expired (older than 5 minutes) or was already used | The visitor should tick the box again. If this keeps happening, investigate |
 | `turnstile_failed`: `missing token` | The form sent no token | Check that the widget is inside the `<form>` |
+| `notify_email`: `skipped daily cap` | More than `NOTIFY_EMAIL_DAILY_MAX` enquiries arrived today | Check the inbox page. Raise the cap if they are genuine |
+| `turnstile_failed`: `hostname not allowed` | The token was solved on a site that isn't in `ALLOWED_ORIGINS` | Add the site to `ALLOWED_ORIGINS` if it is yours |
 | `notify_email`: `failed E_…` | Email Service refused the message | See the error list in the Cloudflare Email Service docs. `E_RECIPIENT_PLAN_RESTRICTED` means `NOTIFY_EMAIL_TO` is not a verified destination. `E_SENDER_DOMAIN_NOT_CONFIGURED` means Email Routing is off for the `NOTIFY_EMAIL_FROM` domain |
 
 Each site can have its own Turnstile widget. The worker accepts `TURNSTILE_SECRET` and an optional `TURNSTILE_SECRET_2`, and tries the second only when Cloudflare says the first doesn't match.
 
 ## Tested
 
-`tests/leads-worker.test.ts` (21 tests: second Turnstile secret and failure logging, storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention, email notification and reply-to, no email when unconfigured or for other sites, email failure not failing the form, header injection, duplicate flag, notes and follow-ups, panel CSP, legacy statuses). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
+`tests/leads-worker.test.ts` (23 tests: inbox protection, Turnstile hostname check, second Turnstile secret and failure logging, storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention, email notification and reply-to, no email when unconfigured or for other sites, email failure not failing the form, header injection, duplicate flag, notes and follow-ups, panel CSP, legacy statuses). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
 
 17 Dec 2026, local `wrangler dev` with D1 and the Email Service simulator: two synthetic enquiries from the same address both stored, both emailed (From "Website enquiries", subject "New enquiry: Other from Test Person (Test Ltd)"), the second marked as a possible duplicate. In Chromium: wrong token refused, list and detail shown, status change, follow-up, email note (sets last contact) and search filter all worked with no script errors. Not yet tested against real Cloudflare email delivery, which needs the setup above.

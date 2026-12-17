@@ -88,7 +88,7 @@ async function load() {
 
 const PROBLEM_TEXT = {
   turnstile_failed: 'A visitor passed the spam check but the server rejected it',
-  notify_email: 'A notification email could not be sent',
+  notify_email: 'A notification email was not sent (the enquiry is still saved here)',
 };
 
 async function loadProblems() {

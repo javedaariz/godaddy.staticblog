@@ -88,7 +88,7 @@ function d1Store(db: D1Database): Store {
       await db.prepare('INSERT INTO audit (ts, action, lead_id, detail) VALUES (?, ?, ?, ?)').bind(now, action, leadId, detail).run();
     },
     async problems(sinceIso) {
-      const r = await db.prepare("SELECT ts, action, detail FROM audit WHERE ts >= ? AND (action = 'turnstile_failed' OR (action = 'notify_email' AND detail LIKE 'failed%')) ORDER BY ts DESC LIMIT 20").bind(sinceIso).all<{ ts: string; action: string; detail: string | null }>();
+      const r = await db.prepare("SELECT ts, action, detail FROM audit WHERE ts >= ? AND (action = 'turnstile_failed' OR (action = 'notify_email' AND (detail LIKE 'failed%' OR detail = 'skipped daily cap'))) ORDER BY ts DESC LIMIT 20").bind(sinceIso).all<{ ts: string; action: string; detail: string | null }>();
       return r.results;
     },
     async purge(cutoff, hourCutoff, today) {
