@@ -39,6 +39,7 @@ export async function loadHomeData() {
       range: prices.length ? `${formatPrice(Math.min(...prices), n.priceUnit)} to ${formatPrice(Math.max(...prices), n.priceUnit)}` : null,
       updated: fmt(s.data.updatedDate),
       checked: fmt(s.data.pricesChecked),
+      checkedIso: s.data.pricesChecked.toISOString().slice(0, 10),
     };
   });
 
@@ -118,6 +119,7 @@ export async function loadHomeData() {
   ];
 
   return {
+    fmtIso: (iso: string) => fmt(new Date(iso)),
     site,
     nav,
     comparisons,

@@ -3,7 +3,7 @@
 How SuggestionsBlog joins affiliate programmes, switches links over, and stays within the ASA/CAP rules.
 The technical steps for editing `src/data/affiliate.ts` are in [monetisation-setup.md, section 6](monetisation-setup.md#6-affiliate-links); this page is the checklist around them.
 
-**Current position (15 December 2026): no programme has been applied for or approved.** Every product link on the site is an ordinary link to the official page. Nothing in this repository claims a partnership.
+**Current position (17 December 2026): no programme has been applied for or approved.** Join pages for Xero, Sage, Clear Books, Square, Zoho, n8n and Make were re-checked on the providers' own sites on 17 Dec 2026 and are all open. ElevenLabs was added; Notion is closed to new affiliates. Every product link on the site is an ordinary link to the official page. Nothing in this repository claims a partnership.
 
 ## Rules that never change
 
@@ -26,6 +26,7 @@ The source of truth is `src/data/affiliate.ts`. This table is a reading copy, or
 | 2 | Zoho (Invoice) | Direct | Not applied | Invoicing comparisons | zoho.com/affiliate |
 | 2 | Clear Books | Impact | Not applied | Accounting comparisons | clearbooks.co.uk/affiliate-partner-programme |
 | 2 | Square | Impact | Not applied | Booking software comparisons | squareup.com/gb/en/affiliate |
+| 3 | ElevenLabs | PartnerStack | Not applied | `/ai-tools/elevenlabs/` | elevenlabs.io/affiliate |
 | 3 | Amazon UK | Amazon Associates | Not applied | Phone comparisons (hidden button) | affiliate-program.amazon.co.uk |
 | 3 | Currys | Awin | Not applied | Phone comparisons | Awin merchant 1599 |
 | 3 | Xiaomi UK | Awin | Not applied | Phone comparisons | Awin merchant 23680 |
@@ -34,6 +35,7 @@ The source of truth is `src/data/affiliate.ts`. This table is a reading copy, or
 | – | FreeAgent | None | No publisher programme | Plain links | Customer referral scheme only |
 | – | QuickBooks UK | None | No UK publisher programme | Plain links | US business required |
 | – | Zapier | None | No public programme | Plain links | – |
+| – | Notion | PartnerStack | Not accepting new affiliates (17 Dec 2026) | Plain links | – |
 | – | Argos, Motorola UK, Google Store | None found | Plain links | Phone comparisons | – |
 
 ### Programmes to research next

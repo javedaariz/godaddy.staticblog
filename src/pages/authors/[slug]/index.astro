@@ -20,10 +20,10 @@ const ld = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
   url,
-  mainEntity: { '@type': 'Person', name: a.name, jobTitle: a.role, description: a.bio, url, ...(sameAs.length ? { sameAs } : {}) },
+  mainEntity: { '@type': 'Organization', name: a.name, description: a.bio, url, ...(sameAs.length ? { sameAs } : {}) },
 };
 ---
-<Base title={`${a.name}, ${a.role}`} description={`About ${a.name}, who researches and writes ${site.name}: background, how the research is done, and everything published so far.`} jsonLd={[ld]}>
+<Base title={`${a.name}, ${a.role}`} description={`Who researches and writes ${site.name}, how the research is done, and everything published so far.`} jsonLd={[ld]}>
   <div class="wrap page">
     <Breadcrumbs items={[{ name: 'Authors', href: '/authors/' }, { name: a.name, href: `/authors/${a.slug}/` }]} />
     <div class="authorbox" style="border:0;margin:0 0 1rem;padding:0">

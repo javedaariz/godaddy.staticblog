@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import SpreadsheetOffer from '../../../components/suggest/SpreadsheetOffer.astro';
 import ResultActions from '../../../components/ResultActions.astro';
 import { presetPlans } from '../../../data/software-plans';
@@ -23,7 +24,7 @@ const ld = {
 ---
 <Base title="12-month software cost calculator" description="Compare the real first-year cost of software plans: introductory offers, annual billing, extra users, add-ons and VAT, side by side. Free UK calculator." jsonLd={[ld]}>
   <div class="wrap calc">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/tools/">Free tools</a> / Software cost calculator</nav>
+    <Breadcrumbs items={[{ name: 'Free Tools', href: '/tools/' }, { name: '12-month software cost calculator', href: '/tools/software-cost-calculator/' }]} />
     <h1 class="page-title">12-month software cost calculator</h1>
     <p class="lead muted" style="max-width:46rem">Introductory offers make software look cheaper than it is. Compare what you'll pay today, over the first year, and every month after the offer ends. Pick a plan we've checked or enter your own prices.</p>
 
