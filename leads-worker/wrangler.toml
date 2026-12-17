@@ -20,6 +20,7 @@ RATE_LIMIT_PER_HOUR = "5"
 # Secrets (never in this file):
 #   npx wrangler secret put ADMIN_TOKEN        long random string for the lead API
 #   npx wrangler secret put TURNSTILE_SECRET   from Cloudflare dashboard > Turnstile
+#   npx wrangler secret put TURNSTILE_SECRET_2 optional: secret of a second site's own Turnstile widget
 #   npx wrangler secret put NOTIFY_WEBHOOK     optional https URL that receives "new lead" pings (no lead content)
 # Email notification (Cloudflare Email Service; set in the dashboard, not here, because this repo is public):
 #   NOTIFY_EMAIL_TO     your verified Email Routing destination address

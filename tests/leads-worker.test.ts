@@ -11,6 +11,7 @@ function memStore() {
   const leads = new Map<string, Lead>();
   const rate = new Map<string, number>();
   const audit: string[] = [];
+  const auditRows: { ts: string; action: string; detail: string | null }[] = [];
   const notes: Note[] = [];
   const follow = new Map<string, FollowUp>();
   const row = (l: Lead) => ({ ...l, ...(follow.get(l.id) ?? {}) });
@@ -34,7 +35,8 @@ function memStore() {
     async setFollowUp(f) { if (!leads.has(f.lead_id)) return false; follow.set(f.lead_id, f); return true; },
     async setStatus(id, s, now) { const l = leads.get(id); if (!l) return false; l.status = s; l.updated = now; return true; },
     async remove(id) { return leads.delete(id); },
-    async audit(a, id) { audit.push(`${a}:${id ?? ''}`); },
+    async audit(a, id, detail, now) { audit.push(`${a}:${id ?? ''}`); auditRows.push({ ts: now, action: a, detail }); },
+    async problems(since) { return auditRows.filter((r) => r.ts >= since && (r.action === 'turnstile_failed' || (r.action === 'notify_email' && r.detail?.startsWith('failed')))).reverse(); },
     async purge(cutoff) { for (const [id, l] of leads) if ((l.last_contact ?? l.created) < cutoff) leads.delete(id); },
   };
   return { store, leads, audit, notes, follow };
@@ -258,4 +260,29 @@ test('the panel is served with a strict CSP and holds no data', async () => {
 test('legacy status names are mapped onto the pipeline', () => {
   assert.equal(normaliseStatus('consultation-scheduled'), 'discovery-scheduled');
   assert.equal(normaliseStatus('won'), 'won');
+});
+
+test('a second Turnstile secret is tried when the first does not match, and failures are logged with their codes', async () => {
+  const seen: string[] = [];
+  const siteverify = (codesFor: Record<string, string[]>) => (async (_url: string, init?: RequestInit) => {
+    const secret = new URLSearchParams(String(init?.body)).get('secret')!;
+    seen.push(secret);
+    const codes = codesFor[secret];
+    return new Response(JSON.stringify(codes ? { success: false, 'error-codes': codes } : { success: true }));
+  }) as unknown as typeof fetch;
+  const two = { ...cfg, TURNSTILE_SECRET: 'blog', TURNSTILE_SECRET_2: 'inclusive' };
+  const m = memStore();
+  assert.equal((await handle(post(good), two, { store: m.store, uuid, fetch: siteverify({ blog: ['invalid-input-response'] }) })).status, 200);
+  assert.deepEqual(seen, ['blog', 'inclusive']);
+  assert.equal(m.leads.size, 1);
+
+  seen.length = 0;
+  const m2 = memStore();
+  const now = () => new Date('2026-12-17T20:00:00Z');
+  assert.equal((await handle(post(good), two, { store: m2.store, uuid, now, fetch: siteverify({ blog: ['timeout-or-duplicate'], inclusive: [] }) })).status, 400);
+  assert.deepEqual(seen, ['blog'], 'an expired token is not retried');
+  const res = await handle(adminReq('/api/problems'), cfg, { store: m2.store, now });
+  const { problems } = await res.json() as { problems: { action: string; detail: string }[] };
+  assert.equal(problems[0].action, 'turnstile_failed');
+  assert.match(problems[0].detail, /secret 1: timeout-or-duplicate/);
 });

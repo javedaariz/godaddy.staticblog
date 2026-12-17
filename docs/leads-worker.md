@@ -48,14 +48,28 @@ Done in the Cloudflare dashboard on 15 Dec 2026:
 
 Still to do:
 1. Deploy the worker: Workers & Pages > Create > Import a repository > `godaddy.staticblog`, root directory `leads-worker`, deploy command `npx wrangler deploy`, build watch path `leads-worker/*`. (Or the GitHub workflow: secrets `CLOUDFLARE_API_TOKEN` with Workers Scripts: Edit and D1: Edit, and `CLOUDFLARE_ACCOUNT_ID`.)
-2. Owner only, in the worker's Settings > Variables and secrets: `ADMIN_TOKEN` (random 32+ characters from a password manager) and `TURNSTILE_SECRET` (Turnstile > suggestionsblog-enquiry > secret key). Optional `NOTIFY_WEBHOOK`.
+2. Owner only, in the worker's Settings > Variables and secrets: `ADMIN_TOKEN` (random 32+ characters from a password manager) and `TURNSTILE_SECRET` (Turnstile > suggestionsblog-enquiry > secret key), plus `TURNSTILE_SECRET_2` if the Inclusive Inventions site uses its own widget. Optional `NOTIFY_WEBHOOK`.
 3. Site variables (Pages project settings and GitHub Actions variables): `PUBLIC_ENQUIRY_ACTION=https://inclusive-leads.<your-subdomain>.workers.dev/leads` and `PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGwzUSJGiHZa7EQy`. Set them only after step 2, or the form's submissions will be refused.
 4. Send a test enquiry and check it with the `curl` command above, then delete it.
 
 After the DNS move, uncomment the `routes` line in `wrangler.toml` so the worker answers on `https://www.suggestionsblog.co.uk/api/leads` (same origin) and update `PUBLIC_ENQUIRY_ACTION`.
 
+## Troubleshooting
+
+Problems from the last 7 days appear in a box at the top of the enquiries inbox (`GET /api/problems`). Each entry shows Cloudflare's own error code and no personal data.
+
+| Shown | Meaning | Fix |
+| --- | --- | --- |
+| `turnstile_failed`: `invalid-input-secret` | The secret is wrong or has been rotated | Paste the widget's current secret into `TURNSTILE_SECRET` again |
+| `turnstile_failed`: `invalid-input-response` (with every secret) | The site uses a widget whose secret the worker doesn't have | Find the widget whose site key matches the site's `PUBLIC_TURNSTILE_SITE_KEY`, then put its secret in `TURNSTILE_SECRET_2` |
+| `turnstile_failed`: `timeout-or-duplicate` | The token expired (older than 5 minutes) or was already used | The visitor should tick the box again. If this keeps happening, investigate |
+| `turnstile_failed`: `missing token` | The form sent no token | Check that the widget is inside the `<form>` |
+| `notify_email`: `failed E_…` | Email Service refused the message | See the error list in the Cloudflare Email Service docs. `E_RECIPIENT_PLAN_RESTRICTED` means `NOTIFY_EMAIL_TO` is not a verified destination. `E_SENDER_DOMAIN_NOT_CONFIGURED` means Email Routing is off for the `NOTIFY_EMAIL_FROM` domain |
+
+Each site can have its own Turnstile widget. The worker accepts `TURNSTILE_SECRET` and an optional `TURNSTILE_SECRET_2`, and tries the second only when Cloudflare says the first doesn't match.
+
 ## Tested
 
-`tests/leads-worker.test.ts` (20 tests: storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention, email notification and reply-to, no email when unconfigured or for other sites, email failure not failing the form, header injection, duplicate flag, notes and follow-ups, panel CSP, legacy statuses). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
+`tests/leads-worker.test.ts` (21 tests: second Turnstile secret and failure logging, storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention, email notification and reply-to, no email when unconfigured or for other sites, email failure not failing the form, header injection, duplicate flag, notes and follow-ups, panel CSP, legacy statuses). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
 
 17 Dec 2026, local `wrangler dev` with D1 and the Email Service simulator: two synthetic enquiries from the same address both stored, both emailed (From "Website enquiries", subject "New enquiry: Other from Test Person (Test Ltd)"), the second marked as a possible duplicate. In Chromium: wrong token refused, list and detail shown, status change, follow-up, email note (sets last contact) and search filter all worked with no script errors. Not yet tested against real Cloudflare email delivery, which needs the setup above.
