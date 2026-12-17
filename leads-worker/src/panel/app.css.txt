@@ -63,3 +63,5 @@ dl.facts dd { margin: 0; overflow-wrap: anywhere; }
 .notes .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .warn { color: var(--warn); }
 .toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: .5rem 1rem; border-radius: 8px; margin: 0; }
+.problems { margin: 0 1rem 1rem; border-color: var(--warn); }
+.problems ul { margin: .25rem 0 0; padding-left: 1.2rem; }

@@ -83,6 +83,23 @@ async function load() {
   fillSelect($('f-status'), state.statuses, 'All');
   fillSelect($('f-site'), [...new Set(state.leads.map((l) => l.site))].sort(), 'All sites');
   renderList();
+  loadProblems().catch(() => {});
+}
+
+const PROBLEM_TEXT = {
+  turnstile_failed: 'A visitor passed the spam check but the server rejected it',
+  notify_email: 'A notification email could not be sent',
+};
+
+async function loadProblems() {
+  const { problems } = await (await api('/api/problems')).json();
+  const box = $('problems');
+  box.hidden = problems.length === 0;
+  box.replaceChildren(
+    el('strong', { text: `Problems in the last 7 days (${problems.length})` }),
+    el('ul', {}, ...problems.map((p) => el('li', { text: `${when(p.ts)}: ${PROBLEM_TEXT[p.action] ?? p.action} (${p.detail ?? 'no detail'})` }))),
+    el('p', { class: 'muted small', text: 'See docs/leads-worker.md, "Troubleshooting", for what each code means.' }),
+  );
 }
 
 function fillSelect(sel, values, allLabel) {

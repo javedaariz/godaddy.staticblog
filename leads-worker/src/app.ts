@@ -8,6 +8,7 @@
 //   POST /api/leads/:id/status     admin: { "status": "contacted" } moves a lead along the pipeline
 //   POST /api/leads/:id/notes      admin: { "kind": "email", "text": "..." } logs communication
 //   POST /api/leads/:id/followup   admin: { "owner", "next_action", "next_action_due" }
+//   GET  /api/problems             admin: failed spam checks and notification emails, last 7 days
 //   GET  /api/leads.csv            admin: export (recorded in the audit log)
 //   DELETE /api/leads/:id          admin: erase a lead and its notes (data subject request)
 import { NOTE_KINDS, STATUSES, bearer, buildNotification, checkLead, corsFor, csvCell, dayOf, headerSafe, hourOf, isStatus, MAX_BODY_BYTES, normaliseStatus, parseList, pickFields, safeEqual, sha256, type Fields, type FollowUp, type Lead, type Note, type NoteKind, type OutgoingEmail, type Status } from './lib.ts';
@@ -19,6 +20,8 @@ export interface Config {
   RATE_LIMIT_PER_HOUR?: string;
   ADMIN_TOKEN?: string;
   TURNSTILE_SECRET?: string;
+  /** Secret of a second Turnstile widget (e.g. one per site); tried when the first secret doesn't match. */
+  TURNSTILE_SECRET_2?: string;
   /** "true" only in local development. */
   ALLOW_NO_TURNSTILE?: string;
   NOTIFY_WEBHOOK?: string;
@@ -46,6 +49,8 @@ export interface Store {
   setStatus(id: string, status: Status, now: string): Promise<boolean>;
   remove(id: string): Promise<boolean>;
   audit(action: string, leadId: string | null, detail: string | null, now: string): Promise<void>;
+  /** Recent failed spam checks and failed notification emails, newest first (no personal data). */
+  problems(sinceIso: string): Promise<{ ts: string; action: string; detail: string | null }[]>;
   purge(cutoffIso: string, hourCutoff: string, dayCutoff: string): Promise<void>;
 }
 
@@ -118,7 +123,9 @@ async function submit(req: Request, cfg: Config, deps: Deps): Promise<Response> 
   if (!check.ok && check.spam) return json({ ok: true }, 200, cors);
   if (!check.ok) return json({ ok: false, errors: check.errors }, 422, cors);
 
-  if (!(await turnstileOk(fields['cf-turnstile-response'], ip, cfg, deps))) return json({ ok: false, errors: { form: 'Please complete the spam check and try again.' } }, 400, cors);
+  const ts = await turnstileCheck(fields['cf-turnstile-response'], ip, cfg, deps);
+  if (!ts.ok) await deps.store.audit('turnstile_failed', null, ts.detail, now.toISOString());
+  if (!ts.ok) return json({ ok: false, errors: { form: 'Please complete the spam check and try again.' } }, 400, cors);
 
   const iso = now.toISOString();
   const lead: Lead = { ...check.lead, id: (deps.uuid ?? (() => crypto.randomUUID()))(), created: iso, updated: iso, status: 'new', last_contact: null, site: new URL(origin!).host };
@@ -163,17 +170,28 @@ async function readFields(raw: string, type: string): Promise<Fields> {
   throw new Error('unsupported type');
 }
 
-async function turnstileOk(token: string | undefined, ip: string, cfg: Config, deps: Deps): Promise<boolean> {
-  if (!cfg.TURNSTILE_SECRET) return cfg.ALLOW_NO_TURNSTILE === 'true';
-  if (!token || token.length > 2048) return false;
-  const body = new URLSearchParams({ secret: cfg.TURNSTILE_SECRET, response: token, ...(ip ? { remoteip: ip } : {}) });
-  try {
-    const r = await (deps.fetch ?? fetch)('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
-    const data = (await r.json()) as { success?: boolean };
-    return data.success === true;
-  } catch {
-    return false;
+// Returns Cloudflare's error codes on failure (no personal data) so a misconfiguration shows in the audit log.
+async function turnstileCheck(token: string | undefined, ip: string, cfg: Config, deps: Deps): Promise<{ ok: boolean; detail: string }> {
+  const secrets = [cfg.TURNSTILE_SECRET, cfg.TURNSTILE_SECRET_2].map((x) => x?.trim()).filter((x): x is string => !!x);
+  if (!secrets.length) return { ok: cfg.ALLOW_NO_TURNSTILE === 'true', detail: 'no secret configured' };
+  if (!token || token.length > 2048) return { ok: false, detail: 'missing token' };
+  const details: string[] = [];
+  for (const [i, secret] of secrets.entries()) {
+    const body = new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) });
+    try {
+      const r = await (deps.fetch ?? fetch)('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
+      const data = (await r.json()) as { success?: boolean; 'error-codes'?: unknown; hostname?: unknown };
+      if (data.success === true) return { ok: true, detail: '' };
+      const codes = Array.isArray(data['error-codes']) ? data['error-codes'].map(String).join(' ') : 'unknown';
+      details.push(headerSafe(`secret ${i + 1}: ${codes}`, 120));
+      // A wrong secret or a token for another widget may succeed with the next secret; anything else won't.
+      if (!/invalid-input-secret|invalid-input-response/.test(codes)) break;
+    } catch {
+      details.push(`secret ${i + 1}: siteverify unreachable`);
+      break;
+    }
   }
+  return { ok: false, detail: details.join('; ') };
 }
 
 // ------------------------------------------------------------------ admin API
@@ -192,6 +210,10 @@ async function admin(req: Request, cfg: Config, deps: Deps, url: URL): Promise<R
     const leads = (await s.list(st as Status | null, 500)).map((l) => ({ ...l, status: normaliseStatus(l.status) }));
     await s.audit('list', null, st, now);
     return json({ leads, statuses: STATUSES, noteKinds: NOTE_KINDS });
+  }
+  if (p === '/api/problems' && req.method === 'GET') {
+    const since = new Date(Date.parse(now) - 7 * 86_400_000).toISOString();
+    return json({ problems: await s.problems(since) });
   }
   if (p === '/api/leads.csv' && req.method === 'GET') {
     const leads = await s.list(null, 5000);
