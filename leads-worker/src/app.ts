@@ -2,11 +2,15 @@
 // is tested in tests/leads-worker.test.ts without Cloudflare.
 //
 //   POST /leads                    public: validate, rate-limit, verify Turnstile, store, notify
-//   GET  /api/leads?status=new     admin (Bearer ADMIN_TOKEN): list leads, newest first
+//   GET  /admin/                   leads panel (sign in with ADMIN_TOKEN; static page, no data)
+//   GET  /api/leads?status=new     admin (Bearer ADMIN_TOKEN): list leads with follow-up, newest first
+//   GET  /api/leads/:id            admin: one lead with its notes and follow-up
 //   POST /api/leads/:id/status     admin: { "status": "contacted" } moves a lead along the pipeline
+//   POST /api/leads/:id/notes      admin: { "kind": "email", "text": "..." } logs communication
+//   POST /api/leads/:id/followup   admin: { "owner", "next_action", "next_action_due" }
 //   GET  /api/leads.csv            admin: export (recorded in the audit log)
-//   DELETE /api/leads/:id          admin: erase a lead (data subject request)
-import { STATUSES, bearer, checkLead, corsFor, csvCell, dayOf, hourOf, isStatus, MAX_BODY_BYTES, parseList, pickFields, safeEqual, sha256, type Fields, type Lead, type Status } from './lib.ts';
+//   DELETE /api/leads/:id          admin: erase a lead and its notes (data subject request)
+import { NOTE_KINDS, STATUSES, bearer, buildNotification, checkLead, corsFor, csvCell, dayOf, headerSafe, hourOf, isStatus, MAX_BODY_BYTES, normaliseStatus, parseList, pickFields, safeEqual, sha256, type Fields, type FollowUp, type Lead, type Note, type NoteKind, type OutgoingEmail, type Status } from './lib.ts';
 
 export interface Config {
   ALLOWED_ORIGINS: string;
@@ -18,13 +22,27 @@ export interface Config {
   /** "true" only in local development. */
   ALLOW_NO_TURNSTILE?: string;
   NOTIFY_WEBHOOK?: string;
+  /** Where "new enquiry" emails go: a verified destination address in Cloudflare Email Routing. */
+  NOTIFY_EMAIL_TO?: string;
+  /** Sender on a domain with Cloudflare Email Routing enabled, e.g. enquiries@inclusiveinventions.com. */
+  NOTIFY_EMAIL_FROM?: string;
+  /** Only send email for leads from these hosts (comma-separated). Empty = every site. */
+  NOTIFY_EMAIL_SITES?: string;
 }
+
+export interface LeadRow extends Lead, Partial<Omit<FollowUp, 'lead_id'>> {}
 
 export interface Store {
   salt(day: string): Promise<string>;
   hit(hour: string, key: string): Promise<number>;
   insert(lead: Lead): Promise<void>;
-  list(status: Status | null, limit: number): Promise<Lead[]>;
+  list(status: Status | null, limit: number): Promise<LeadRow[]>;
+  get(id: string): Promise<LeadRow | null>;
+  /** Most recent earlier lead with this email since the given time, for duplicate flags. */
+  findRecent(email: string, sinceIso: string, excludeId: string): Promise<{ id: string; created: string } | null>;
+  notes(id: string): Promise<Note[]>;
+  addNote(id: string, kind: NoteKind, text: string, now: string): Promise<boolean>;
+  setFollowUp(f: FollowUp): Promise<boolean>;
   setStatus(id: string, status: Status, now: string): Promise<boolean>;
   remove(id: string): Promise<boolean>;
   audit(action: string, leadId: string | null, detail: string | null, now: string): Promise<void>;
@@ -38,9 +56,17 @@ export interface Deps {
   fetch?: typeof fetch;
   /** Background work (notifications); in the Worker this is ctx.waitUntil. */
   defer?: (p: Promise<unknown>) => void;
+  /** Cloudflare send_email binding (Email Service). Absent = no email notifications. */
+  email?: { send(message: OutgoingEmail): Promise<unknown> };
+  /** Leads panel files (bundled as text by index.ts). Absent = no panel. */
+  panel?: { html: string; js: string; css: string };
 }
 
+const PANEL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const DUPLICATE_WINDOW_DAYS = 30;
+
 const BASE_HEADERS: Record<string, string> = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' };
+const asset = (body: string, type: string, extra: Record<string, string> = {}) => new Response(body, { headers: { 'Content-Type': type, ...BASE_HEADERS, ...extra } });
 const json = (data: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...BASE_HEADERS, ...extra } });
 
@@ -48,6 +74,12 @@ export async function handle(req: Request, cfg: Config, deps: Deps): Promise<Res
   const url = new URL(req.url);
   const p = url.pathname;
   if (p === '/leads') return submit(req, cfg, deps);
+  if (deps.panel && req.method === 'GET') {
+    if (p === '/' || p === '/admin') return Response.redirect(new URL('/admin/', url).href, 302);
+    if (p === '/admin/') return asset(deps.panel.html, 'text/html; charset=utf-8', { 'Content-Security-Policy': PANEL_CSP, 'X-Frame-Options': 'DENY' });
+    if (p === '/admin/app.js') return asset(deps.panel.js, 'text/javascript; charset=utf-8');
+    if (p === '/admin/app.css') return asset(deps.panel.css, 'text/css; charset=utf-8');
+  }
   if (p.startsWith('/api/')) return admin(req, cfg, deps, url);
   return json({ error: 'Not found' }, 404);
 }
@@ -91,10 +123,28 @@ async function submit(req: Request, cfg: Config, deps: Deps): Promise<Response> 
   const iso = now.toISOString();
   const lead: Lead = { ...check.lead, id: (deps.uuid ?? (() => crypto.randomUUID()))(), created: iso, updated: iso, status: 'new', last_contact: null, site: new URL(origin!).host };
   await deps.store.insert(lead);
+  const since = new Date(now.getTime() - DUPLICATE_WINDOW_DAYS * 86_400_000).toISOString();
+  const dup = await deps.store.findRecent(lead.email, since, lead.id);
+  if (dup) await deps.store.setFollowUp({ lead_id: lead.id, owner: null, next_action: null, next_action_due: null, duplicate_of: dup.id });
+
+  const work: Promise<unknown>[] = [];
   if (cfg.NOTIFY_WEBHOOK && /^https:\/\//.test(cfg.NOTIFY_WEBHOOK)) {
-    // The notification carries no personal data: only that a lead arrived, its service and site.
-    const ping = (deps.fetch ?? fetch)(cfg.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `New ${lead.service} enquiry on ${lead.site}` }) }).catch(() => undefined);
-    deps.defer ? deps.defer(ping) : await ping;
+    // The webhook carries no personal data: only that a lead arrived, its service and site.
+    work.push((deps.fetch ?? fetch)(cfg.NOTIFY_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `New ${lead.service} enquiry on ${lead.site}` }) }).catch(() => undefined));
+  }
+  const sites = parseList(cfg.NOTIFY_EMAIL_SITES);
+  const mail = deps.email && (!sites.length || sites.includes(lead.site)) ? buildNotification(lead, { to: cfg.NOTIFY_EMAIL_TO, from: cfg.NOTIFY_EMAIL_FROM, panelUrl: new URL('/admin/', req.url).href, duplicateOf: dup }) : null;
+  if (mail) {
+    // Failures are recorded (code only, no personal data) and never fail the visitor's submission:
+    // the lead is already stored and visible in the panel.
+    work.push(deps.email!.send(mail).then(
+      () => deps.store.audit('notify_email', lead.id, 'sent', iso),
+      (err: unknown) => deps.store.audit('notify_email', lead.id, `failed ${headerSafe(String((err as { code?: string })?.code ?? (err as Error)?.name ?? 'error'), 60)}`, iso),
+    ).catch(() => undefined));
+  }
+  if (work.length) {
+    const all = Promise.all(work);
+    deps.defer ? deps.defer(all) : await all;
   }
   return json({ ok: true }, 200, cors);
 }
@@ -139,19 +189,47 @@ async function admin(req: Request, cfg: Config, deps: Deps, url: URL): Promise<R
   if (p === '/api/leads' && req.method === 'GET') {
     const st = url.searchParams.get('status');
     if (st !== null && !isStatus(st)) return json({ error: 'Unknown status', statuses: STATUSES }, 400);
-    const leads = await s.list(st as Status | null, 500);
+    const leads = (await s.list(st as Status | null, 500)).map((l) => ({ ...l, status: normaliseStatus(l.status) }));
     await s.audit('list', null, st, now);
-    return json({ leads, statuses: STATUSES });
+    return json({ leads, statuses: STATUSES, noteKinds: NOTE_KINDS });
   }
   if (p === '/api/leads.csv' && req.method === 'GET') {
     const leads = await s.list(null, 5000);
     await s.audit('export', null, `${leads.length} rows`, now);
-    const cols = ['id', 'created', 'site', 'page', 'name', 'email', 'company', 'service', 'budget', 'timeline', 'contact_method', 'description', 'marketing_consent', 'status', 'updated', 'last_contact'] as const;
+    const cols = ['id', 'created', 'site', 'page', 'name', 'email', 'company', 'service', 'budget', 'timeline', 'contact_method', 'description', 'marketing_consent', 'status', 'updated', 'last_contact', 'owner', 'next_action', 'next_action_due', 'duplicate_of'] as const;
     const csv = [cols.join(','), ...leads.map((l) => cols.map((c) => csvCell(l[c])).join(','))].join('\r\n');
     return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="leads.csv"', ...BASE_HEADERS } });
   }
-  const m = p.match(/^\/api\/leads\/([0-9a-f-]{36})(\/status)?$/);
-  if (m && m[2] && req.method === 'POST') {
+  const m = p.match(/^\/api\/leads\/([0-9a-f-]{36})(\/status|\/notes|\/followup)?$/);
+  if (m && !m[2] && req.method === 'GET') {
+    const lead = await s.get(m[1]);
+    if (!lead) return json({ error: 'Not found' }, 404);
+    await s.audit('view', m[1], null, now);
+    return json({ lead: { ...lead, status: normaliseStatus(lead.status) }, notes: await s.notes(m[1]) });
+  }
+  if (m && (m[2] === '/notes' || m[2] === '/followup') && req.method === 'POST') {
+    let body: Record<string, unknown>;
+    try { body = (await req.json()) as Record<string, unknown>; } catch { return json({ error: 'Send JSON' }, 400); }
+    if (!body || typeof body !== 'object') return json({ error: 'Send JSON' }, 400);
+    if (m[2] === '/notes') {
+      const kind = body.kind ?? 'note';
+      const text = typeof body.text === 'string' ? body.text.trim() : '';
+      if (!(NOTE_KINDS as readonly unknown[]).includes(kind)) return json({ error: 'Unknown kind', kinds: NOTE_KINDS }, 400);
+      if (text.length < 1 || text.length > 4000) return json({ error: 'Note must be 1 to 4,000 characters' }, 400);
+      if (!(await s.addNote(m[1], kind as NoteKind, text, now))) return json({ error: 'Not found' }, 404);
+      await s.audit('note', m[1], kind as string, now);
+      return json({ ok: true });
+    }
+    const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+    const due = str(body.next_action_due, 10);
+    if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return json({ error: 'next_action_due must be YYYY-MM-DD' }, 400);
+    const existing = await s.get(m[1]);
+    if (!existing) return json({ error: 'Not found' }, 404);
+    await s.setFollowUp({ lead_id: m[1], owner: str(body.owner, 80), next_action: str(body.next_action, 300), next_action_due: due, duplicate_of: existing.duplicate_of ?? null });
+    await s.audit('followup', m[1], null, now);
+    return json({ ok: true });
+  }
+  if (m && m[2] === '/status' && req.method === 'POST') {
     let body: unknown;
     try { body = await req.json(); } catch { return json({ error: 'Send JSON: {"status": "..."}' }, 400); }
     const status = (body as { status?: unknown })?.status;

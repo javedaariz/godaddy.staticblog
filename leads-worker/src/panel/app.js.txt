@@ -1,0 +1,216 @@
+// Enquiries inbox for the leads worker. Plain JS, no dependencies.
+// Every value from the database is written with textContent or as an attribute, never as HTML.
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'ii-leads-token';
+const ukTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', dateStyle: 'medium', timeStyle: 'short' });
+const state = { leads: [], statuses: [], noteKinds: [], selected: null };
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+
+const human = (s) => (s ? String(s).replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '');
+const when = (iso) => (iso ? ukTime.format(new Date(iso)) : '');
+const today = () => new Date().toISOString().slice(0, 10);
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+// ------------------------------------------------------------------ API
+
+async function api(path, opts = {}) {
+  const token = sessionStorage.getItem(KEY);
+  const headers = { Authorization: `Bearer ${token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) };
+  const res = await fetch(path, { ...opts, headers });
+  if (res.status === 401) { signOut('Your session ended. Sign in again.'); throw new Error('unauthorised'); }
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try { msg = (await res.json()).error || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) });
+
+// ------------------------------------------------------------------ sign in
+
+function signOut(message = '') {
+  sessionStorage.removeItem(KEY);
+  $('app').hidden = true;
+  $('signin').hidden = false;
+  $('signin-error').textContent = message;
+  $('token').focus();
+}
+
+$('signin-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  sessionStorage.setItem(KEY, $('token').value.trim());
+  $('signin-error').textContent = '';
+  try {
+    await load();
+    $('token').value = '';
+    $('signin').hidden = true;
+    $('app').hidden = false;
+  } catch (e) {
+    if (e.message !== 'unauthorised') $('signin-error').textContent = e.message;
+    else $('signin-error').textContent = 'That token was not accepted.';
+  }
+});
+$('signout').addEventListener('click', () => signOut());
+
+// ------------------------------------------------------------------ list
+
+async function load() {
+  const data = await (await api('/api/leads')).json();
+  state.leads = data.leads;
+  state.statuses = data.statuses;
+  state.noteKinds = data.noteKinds;
+  fillSelect($('f-status'), state.statuses, 'All');
+  fillSelect($('f-site'), [...new Set(state.leads.map((l) => l.site))].sort(), 'All sites');
+  renderList();
+}
+
+function fillSelect(sel, values, allLabel) {
+  const keep = sel.value;
+  sel.replaceChildren(el('option', { value: '', text: allLabel }), ...values.map((v) => el('option', { value: v, text: human(v) || v })));
+  if (values.includes(keep)) sel.value = keep;
+}
+
+function filtered() {
+  const st = $('f-status').value, site = $('f-site').value, q = $('f-q').value.trim().toLowerCase();
+  return state.leads.filter((l) => (!st || l.status === st) && (!site || l.site === site) &&
+    (!q || [l.name, l.email, l.company, l.description].some((v) => v && v.toLowerCase().includes(q))));
+}
+
+function renderList() {
+  const rows = filtered();
+  const open = rows.filter((l) => !['won', 'lost', 'deferred'].includes(l.status)).length;
+  $('count').textContent = `${rows.length} shown, ${open} open`;
+  $('empty').hidden = rows.length > 0;
+  $('list').replaceChildren(...rows.map((l) => {
+    const overdue = l.next_action_due && l.next_action_due <= today() && !['won', 'lost'].includes(l.status);
+    return el('li', {}, el('button', { type: 'button', 'aria-current': String(l.id === state.selected), onclick: () => openLead(l.id) },
+      el('div', { class: 'row1' },
+        el('strong', { text: l.name }),
+        el('span', {}, overdue ? el('span', { class: 'badge due', text: 'Follow up due' }) : null, ' ', el('span', { class: `badge ${l.status}`, text: human(l.status) }))),
+      el('div', { class: 'row2', text: `${human(l.service)}${l.company ? ` · ${l.company}` : ''} · ${when(l.created)}` })));
+  }));
+}
+
+['f-status', 'f-site'].forEach((id) => $(id).addEventListener('change', renderList));
+$('f-q').addEventListener('input', renderList);
+$('refresh').addEventListener('click', async () => { await load(); if (state.selected) openLead(state.selected); toast('Refreshed'); });
+
+$('export').addEventListener('click', async () => {
+  const blob = await (await api('/api/leads.csv')).blob();
+  const a = el('a', { href: URL.createObjectURL(blob), download: `leads-${today()}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+// ------------------------------------------------------------------ detail
+
+async function openLead(id) {
+  state.selected = id;
+  renderList();
+  const { lead, notes } = await (await api(`/api/leads/${id}`)).json();
+  const d = $('detail');
+  const subject = `Re: your enquiry about ${human(lead.service).toLowerCase()}`;
+  const greeting = `Hi ${lead.name.split(/\s+/)[0]},\n\nThank you for getting in touch.\n\n`;
+  const mailto = `mailto:${encodeURIComponent(lead.email).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(greeting)}`;
+
+  const statusSel = el('select', { id: 'd-status' }, ...state.statuses.map((s) => el('option', { value: s, text: human(s) })));
+  statusSel.value = lead.status;
+  statusSel.addEventListener('change', async () => {
+    await post(`/api/leads/${id}/status`, { status: statusSel.value });
+    await refreshLead(id, `Status set to ${human(statusSel.value)}`);
+  });
+
+  const owner = el('input', { id: 'd-owner', maxlength: '80', value: lead.owner ?? '' });
+  const action = el('input', { id: 'd-action', maxlength: '300', value: lead.next_action ?? '' });
+  const due = el('input', { id: 'd-due', type: 'date', value: lead.next_action_due ?? '' });
+  const followForm = el('form', { onsubmit: async (ev) => {
+    ev.preventDefault();
+    await post(`/api/leads/${id}/followup`, { owner: owner.value, next_action: action.value, next_action_due: due.value });
+    await refreshLead(id, 'Follow-up saved');
+  } },
+  el('div', { class: 'grid2' },
+    el('div', {}, el('label', { for: 'd-owner', text: 'Owner' }), owner),
+    el('div', {}, el('label', { for: 'd-due', text: 'Due' }), due)),
+  el('label', { for: 'd-action', text: 'Next action' }), action,
+  el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'submit', text: 'Save follow-up' })));
+
+  const kind = el('select', { id: 'n-kind' }, ...state.noteKinds.map((k) => el('option', { value: k, text: human(k) })));
+  const text = el('textarea', { id: 'n-text', maxlength: '4000', required: true });
+  const noteForm = el('form', { onsubmit: async (ev) => {
+    ev.preventDefault();
+    await post(`/api/leads/${id}/notes`, { kind: kind.value, text: text.value });
+    await refreshLead(id, 'Note added');
+  } },
+  el('label', { for: 'n-kind', text: 'Type' }), kind,
+  el('label', { for: 'n-text', text: 'What happened' }), text,
+  el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'submit', text: 'Add to history' })));
+
+  const facts = [
+    ['Email', el('a', { href: `mailto:${encodeURIComponent(lead.email).replace("%40", "@")}`, text: lead.email })],
+    ['Company', lead.company], ['Topic', human(lead.service)], ['Budget', human(lead.budget)],
+    ['Timeline', human(lead.timeline)], ['Prefers', human(lead.contact_method)],
+    ['Site', lead.site], ['Page', lead.page], ['Received', when(lead.created)],
+    ['Last contact', when(lead.last_contact)], ['Marketing consent', lead.marketing_consent ? 'Yes' : 'No'],
+  ].filter(([, v]) => v);
+
+  d.replaceChildren(
+    el('h2', { text: lead.name }),
+    lead.duplicate_of ? el('p', { class: 'warn small', text: 'Same email as an enquiry in the last 30 days.' },
+      ' ', el('button', { class: 'btn ghost small', type: 'button', text: 'Open earlier enquiry', onclick: () => openLead(lead.duplicate_of) })) : null,
+    el('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])),
+    el('div', { class: 'message', text: lead.description }),
+    el('div', { class: 'actions' },
+      el('a', { class: 'btn primary', href: mailto, text: 'Reply by email' }),
+      el('label', { class: 'field', for: 'd-status' }, el('span', { text: 'Status' }), statusSel)),
+    el('p', { class: 'muted small', text: 'Reply opens your email app. After you send it, log it below as an "Email" so the history and last-contact date stay right.' }),
+    el('h3', { text: 'Follow-up' }), followForm,
+    el('h3', { text: 'History' }),
+    notes.length ? el('ul', { class: 'notes' }, ...notes.map((n) => el('li', {},
+      el('div', { class: 'muted small', text: `${human(n.kind)} · ${when(n.ts)}` }), el('div', { class: 'text', text: n.text })))) : el('p', { class: 'muted', text: 'Nothing logged yet.' }),
+    noteForm,
+    el('h3', { text: 'Delete' }),
+    el('p', { class: 'muted small', text: 'For erasure requests. This removes the enquiry, its history and its follow-up permanently.' }),
+    el('button', { class: 'btn danger', type: 'button', text: 'Delete this enquiry', onclick: async () => {
+      if (!confirm(`Delete the enquiry from ${lead.name} permanently?`)) return;
+      await api(`/api/leads/${id}`, { method: 'DELETE' });
+      state.selected = null;
+      $('detail').replaceChildren(el('p', { class: 'muted', text: 'Enquiry deleted.' }));
+      await load();
+    } }),
+  );
+}
+
+async function refreshLead(id, msg) {
+  await load();
+  await openLead(id);
+  toast(msg);
+}
+
+window.addEventListener('unhandledrejection', (ev) => { if (ev.reason?.message !== 'unauthorised') toast(ev.reason?.message || 'Something went wrong'); });
+
+// ------------------------------------------------------------------ start
+
+if (sessionStorage.getItem(KEY)) {
+  load().then(() => { $('signin').hidden = true; $('app').hidden = false; }).catch(() => {});
+} else signOut();

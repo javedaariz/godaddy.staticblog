@@ -8,18 +8,37 @@
 | --- | --- | --- |
 | `POST /leads` | Website forms (allowed origins only) | Validates with the same rules as the browser (`src/lib/enquiry.ts`), refuses credentials in messages, checks Cloudflare Turnstile, rate-limits (default 5 per visitor per hour), stores the lead with status `new`, and optionally pings `NOTIFY_WEBHOOK` with no personal data |
 | `GET /api/leads?status=new` | You, with `Authorization: Bearer <ADMIN_TOKEN>` | Lists leads, newest first |
-| `POST /api/leads/<id>/status` | You | Body `{"status":"contacted"}`. Statuses: new, qualified, contacted, consultation-scheduled, proposal-sent, won, lost |
+| `GET /admin/` | You | **Enquiries inbox** (see below). A static page; it holds no data until you sign in with `ADMIN_TOKEN` |
+| `GET /api/leads/<id>` | You | One lead with its history and follow-up (recorded in the audit table) |
+| `POST /api/leads/<id>/status` | You | Body `{"status":"contacted"}`. Statuses: new, contacted, qualified, discovery-scheduled, discovery-completed, proposal-preparation, proposal-sent, negotiation, won, lost, deferred. Old `consultation-scheduled` rows show as `discovery-scheduled` |
+| `POST /api/leads/<id>/notes` | You | Body `{"kind":"email","text":"..."}`. Kinds: note, email, call, meeting. Anything but `note` also sets the last-contact date |
+| `POST /api/leads/<id>/followup` | You | Body `{"owner":"...","next_action":"...","next_action_due":"YYYY-MM-DD"}` |
 | `GET /api/leads.csv` | You | CSV export (formula-safe cells); recorded in the audit table |
 | `DELETE /api/leads/<id>` | You | Erases a lead (for deletion requests) |
 | Daily cron 03:30 UTC | | Deletes leads 730 days after creation or last contact, and old rate-limit data |
 
 Not stored: IP address, user agent, cookies. Rate limiting uses a SHA-256 of a random daily salt plus the IP; salts are deleted daily so the codes cannot be linked later.
 
-A visual lead dashboard comes with the admin portal (Phase 6, behind Cloudflare Access). Until then use the API, for example:
+A repeat enquiry from the same email within 30 days is flagged as a possible duplicate (it is still stored).
 
-```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" https://inclusive-leads.<your-subdomain>.workers.dev/api/leads
-```
+## Email to your inbox
+
+Each new enquiry can be emailed to you through Cloudflare Email Service (the `EMAIL` binding in `wrangler.toml`). The email lists every field, warns about duplicates, links to the inbox page, and has **Reply-To set to the enquirer**, so pressing Reply in your mail app answers them directly. Sending failures never fail the visitor's form: the lead is already stored, and the result (`sent` or `failed <code>`) is in the audit table as `notify_email`.
+
+Needs, all in the Cloudflare dashboard (owner only):
+1. **Email Routing on the sending domain** (e.g. `inclusiveinventions.com`): Email > Email Routing > enable. This adds MX and TXT (SPF/DKIM) records to the domain's DNS, so check nothing else receives mail for that domain first.
+2. **A destination address** (your normal inbox) under Email Routing > Destination addresses, verified from the email Cloudflare sends. On Workers Free, Email Service only sends to verified destinations, which is all this needs. Optionally add a custom address such as `hello@inclusiveinventions.com` that forwards to the same inbox, to publish on the site.
+3. **Worker variables** (Settings > Variables and secrets; not in `wrangler.toml`, because this repo is public): `NOTIFY_EMAIL_TO` = the verified inbox, `NOTIFY_EMAIL_FROM` = an address on the routed domain such as `enquiries@inclusiveinventions.com`, and optionally `NOTIFY_EMAIL_SITES=www.inclusiveinventions.com` to email only about that site. Without both addresses no email is sent.
+
+An automatic acknowledgement to the enquirer is **not** built: sending to unverified addresses needs Workers Paid (USD 5 a month, 3,000 emails included), which needs approval.
+
+## Enquiries inbox
+
+Open `https://inclusive-leads.<your-subdomain>.workers.dev/admin/` and sign in with `ADMIN_TOKEN` (kept only in that browser tab). You can filter by status, site and text; open an enquiry; **Reply by email** (opens your mail app addressed to the enquirer); change the pipeline status; set owner, next action and due date (overdue items get a badge); log emails, calls, meetings and notes; download CSV; and delete for erasure requests. The page has a strict CSP, no third-party code, and writes all data as text.
+
+The new tables (`lead_notes`, `lead_followup`) are created automatically on first request, so the existing deploy command works unchanged. `migrations/0002_pipeline.sql` holds the same schema and also renames the old status, for `wrangler d1 migrations apply`.
+
+For later: put `/admin/*` and `/api/*` behind Cloudflare Access (free for up to 50 users) for a second sign-in factor.
 
 ## Set up
 
@@ -37,4 +56,6 @@ After the DNS move, uncomment the `routes` line in `wrangler.toml` so the worker
 
 ## Tested
 
-`tests/leads-worker.test.ts` (13 tests: storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
+`tests/leads-worker.test.ts` (20 tests: storage without IP, multipart and JSON bodies, origin checks, validation, credential refusal, honeypot and timing, Turnstile, rate limit, webhook privacy, admin auth, status changes, CSV injection, deletion, retention, email notification and reply-to, no email when unconfigured or for other sites, email failure not failing the form, header injection, duplicate flag, notes and follow-ups, panel CSP, legacy statuses). Also run end to end against a local D1 with `wrangler dev` on 15 Dec 2026: preflight 204, valid lead 200, foreign origin 403, invalid 422 with field errors, list/status/CSV/delete with token 200, without token 401.
+
+17 Dec 2026, local `wrangler dev` with D1 and the Email Service simulator: two synthetic enquiries from the same address both stored, both emailed (From "Website enquiries", subject "New enquiry: Other from Test Person (Test Ltd)"), the second marked as a possible duplicate. In Chromium: wrong token refused, list and detail shown, status change, follow-up, email note (sets last contact) and search filter all worked with no script errors. Not yet tested against real Cloudflare email delivery, which needs the setup above.
