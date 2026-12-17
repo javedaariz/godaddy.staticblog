@@ -13,7 +13,10 @@ const { site, comparisons, articles, aiGuides, aiPlanned, services, templates, c
 const lead = comparisons.find((c) => c.nicheKey === 'software') ?? comparisons[0];
 const catIcon: Record<string, string> = { '/ai-tools/': 'bot', '/software/': 'briefcase', '/automation/': 'workflow', '/developers/': 'code', '/mobiles/': 'phone', '/cars/': 'car' };
 const kinds = [...new Set(comparisons.map((c) => c.nicheKey))];
-const latestCheck = comparisons[0]?.checked;
+// Price-check dates across every published comparison. Show the range, so the oldest check is
+// never hidden behind the newest (the most recently updated page is not always the newest check).
+const checks = [...new Set(comparisons.map((c) => c.checkedIso))].sort();
+const checkedLabel = !checks.length ? null : checks.length === 1 ? data.fmtIso(checks[0]) : `between ${data.fmtIso(checks[0])} and ${data.fmtIso(checks[checks.length - 1])}`;
 // Same rule as the Newsletter component: shown once a provider is configured (or in dev).
 const showNewsletter = (Boolean(site.newsletterAction) && site.newsletterDoubleOptIn) || import.meta.env.DEV;
 ---
@@ -44,7 +47,7 @@ const showNewsletter = (Boolean(site.newsletterAction) && site.newsletterDoubleO
         <ul class="h-facts" aria-label="What backs our suggestions">
           <li><strong>{data.totalPlans}</strong> UK software plans with linked sources</li>
           <li><strong>{comparisons.length}</strong> published comparisons</li>
-          {latestCheck && <li>Prices last checked <strong>{latestCheck}</strong></li>}
+          {checkedLabel && <li>Prices checked <strong>{checkedLabel}</strong></li>}
         </ul>
       </div>
     </section>

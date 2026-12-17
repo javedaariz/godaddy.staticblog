@@ -84,6 +84,16 @@ export const programmes: Programme[] = [
   // Zapier: no public affiliate programme (Zapier staff, January 2025).
   entry({ id: 'zapier', name: 'Zapier', network: null, channels: [], hosts: ['zapier.com'], products: [] }),
 
+  // ---------- AI tools (directory pages link to these hosts) ----------
+  // ElevenLabs: publisher programme on PartnerStack, checked on elevenlabs.io/affiliate on 2026-12-17.
+  entry({
+    id: 'elevenlabs', name: 'ElevenLabs', network: 'PartnerStack', hosts: ['elevenlabs.io'], products: [],
+    joinUrl: 'https://elevenlabs.io/affiliate', termsUrl: 'https://elevenlabs.io/affiliates-terms',
+    tracking: null,
+  }),
+  // Notion: PartnerStack programme, but "currently not accepting new affiliates" (2026-12-17).
+  entry({ id: 'notion', name: 'Notion', network: 'PartnerStack', channels: [], hosts: ['notion.com'], products: [] }),
+
   // ---------- Phones and retailers ----------
   entry({
     id: 'amazon-uk', name: 'Amazon UK', network: 'Amazon Associates', hosts: ['amazon.co.uk'], products: [],

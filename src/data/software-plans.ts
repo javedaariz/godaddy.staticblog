@@ -101,17 +101,17 @@ export interface SoftwarePlan {
   priceHistory: PriceRecord[];
 }
 
-const XERO_SIMPLE: Source = { title: 'Xero UK: Plans for simpler business needs', url: 'https://www.xero.com/uk/pricing-plans/simple-business/', checked: '2026-12-09' };
-const XERO: Source = { title: 'Xero UK: Pricing plans', url: 'https://www.xero.com/uk/pricing-plans/', checked: '2026-12-09' };
-const FREEAGENT: Source = { title: 'FreeAgent: Pricing', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-09' };
+const XERO_SIMPLE: Source = { title: 'Xero UK: Plans for simpler business needs', url: 'https://www.xero.com/uk/pricing-plans/simple-business/', checked: '2026-12-17' };
+const XERO: Source = { title: 'Xero UK: Pricing plans', url: 'https://www.xero.com/uk/pricing-plans/', checked: '2026-12-17' };
+const FREEAGENT: Source = { title: 'FreeAgent: Pricing', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-17' };
 const FREEAGENT_F: Source = { title: 'FreeAgent: Features', url: 'https://www.freeagent.com/features/', checked: '2026-12-09' };
-const CLEARBOOKS: Source = { title: 'Clear Books: Pricing', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-09' };
+const CLEARBOOKS: Source = { title: 'Clear Books: Pricing', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-17' };
 const FREEAGENT_MTD: Source = { title: 'FreeAgent: Pricing (MTD for Income Tax re-check)', url: 'https://www.freeagent.com/pricing/', checked: '2026-12-13' };
 const CLEARBOOKS_MTD: Source = { title: 'Clear Books: Pricing (MTD for Income Tax re-check)', url: 'https://www.clearbooks.co.uk/pricing/', checked: '2026-12-13' };
-const QB: Source = { title: 'QuickBooks UK: Sole trader pricing', url: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', checked: '2026-12-09' };
-const SQUARE: Source = { title: 'Square UK: Appointments pricing', url: 'https://squareup.com/gb/en/appointments/pricing', checked: '2026-12-09' };
+const QB: Source = { title: 'QuickBooks UK: Sole trader pricing', url: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', checked: '2026-12-17' };
+const SQUARE: Source = { title: 'Square UK: Appointments pricing', url: 'https://squareup.com/gb/en/appointments/pricing', checked: '2026-12-17' };
 const ZOHO: Source = { title: 'Zoho Invoice: Is it free?', url: 'https://zoho.com/invoice/kb/general/invoices-creation-free.html', checked: '2026-12-09' };
-const SAGE_ST: Source = { title: 'Sage UK: Sage Sole Trader', url: 'https://www.sage.com/en-gb/products/sage-sole-trader/', checked: '2026-12-14' };
+const SAGE_ST: Source = { title: 'Sage UK: Sage Sole Trader', url: 'https://www.sage.com/en-gb/products/sage-sole-trader/', checked: '2026-12-17' };
 const SAGE: Source = { title: 'Sage UK: Pricing', url: 'https://www.sage.com/en-gb/pricing/', checked: '2026-12-14' };
 const ACCT = '/software/best-accounting-software-for-sole-traders/';
 const MTD = '/software/best-mtd-software-for-sole-traders/';

@@ -46,7 +46,7 @@ export const products: Product[] = [
     categories: ['accounting', 'invoicing'], audience: 'Sole traders, landlords and small businesses',
     currency: 'GBP', freePlan: false, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://www.xero.com/uk/pricing-plans/', lastVerified: '2026-12-09',
+    ukAvailable: true, pricingSource: 'https://www.xero.com/uk/pricing-plans/', lastVerified: '2026-12-17',
     verification: 'partial', editorial: 'published',
   },
   {
@@ -55,7 +55,7 @@ export const products: Product[] = [
     categories: ['accounting', 'invoicing'], audience: 'Freelancers, sole traders, small businesses',
     currency: 'GBP', freePlan: null, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://www.freeagent.com/pricing/', lastVerified: '2026-12-09',
+    ukAvailable: true, pricingSource: 'https://www.freeagent.com/pricing/', lastVerified: '2026-12-17',
     verification: 'partial', editorial: 'published',
   },
   {
@@ -64,7 +64,7 @@ export const products: Product[] = [
     categories: ['accounting', 'invoicing'], audience: 'Sole traders and small businesses',
     currency: 'GBP', freePlan: true, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://www.clearbooks.co.uk/pricing/', lastVerified: '2026-12-09',
+    ukAvailable: true, pricingSource: 'https://www.clearbooks.co.uk/pricing/', lastVerified: '2026-12-17',
     verification: 'partial', editorial: 'published',
   },
   {
@@ -73,7 +73,7 @@ export const products: Product[] = [
     categories: ['accounting', 'invoicing'], audience: 'Sole traders and small businesses',
     currency: 'GBP', freePlan: null, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', lastVerified: '2026-12-09',
+    ukAvailable: true, pricingSource: 'https://quickbooks.intuit.com/uk/pricing/sole-trader/', lastVerified: '2026-12-17',
     verification: 'unverified', editorial: 'published',
   },
   {
@@ -82,7 +82,7 @@ export const products: Product[] = [
     categories: ['accounting', 'invoicing'], audience: 'Sole traders and small businesses',
     currency: 'GBP', freePlan: true, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://www.sage.com/en-gb/pricing/', lastVerified: '2026-12-14',
+    ukAvailable: true, pricingSource: 'https://www.sage.com/en-gb/pricing/', lastVerified: '2026-12-17',
     verification: 'partial', editorial: 'published',
   },
   {
@@ -100,7 +100,7 @@ export const products: Product[] = [
     categories: ['booking'], audience: 'Appointment-based businesses',
     currency: 'GBP', freePlan: true, freeTrial: null,
     facts: { cloud: true }, integrations: [], securityUrl: null, privacyUrl: null,
-    ukAvailable: true, pricingSource: 'https://squareup.com/gb/en/appointments/pricing', lastVerified: '2026-12-09',
+    ukAvailable: true, pricingSource: 'https://squareup.com/gb/en/appointments/pricing', lastVerified: '2026-12-17',
     verification: 'partial', editorial: 'published',
   },
 ];

@@ -23,7 +23,7 @@ export interface ModelPrice {
 const ANTHROPIC = 'https://claude.com/pricing';
 const OPENAI = 'https://developers.openai.com/api/docs/pricing';
 const GOOGLE = 'https://ai.google.dev/gemini-api/docs/pricing';
-export const PRICES_VERIFIED = '2026-12-15';
+export const PRICES_VERIFIED = '2026-12-17';
 const VERIFIED = PRICES_VERIFIED;
 
 export const models: ModelPrice[] = [

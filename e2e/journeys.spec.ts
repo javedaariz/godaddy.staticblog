@@ -107,6 +107,15 @@ test.describe('Site navigation', () => {
     test.info().annotations.push({ type: 'viewport', description: isMobile ? 'mobile' : 'desktop' });
   });
 
+  test('search finds AI tool pages and the newer calculators', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-open-search]').first().click();
+    await page.fill('#search-input', 'copilot');
+    await expect(page.locator('#search-results a[href="/ai-tools/github-copilot/"]')).toBeVisible();
+    await page.fill('#search-input', 'api cost');
+    await expect(page.locator('#search-results a[href="/tools/ai-api-cost-calculator/"]')).toBeVisible();
+  });
+
   test('theme toggle switches and remembers', async ({ page }) => {
     await page.goto('/');
     const before = await page.evaluate(() => document.documentElement.dataset.theme);
