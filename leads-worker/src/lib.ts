@@ -3,9 +3,20 @@
 // server agree, and the server never trusts the browser's check.
 import { validateEnquiry, type Enquiry } from '../../src/lib/enquiry.ts';
 
-export const STATUSES = ['new', 'qualified', 'contacted', 'consultation-scheduled', 'proposal-sent', 'won', 'lost'] as const;
+// Sales pipeline, in order. 'consultation-scheduled' (used before December 2026) is read as
+// 'discovery-scheduled' so older rows still show in the right column.
+export const STATUSES = ['new', 'contacted', 'qualified', 'discovery-scheduled', 'discovery-completed', 'proposal-preparation', 'proposal-sent', 'negotiation', 'won', 'lost', 'deferred'] as const;
 export type Status = (typeof STATUSES)[number];
 export const isStatus = (s: unknown): s is Status => typeof s === 'string' && (STATUSES as readonly string[]).includes(s);
+const LEGACY_STATUS: Record<string, Status> = { 'consultation-scheduled': 'discovery-scheduled' };
+export const normaliseStatus = (s: string): Status => (isStatus(s) ? s : LEGACY_STATUS[s] ?? 'new');
+/** Statuses that mean we have been in touch, so retention runs from the latest contact. */
+export const isContactStatus = (s: Status) => s !== 'new' && s !== 'qualified';
+
+export const NOTE_KINDS = ['note', 'email', 'call', 'meeting'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+export interface Note { id: number; lead_id: string; ts: string; kind: NoteKind; text: string }
+export interface FollowUp { lead_id: string; owner: string | null; next_action: string | null; next_action_due: string | null; duplicate_of: string | null }
 
 export interface Lead {
   id: string;
@@ -112,4 +123,56 @@ export function csvCell(v: unknown): string {
   let s = v === null || v === undefined ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** "business-automation-starter" -> "Business automation starter". */
+export const humanise = (slug: string) => (slug.charAt(0).toUpperCase() + slug.slice(1)).replace(/-/g, ' ');
+
+/** Removes line breaks and control characters so a value is safe in an email header. */
+export const headerSafe = (v: string, max = 150) => v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+export const isEmail = (v: unknown): v is string => typeof v === 'string' && v.length <= 254 && EMAIL_RE.test(v.trim());
+
+export interface OutgoingEmail { to: string; from: { email: string; name: string }; replyTo: { email: string; name: string }; subject: string; text: string }
+
+const labels: Record<string, Record<string, string>> = {
+  budget: { 'under-500': 'Under £500', '500-2000': '£500 to £2,000', '2000-10000': '£2,000 to £10,000', 'over-10000': 'Over £10,000', 'not-sure': 'Not sure yet' },
+  timeline: { asap: 'As soon as possible', '1-3-months': 'In 1 to 3 months', '3-6-months': 'In 3 to 6 months', exploring: 'Just exploring' },
+  contact: { email: 'Email', phone: 'Phone call', video: 'Video call' },
+};
+
+/**
+ * The "new enquiry" email to the business owner. Reply-To is the enquirer, so pressing Reply in
+ * any mail app answers them directly. Returns null when notification email is not configured.
+ */
+export function buildNotification(lead: Lead, opts: { to?: string; from?: string; panelUrl: string; duplicateOf?: { id: string; created: string } | null }): OutgoingEmail | null {
+  if (!isEmail(opts.to) || !isEmail(opts.from)) return null;
+  const who = headerSafe(lead.name, 80);
+  const topic = humanise(lead.service);
+  const subject = headerSafe(`New enquiry: ${topic} from ${who}${lead.company ? ` (${lead.company})` : ''}`, 200);
+  const row = (k: string, v: string | null | undefined) => (v ? `${k.padEnd(16)}${v}` : null);
+  const text = [
+    `A new enquiry arrived on ${lead.site} at ${lead.created.replace('T', ' ').slice(0, 16)} UTC.`,
+    opts.duplicateOf ? `\nPOSSIBLE DUPLICATE: the same email address sent an enquiry on ${opts.duplicateOf.created.slice(0, 10)}.` : null,
+    '',
+    row('Name', lead.name),
+    row('Email', lead.email),
+    row('Company', lead.company),
+    row('Topic', topic),
+    row('Budget', labels.budget[lead.budget] ?? lead.budget),
+    row('Timeline', lead.timeline ? labels.timeline[lead.timeline] ?? lead.timeline : null),
+    row('Prefers', lead.contact_method ? labels.contact[lead.contact_method] ?? lead.contact_method : 'Email'),
+    row('Sent from page', lead.page),
+    row('Newsletter', lead.marketing_consent ? 'Yes, opted in' : 'No'),
+    '',
+    'Message:',
+    lead.description,
+    '',
+    '----',
+    `Reply to this email to answer ${who} directly.`,
+    `Open the leads panel to update the status, add notes or set a follow-up: ${opts.panelUrl}`,
+    `Lead ID: ${lead.id}`,
+  ].filter((l) => l !== null).join('\n');
+  return { to: opts.to!.trim(), from: { email: opts.from!.trim(), name: 'Website enquiries' }, replyTo: { email: lead.email, name: who || lead.email }, subject, text };
 }

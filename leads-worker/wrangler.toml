@@ -6,6 +6,12 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# The admin inbox (src/panel) is bundled as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.txt", "**/*.html"]
+fallthrough = false
+
 [vars]
 ALLOWED_ORIGINS = "https://www.suggestionsblog.co.uk,https://suggestionsblog.co.uk,https://suggestionsblog.pages.dev,https://inclusive-inventions.pages.dev,https://www.inclusiveinventions.com,https://inclusiveinventions.com"
 LEAD_RETENTION_DAYS = "730"
@@ -15,6 +21,10 @@ RATE_LIMIT_PER_HOUR = "5"
 #   npx wrangler secret put ADMIN_TOKEN        long random string for the lead API
 #   npx wrangler secret put TURNSTILE_SECRET   from Cloudflare dashboard > Turnstile
 #   npx wrangler secret put NOTIFY_WEBHOOK     optional https URL that receives "new lead" pings (no lead content)
+# Email notification (Cloudflare Email Service; set in the dashboard, not here, because this repo is public):
+#   NOTIFY_EMAIL_TO     your verified Email Routing destination address
+#   NOTIFY_EMAIL_FROM   an address on an onboarded domain, e.g. enquiries@inclusiveinventions.com
+#   NOTIFY_EMAIL_SITES  optional comma list of site hosts to email about (default: all)
 
 [[d1_databases]]
 binding = "DB"
@@ -22,6 +32,10 @@ database_name = "inclusive-leads"
 # Created in the Cloudflare dashboard on 2026-12-15 (an id is not a secret).
 database_id = "594c0e87-4801-4710-9c10-a9be1ac7d27e"
 migrations_dir = "migrations"
+
+# Sends "new enquiry" emails. Free plan: only to verified Email Routing destinations.
+[[send_email]]
+name = "EMAIL"
 
 # Once suggestionsblog.co.uk is on Cloudflare, serve the worker on the site itself (same origin,
 # no CORS) by uncommenting:
@@ -42,3 +56,5 @@ ALLOW_NO_TURNSTILE = "true"
 binding = "DB"
 database_name = "inclusive-leads"
 database_id = "00000000-0000-0000-0000-000000000000"
+[[env.dev.send_email]]
+name = "EMAIL"
