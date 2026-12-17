@@ -235,8 +235,8 @@ test('admin can view a lead, log communication and set a follow-up', async () =>
   assert.equal(m.leads.get(id)!.last_contact, '2026-12-17T12:00:00.000Z');
   assert.equal((await handle(adminReq(`/api/leads/${id}/notes`, { kind: 'fax', text: 'x' }), cfg, { store: m.store })).status, 400);
   assert.equal((await handle(adminReq(`/api/leads/${id}/notes`, { kind: 'note', text: '' }), cfg, { store: m.store })).status, 400);
-  assert.equal((await handle(adminReq(`/api/leads/${id}/followup`, { owner: 'Javed', next_action: 'Call', next_action_due: '17/12/2026' }), cfg, { store: m.store })).status, 400);
-  assert.equal((await handle(adminReq(`/api/leads/${id}/followup`, { owner: 'Javed', next_action: 'Call', next_action_due: '2026-12-19' }), cfg, { store: m.store })).status, 200);
+  assert.equal((await handle(adminReq(`/api/leads/${id}/followup`, { owner: 'Owner', next_action: 'Call', next_action_due: '17/12/2026' }), cfg, { store: m.store })).status, 400);
+  assert.equal((await handle(adminReq(`/api/leads/${id}/followup`, { owner: 'Owner', next_action: 'Call', next_action_due: '2026-12-19' }), cfg, { store: m.store })).status, 200);
   const res = await handle(adminReq(`/api/leads/${id}`), cfg, { store: m.store });
   const body = await res.json() as { lead: { next_action_due: string; owner: string }; notes: Note[] };
   assert.equal(body.lead.next_action_due, '2026-12-19');
