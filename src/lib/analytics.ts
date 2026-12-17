@@ -77,6 +77,10 @@ export const events = {
   enquiry_submitted: ['service'],
   newsletter_signup: ['placement'],
   result_shared: ['tool', 'method'],
+  // Inclusive Inventions conversion funnel (readiness check, calls to action).
+  assessment_started: ['tool'],
+  assessment_completed: ['tool', 'band', 'recommended'],
+  cta_click: ['cta', 'placement'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EventName = keyof typeof events;

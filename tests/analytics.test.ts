@@ -96,3 +96,9 @@ test('enquiries with many links are refused', () => {
   assert.equal(r.ok, false);
   assert.match(r.errors.description!, /no more than 3 links/);
 });
+
+test('Inclusive Inventions funnel events keep only short slugs', () => {
+  assert.deepEqual(sanitiseEvent('assessment_completed', { tool: 'ai-readiness', band: 'ready', recommended: 'business-automation-starter', email: 'x@y.z' }), { name: 'assessment_completed', props: { tool: 'ai-readiness', band: 'ready', recommended: 'business-automation-starter' } });
+  assert.deepEqual(sanitiseEvent('assessment_started', { tool: 'ai-readiness' })!.props, { tool: 'ai-readiness' });
+  assert.deepEqual(sanitiseEvent('cta_click', { cta: 'hero-book', placement: 'home', note: 'free text here' })!.props, { cta: 'hero-book', placement: 'home' });
+});
