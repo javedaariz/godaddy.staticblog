@@ -3,7 +3,7 @@ title: "Legacy .NET migration assessment"
 description: "An assessment of a legacy .NET Framework application with migration options, risks, a phased plan and a cost range, so you can decide before committing."
 summary: "Understand what it will take to move a legacy .NET application to modern .NET or the cloud, before you commit budget to it."
 order: 4
-price: { amount: 499, from: false }
+price: { amount: null, from: false }
 timeline: "Kick-off call within 5 working days of booking; report within 15 working days of receiving the materials"
 format: "Kick-off call, structured questionnaire, review sessions and a written report with a walkthrough"
 forWho:

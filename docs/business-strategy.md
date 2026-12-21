@@ -29,14 +29,14 @@ Strategy: fewer, deeper pages, each with a tool or original evidence attached, r
 | IT contractors | Rate, IR35, accounting, toolkits | Contractor toolkit (£19), accountant/umbrella affiliates | Tax calculators need verified tax-year rules; publish only after verification |
 | Small business owners | Automation, CRM, booking, AI tools | Automation affiliates (Make, Zapier, n8n cloud), consulting | Consulting has the highest value per conversion |
 | Developers and architects | AI coding tools, .NET migration, cloud | Digital products, migration consulting | Your own expertise is the differentiator; content must be genuinely first-hand |
-| Organisations wanting private AI | Assessment, implementation | £499 assessment | Small volume, high value |
+| Organisations wanting private AI | Assessment, implementation | Paid assessment | Small volume, high value |
 
 ## 4. Revenue streams: realistic first-30-day view
 
 | Stream | Can start in 7–30 days? | Dependencies | Honest expectation |
 | --- | --- | --- | --- |
 | Software affiliates | Partly | Programme applications (approval takes days to weeks; some require existing traffic), disclosure components | Small until traffic grows |
-| Consulting (£49–£499) | **Yes** | Service pages, enquiry form, your availability, business identity for terms | Most likely first revenue, via your own network and LinkedIn as much as search |
+| Consulting (priced on request) | **Yes** | Service pages, enquiry form, your availability, business identity for terms | Most likely first revenue, via your own network and LinkedIn as much as search |
 | Digital products | Yes, for one product | A real finished deliverable, MoR checkout account, refund/licence terms | Start with one product you can finish quickly (Business Software Selection Spreadsheet at £9 builds on the existing .xlsx) |
 | Newsletter | Yes (list building, not revenue) | Provider account, double opt-in | Asset for later launches |
 | Premium subscriptions | No | Demand validation | Phase 6 |

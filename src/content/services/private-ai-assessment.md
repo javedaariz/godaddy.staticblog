@@ -3,7 +3,7 @@ title: "Private AI implementation assessment"
 description: "Assess how your organisation could use AI while keeping data private: use cases, data constraints, hosting options and running costs, in a written report."
 summary: "Work out how to use AI on your own documents and data without sending them to services you do not control."
 order: 5
-price: { amount: 499, from: false }
+price: { amount: null, from: false }
 timeline: "Kick-off call within 5 working days of booking; report within 15 working days of the kick-off"
 format: "Kick-off call, use-case workshop, written report and walkthrough"
 forWho:

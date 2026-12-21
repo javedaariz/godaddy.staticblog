@@ -192,6 +192,7 @@ const reviews = defineCollection({
 });
 
 // Consulting services. Prices are configurable here; the page shows exactly what is entered.
+// Fees are not published at the moment: every service uses `amount: null` ("Priced on request").
 const services = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/services' }),
   schema: z.object({

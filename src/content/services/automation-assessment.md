@@ -3,7 +3,7 @@ title: "AI and business automation assessment"
 description: "A review of your repetitive admin and processes, with a prioritised list of automations, suggested tools and estimated monthly running costs."
 summary: "Find out which of your repetitive tasks are worth automating first, with which tools, and what it would cost to run each month."
 order: 2
-price: { amount: 149, from: false }
+price: { amount: null, from: false }
 timeline: "Discovery call within 5 working days of booking; written report within 5 working days of the call"
 format: "60-minute discovery call plus a written report"
 forWho:

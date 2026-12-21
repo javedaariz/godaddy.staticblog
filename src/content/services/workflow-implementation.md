@@ -3,7 +3,7 @@ title: "Workflow automation implementation"
 description: "Fixed-scope build of a business automation, such as invoice processing, lead capture or booking follow-ups, with testing, documentation and handover."
 summary: "Have a specific automation built, tested and documented for you, at a fixed price agreed before work starts."
 order: 7
-price: { amount: 750, from: true }
+price: { amount: null, from: false }
 timeline: "Agreed in the written scope; typically confirmed after an assessment or consultation"
 format: "Written scope and fixed price, build, testing with your sample data, handover session"
 forWho:

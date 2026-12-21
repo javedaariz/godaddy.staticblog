@@ -21,8 +21,8 @@ When this was written the site had no analytics, so no option below is backed by
 | D. AI-assisted recommendations | Plain-English questions answered from our own catalogue and comparisons | **Yes** (server-side AI call; API key cannot be in a static site) | "Ask for a suggestion" already exists. Answer by hand and track volume and question types | 20+ questions a week for 4 weeks, most answerable from our data | L |
 | E. Customer accounts | Sign in to keep saved reports, purchases and preferences | **Yes** (auth, database, deletion and export) | None needed until A shows people return to saved results | A's links reopened by the same people repeatedly, plus a paid product that needs it | L |
 | F. Premium subscription | Paid tier, for example price-change alerts, full comparison data or templates library | **Yes** for gated content, or a merchant-of-record membership | Price-alert waiting list with a stated price | 200+ sign-ups at a stated price, and 3%+ of the newsletter list clicking through to the offer | L |
-| G. Private AI products | Packaged private AI setups for small firms | Depends on product | Sell the £499 Private AI assessment first (already on the site) | 3+ paid assessments with the same ask | M–L |
-| H. Migration products | .NET migration toolkits or fixed-price packages | No for templates; yes for any hosted tool | Legacy migration checklist (planned template) and the £499 assessment | 3+ paid assessments, or 50+ sales of the checklist | M |
+| G. Private AI products | Packaged private AI setups for small firms | Depends on product | Sell the Private AI assessment first (already on the site) | 3+ paid assessments with the same ask | M–L |
+| H. Migration products | .NET migration toolkits or fixed-price packages | No for templates; yes for any hosted tool | Legacy migration checklist (planned template) and the migration assessment | 3+ paid assessments, or 50+ sales of the checklist | M |
 
 S = days, M = 1–2 weeks, L = several weeks plus ongoing running costs.
 
@@ -50,7 +50,7 @@ S = days, M = 1–2 weeks, L = several weeks plus ongoing running costs.
 
 - **Candidates, ordered by fit with services:**
   1. Cloud cost estimator. It feeds the cloud cost optimisation service.
-  2. Legacy migration effort estimator. It feeds the £499 assessment.
+  2. Legacy migration effort estimator. It feeds the migration assessment.
   3. AI coding assistant cost calculator, priced per seat.
 - **Rules (same as the existing tools):** methodology on the page, validated inputs, tests, and dated and sourced prices. No tax calculations without verification.
 - **Risk:** keeping prices current. The freshness report covers this once a tool's prices are added to the data files.
@@ -100,7 +100,7 @@ S = days, M = 1–2 weeks, L = several weeks plus ongoing running costs.
 
 ### G. Private AI products and H. Migration products
 
-- **Start as services already on the site:** the £499 Private AI assessment and the £499 Legacy migration assessment.
+- **Start as services already on the site:** the Private AI assessment and the Legacy migration assessment.
 - **Productise only after the same need repeats.** Repeated assessments show which parts can be templated, for example a "Private AI starter pack" or a "Migration readiness kit".
 - **Never list a product until it exists** (the existing D10 rule).
 
