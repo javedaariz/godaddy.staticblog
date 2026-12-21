@@ -40,7 +40,7 @@ Ordered by fit with existing content. Approval criteria, commission and UK avail
 | --- | --- | --- | --- |
 | Business Software Selection Spreadsheet | £9 | **1st** | Builds on the existing cost-comparison .xlsx and finder logic; fastest to finish honestly |
 | UK IT Contractor Toolkit | £19 | 2nd | Strong audience fit; any tax figures need verified tax-year rules |
-| Legacy Application Migration Checklist | £19 | 3rd | Feeds the £499 migration assessment |
+| Legacy Application Migration Checklist | £19 | 3rd | Feeds the migration assessment |
 | Technical Architect Interview Guide | £19 | | Your expertise |
 | AI Business Automation Toolkit | £29 | | Pairs with automation hub |
 | Software Architecture Templates | £29 | | |
@@ -51,19 +51,19 @@ Checkout: a **merchant of record** (Lemon Squeezy, Paddle or Payhip) is recommen
 
 ## 4. Consulting and services
 
-| Offer | Proposed price | Page content |
+| Offer | Price | Page content |
 | --- | --- | --- |
-| Technology consultation | £49 | 45-minute call, written follow-up |
-| Automation assessment | £149 | Process review, tool shortlist, cost estimate |
-| Architecture review | £299 | Written review against agreed scope |
-| Legacy migration assessment | £499 | Inventory, risks, options, estimate |
-| Private AI assessment | £499 | Use cases, data constraints, hosting options |
-| Workflow implementation | from £750 | Fixed-scope build |
-| Custom software development | Quote | Enquiry only |
+| Technology consultation | On request | 45-minute call, written follow-up |
+| Automation assessment | On request | Process review, tool shortlist, cost estimate |
+| Architecture review | On request | Written review against agreed scope |
+| Legacy migration assessment | On request | Inventory, risks, options, estimate |
+| Private AI assessment | On request | Use cases, data constraints, hosting options |
+| Workflow implementation | On request | Fixed-scope build |
+| Custom software development | On request | Enquiry only |
 
-Each page: scope, deliverables, exclusions, timeline, price (configurable in front matter), "what not to send us", enquiry form. ⚖️ VAT position: if you are not VAT registered, prices are as shown; if you are, state "+ VAT" or include it. Needs your confirmation.
+Consulting fees are not published on the site; every service shows "Priced on request" and is quoted in writing. Each page: scope, deliverables, exclusions, timeline, price (configurable in front matter, currently `null`), "what not to send us", enquiry form. ⚖️ VAT position: if you are not VAT registered, prices are as shown; if you are, state "+ VAT" or include it. Needs your confirmation.
 
-Funnel: tool or comparison page → relevant service card (non-intrusive, below the result) → service page → enquiry. The £49 consultation is the low-friction entry point.
+Funnel: tool or comparison page → relevant service card (non-intrusive, below the result) → service page → enquiry. The technology consultation is the low-friction entry point.
 
 ## 5. Newsletter
 

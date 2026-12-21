@@ -74,7 +74,7 @@ Current (5): `/tools/software-cost-calculator/`, `/tools/ai-automation-roi-calcu
 
 ## Services and public consulting prices (8)
 
-Technology consultation £49; AI and business automation assessment £149; Software architecture review £299; Legacy .NET migration assessment £499; Private AI implementation assessment £499; Workflow automation implementation from £750; Cloud cost optimisation and Custom software development: price on request. Each fixed price is also published as `Offer` structured data.
+All eight services show "Priced on request". Consulting fees are no longer published, and no `Offer` price is in the structured data.
 
 ## Templates / digital products (8)
 

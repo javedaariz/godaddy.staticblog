@@ -3,7 +3,7 @@ title: "Software architecture review"
 description: "An independent review of your application's architecture against your goals, with prioritised risks and practical recommendations in a written report."
 summary: "An independent review of your system's architecture, with the risks that matter most and what to do about them, in priority order."
 order: 3
-price: { amount: 299, from: false }
+price: { amount: null, from: false }
 timeline: "Kick-off call within 5 working days of booking; written report within 10 working days of receiving the materials"
 format: "Kick-off call, review of architecture documents and diagrams, written report and a 30-minute walkthrough"
 forWho:

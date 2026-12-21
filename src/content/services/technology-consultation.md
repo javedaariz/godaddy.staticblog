@@ -3,7 +3,7 @@ title: "Technology consultation"
 description: "A 45-minute video call to talk through a software, AI or automation decision for your business, with a short written summary of next steps."
 summary: "Talk a software, AI or automation decision through with an experienced architect and leave with clear next steps."
 order: 1
-price: { amount: 49, from: false }
+price: { amount: null, from: false }
 timeline: "Call booked at a mutually convenient time; written summary within 2 working days"
 format: "45-minute video call plus a written summary by email"
 forWho:
