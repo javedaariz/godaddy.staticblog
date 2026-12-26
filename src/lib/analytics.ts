@@ -71,6 +71,7 @@ export const events = {
   comparison_viewed: ['niche', 'slug'],
   affiliate_click: ['product', 'placement'],
   outbound_click: ['product', 'placement'],
+  sponsor_click: ['sponsor', 'placement'],
   product_viewed: ['product'],
   checkout_started: ['product'],
   waitlist_joined: ['product'],

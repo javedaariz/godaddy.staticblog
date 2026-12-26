@@ -2,6 +2,8 @@
 import type { CollectionEntry } from 'astro:content';
 import { niches, formatPrice } from '../../data/niches';
 import Score from './Score.astro';
+import OutboundLink from '../OutboundLink.astro';
+import { linkFor } from '../../data/product-links';
 const { s } = Astro.props as { s: CollectionEntry<'suggestions'> };
 const n = niches[s.data.niche];
 ---
@@ -9,7 +11,9 @@ const n = niches[s.data.niche];
   <h2 id="picks-h" class="sr">Our picks</h2>
   {s.data.picks.map((pick, i) => {
     const p = s.data.products.find((x) => x.id === pick.product)!;
+    const href = p.link ?? linkFor(p.id)?.url;
     return (
+      <div class="pick-cell">
       <a class:list={['pick', { first: i === 0 }]} href={`#${p.id}`}>
         <span class="pick-label">{pick.label}</span>
         <strong>{p.name}</strong>
@@ -17,6 +21,8 @@ const n = niches[s.data.niche];
         <span class="muted small">{p.bestFor}</span>
         <Score value={p.score} />
       </a>
+      {href && <OutboundLink href={href} type={p.linkType} label={`Check ${p.name} price`} product={p.id} />}
+      </div>
     );
   })}
 </section>

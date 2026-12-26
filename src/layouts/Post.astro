@@ -50,6 +50,7 @@ const ld = [
   },
 ];
 import Disclosure from '../components/Disclosure.astro';
+import AdSlot from '../components/AdSlot.astro';
 ---
 <Base title={d.title} description={d.description} type="article" pubDate={d.pubDate} updatedDate={d.updatedDate} jsonLd={ld} noindex={isPreviewOnly(d)}>
   <div class="wrap">
@@ -86,6 +87,7 @@ import Disclosure from '../components/Disclosure.astro';
       )}
 
         <article class="prose"><Content /></article>
+        <AdSlot placement="article" />
       </div>
       {toc.length >= 3 && (
         <aside class="toc" aria-label="On this page"><b>On this page</b>{toc.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</aside>

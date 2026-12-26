@@ -2,6 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { programmes } from '../../data/affiliate';
+import { ads } from '../../data/ads';
+import { fmtDate } from '../../lib/format.ts';
 import { isReady } from '../../lib/outbound.ts';
 const approved = programmes.filter((p) => isReady(p));
 const amazon = approved.some((p) => p.id === 'amazon-uk');
@@ -10,7 +12,7 @@ const amazon = approved.some((p) => p.id === 'amazon-uk');
   <div class="wrap page prose">
     <Breadcrumbs items={[{ name: 'How we make money', href: '/disclosure/' }]} />
     <h1>How we make money</h1>
-    <p class="muted">Last updated 10 December 2026</p>
+    <p class="muted">Last updated {fmtDate(new Date('2026-12-26'))}</p>
     <p>Suggestions Blog is free to read. These are the ways it is, or may be, funded, and the rules that stop money from affecting what we recommend.</p>
 
     <h2>Affiliate links</h2>
@@ -33,12 +35,15 @@ const amazon = approved.some((p) => p.id === 'amazon-uk');
     <p>We plan to sell <a href="/templates/">templates and toolkits</a>. None is on sale until it is finished, and we never present a planned product as available.</p>
 
     <h2>Advertising</h2>
-    <p>We do not run display advertising. If that ever changes, adverts will be clearly labelled and will not load advertising cookies without your consent.</p>
+    {ads.live
+      ? <p>We show Google adverts on some guides and comparisons, in a box labelled "Advertisements". Google chooses them, not us, and it asks for your consent before using advertising cookies. The <a href="/cookie-policy/">cookie policy</a> explains your choices.</p>
+      : <p>We do not run display advertising at the moment. If that changes, adverts will be clearly labelled and will not use advertising cookies without your consent.</p>}
+    <p>Companies can also <a href="/advertise/">sponsor an advert</a>. It is labelled "Ad", names the company that paid for it, uses no cookies, and is never shown on a page that compares that company's own product.</p>
 
     <h2>What never affects our recommendations</h2>
     <ul>
       <li>Commission rates or whether a provider has an affiliate programme.</li>
-      <li>Free products, trials or payments from providers. We do not accept payment for inclusion or ranking.</li>
+      <li>Free products, trials or payments from providers. We do not accept payment for inclusion or ranking, and a sponsor cannot buy either.</li>
       <li>Whether a recommendation could lead to consulting work.</li>
     </ul>
     <p>See the <a href="/editorial-policy/scoring/">scoring methodology</a> for exactly how rankings are worked out.</p>

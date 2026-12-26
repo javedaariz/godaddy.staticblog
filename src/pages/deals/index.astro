@@ -1,15 +1,55 @@
 ---
-// Deals page. Stays noindex until it lists at least one verified, dated offer: we never publish
-// discount claims we have not checked on the provider's own page.
+// Deals page: introductory offers we have seen on the provider's own page (src/data/deals.ts).
+// noindex while the list is empty. Offers hide themselves in the browser once they expire, so an
+// old build never keeps showing a stale discount.
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-const deals: { name: string; offer: string; source: string; checked: string; ends: string | null }[] = [];
+import Disclosure from '../../components/Disclosure.astro';
+import OutboundLink from '../../components/OutboundLink.astro';
+import { deals as entries } from '../../data/deals.ts';
+import { softwarePlans } from '../../data/software-plans.ts';
+import { linkFor } from '../../data/product-links';
+import { programmes } from '../../data/affiliate';
+import { anyPaid } from '../../lib/outbound.ts';
+import { liveDeals } from '../../lib/deals.ts';
+import { fmt } from '../../lib/pricing.ts';
+import { fmtDate } from '../../lib/format.ts';
+const deals = liveDeals(entries, softwarePlans).map((d) => ({ ...d, link: linkFor(d.plan.productId)?.url ?? null }));
+const hasPaid = anyPaid(deals.flatMap((d) => (d.link ? [{ url: d.link }] : [])), programmes);
+const vat = (v: boolean | null) => (v === null ? '' : v ? ' inc VAT' : ' ex VAT');
 ---
-<Base title="Software and AI tool deals" description="Verified software and AI tool offers, each checked on the provider’s own page with the date we checked and when it ends." noindex={deals.length === 0}>
+<Base title="Software deals in the UK" description="Introductory offers on UK business software, each seen on the provider’s own page, with the regular price you pay afterwards and the date we checked." noindex={deals.length === 0}>
   <div class="wrap page">
     <Breadcrumbs items={[{ name: 'Deals', href: '/deals/' }]} />
-    <h1 class="page-title">Software and AI tool deals</h1>
-    <p class="lead">Offers are listed only after we confirm them on the provider’s own page, with the date we checked and the end date where one is published.</p>
-    {deals.length === 0 ? <p class="soon">No offers are verified right now. Free plans are listed on <a href="/ai-tools/free/">free AI tools</a>, and introductory prices for business software show in the <a href="/discover/">software directory</a>.</p> : null}
+    <h1 class="page-title">Software deals</h1>
+    <p class="lead">Offers are listed only after we see them on the provider’s own page. We show the price after the offer too, because that is what you will pay for longest.</p>
+    {hasPaid && <Disclosure kind="affiliate" />}
+    {deals.length > 0 && (
+      <ul class="deal-list">
+        {deals.map((d) => (
+          <li class="card" data-until={d.expires.toISOString()}>
+            <span class="badge" style="--h:150">{d.percentOff}% off {d.duration}</span>
+            <h2 class="h3">{d.plan.pricing.name}</h2>
+            <p><strong>{fmt(d.offerPrice)} a {d.unit}</strong> {d.duration}, then {fmt(d.regularPrice)} a {d.unit}{vat(d.plan.pricing.pricesIncludeVat)}.</p>
+            {d.plan.conditions && <p class="small">{d.plan.conditions}</p>}
+            <p class="small muted">Seen on <a href={d.plan.sources[0].url} rel="nofollow noopener">{d.plan.product}’s page</a> on {fmtDate(d.confirmed)}. {d.ends ? `Ends ${fmtDate(d.ends)}.` : 'No end date is published, so check it is still on before you sign up.'}</p>
+            {d.plan.guide && <p class="small"><a href={d.plan.guide}>Read our comparison</a></p>}
+            {d.link && <OutboundLink href={d.link} product={d.plan.productId} label={`Visit ${d.plan.product}`} />}
+          </li>
+        ))}
+      </ul>
+    )}
+    <p class="soon" data-no-deals hidden={deals.length > 0}>No offers are confirmed right now. Free plans are listed on <a href="/ai-tools/free/">free AI tools</a>, and business software prices are in the <a href="/discover/">software directory</a>.</p>
+    <p class="small muted">Listed alphabetically. A listing is not a recommendation: use the <a href="/tools/software-cost-calculator/">12-month cost calculator</a> to compare what each option costs once the offer ends.</p>
   </div>
 </Base>
+<style>
+  .deal-list { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .deal-list h2 { margin: .6rem 0 .3rem; }
+</style>
+<script>
+  // Base.astro's script removes expired offers ([data-until]) as the page loads.
+  document.addEventListener('sb:expired', () => {
+    if (!document.querySelector('.deal-list > li')) document.querySelector<HTMLElement>('[data-no-deals]')!.hidden = false;
+  });
+</script>

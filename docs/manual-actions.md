@@ -23,6 +23,8 @@ Things only you can do. Tick them off as they are done.
 - [ ] Choose a merchant-of-record checkout provider and create an account.
 - [ ] Apply to affiliate programmes (see `docs/monetisation-strategy.md`). When approved, update `src/data/affiliate.ts`.
 - [ ] Choose a newsletter provider with double opt-in; set `PUBLIC_NEWSLETTER_ACTION`.
+- [ ] Display ads: apply to AdSense and follow `docs/monetisation-setup.md` §7. Do not set `PUBLIC_ADS_CONSENT_READY` before the consent message is published.
+- [ ] Read `/advertise/` and decide your sponsor prices (they are not published).
 - [ ] Legal review of privacy notice, terms, digital product terms and consulting terms.
 
 ## Repository settings

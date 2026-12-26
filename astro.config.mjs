@@ -1,8 +1,11 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 import { redirects } from './src/data/redirects.mjs';
+import { adsConfig, adsTxt, relaxPage } from './src/lib/ads.ts';
 
 // Forms that post with fetch() (the service enquiry form) need their endpoint's origin in
 // connect-src. Only a plain https origin is added, and only when the variable is set.
@@ -70,6 +73,27 @@ const designPreviews = {
   },
 };
 
+// Display ads (src/lib/ads.ts): writes /ads.txt once there is a publisher id, and widens the
+// Content Security Policy on pages that contain a Google ad unit. Does nothing when ads are off.
+const displayAds = {
+  name: 'display-ads',
+  hooks: {
+    'astro:build:done': ({ dir }) => {
+      const ads = adsConfig(env);
+      const out = fileURLToPath(dir);
+      const txt = adsTxt(ads);
+      if (txt) writeFileSync(`${out}ads.txt`, txt);
+      if (!ads.live) return;
+      // Old addresses such as /blog.html/ are folders, so check the entry type, not only the name.
+      for (const f of readdirSync(out, { recursive: true, withFileTypes: true }).filter((x) => x.isFile() && x.name.endsWith('.html'))) {
+        const path = join(f.parentPath, f.name);
+        const html = relaxPage(readFileSync(path, 'utf8'));
+        if (html) writeFileSync(path, html);
+      }
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.suggestionsblog.co.uk',
@@ -78,6 +102,7 @@ export default defineConfig({
   redirects,
   integrations: [
     designPreviews,
+    displayAds,
     sitemap({
       filter: (page) => !isNoindex(page) && !new URL(page).pathname.startsWith('/preview/'),
       serialize: (item) => {

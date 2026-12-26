@@ -9,6 +9,11 @@ export function initSite() {
   // Tool forms update as you type; pressing Enter must not reload the page.
   document.querySelectorAll<HTMLFormElement>('form[data-no-submit]').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
 
+  // Dated adverts and offers: remove any that ended since this page was built.
+  const ended = [...document.querySelectorAll<HTMLElement>('[data-until]')].filter((el) => Date.now() >= Date.parse(el.dataset.until!));
+  ended.forEach((el) => el.remove());
+  if (ended.length) document.dispatchEvent(new CustomEvent('sb:expired'));
+
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

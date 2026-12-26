@@ -1,0 +1,41 @@
+---
+// One advert position. Shows, in order: a paid sponsor (src/data/sponsors.ts), a Google ad unit
+// (when display ads are live, see src/lib/ads.ts), or nothing at all. Use once per page.
+import { ads } from '../data/ads';
+import { sponsors } from '../data/sponsors.ts';
+import type { AdPlacement } from '../lib/ads.ts';
+import { activeSponsor, sponsorExpiry } from '../lib/sponsors.ts';
+import { SPONSORED_REL } from '../lib/outbound.ts';
+interface Props { placement: AdPlacement; /** Product links on this page, so a compared product is never the sponsor. */ pageLinks?: string[] }
+const { placement, pageLinks = [] } = Astro.props;
+const sponsor = activeSponsor(placement, sponsors, pageLinks);
+const unit = !sponsor && ads.live ? ads.slots[placement] : undefined;
+---
+{sponsor && (
+  <aside class="ad-slot sponsor" aria-label="Advertisement" data-until={sponsorExpiry(sponsor).toISOString()}>
+    <p class="ad-slot-label"><span class="ad-label">Ad</span> Paid for by {sponsor.name}. <a href="/disclosure/">Why you see this</a></p>
+    <strong class="h3">{sponsor.headline}</strong>
+    <p>{sponsor.text}</p>
+    <a class="btn ghost" href={sponsor.url} rel={SPONSORED_REL} target="_blank" data-track="sponsor_click" data-track-sponsor={sponsor.id}>{sponsor.cta}<span class="sr"> (advert, opens in a new tab)</span></a>
+  </aside>
+)}
+{unit && (
+  <aside class="ad-slot" aria-label="Advertisement">
+    {/* Google allows only "Advertisements" or "Sponsored links" as the label above its ads. */}
+    <p class="ad-slot-label">Advertisements</p>
+    <ins class="adsbygoogle" style="display:block" data-ad-client={ads.client} data-ad-slot={unit} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <button type="button" class="linkish small" data-ad-choices hidden>Change advertising cookie choices</button>
+    <script is:inline>
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+      // Google's consent message handles the choice; this button lets people change it later.
+      (() => {
+        const g = (window.googlefc = window.googlefc || {});
+        g.callbackQueue = g.callbackQueue || [];
+        const b = document.querySelector('[data-ad-choices]');
+        g.callbackQueue.push({ CONSENT_API_READY: () => { b.hidden = false; } });
+        b.addEventListener('click', () => window.googlefc.callbackQueue.push(window.googlefc.showRevocationMessage));
+      })();
+    </script>
+    <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ads.client}`} crossorigin="anonymous"></script>
+  </aside>
+)}

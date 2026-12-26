@@ -7,8 +7,13 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { aiCategories, audiences } from '../../data/ai-tools.ts';
 import { liveTools, priceSummary, formatPrice } from '../../lib/ai-tools.ts';
 import { fmtDate } from '../../lib/format.ts';
+import OutboundLink from '../../components/OutboundLink.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import { anyPaid } from '../../lib/outbound.ts';
+import { programmes } from '../../data/affiliate';
 import '../../styles/ai-tools.css';
 const tools = liveTools();
+const hasPaid = anyPaid(tools.map((t) => ({ url: t.website })), programmes);
 const yn = (v: boolean | null) => (v === null ? 'Not confirmed' : v ? 'Yes' : 'No');
 const rows: [string, (t: (typeof tools)[number]) => string][] = [
   ['Category', (t) => aiCategories[t.category].label],
@@ -30,6 +35,7 @@ const rows: [string, (t: (typeof tools)[number]) => string][] = [
     <Breadcrumbs items={[{ name: 'AI Tools', href: '/ai-tools/' }, { name: 'Compare', href: '/compare/' }]} />
     <h1 class="page-title">Compare AI tools</h1>
     <p class="lead">Pick up to four tools. The table only shows facts confirmed on each provider’s own pages; anything we could not confirm says so. Prices stay in the currency the provider publishes.</p>
+    {hasPaid && <Disclosure kind="affiliate" />}
     <form class="cmp-pick" data-cmp-form action="/compare/" method="get">
       <fieldset style="border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem">
         <legend class="small" style="font-weight:650;margin-bottom:.4rem">Tools to compare (up to four)</legend>
@@ -43,7 +49,9 @@ const rows: [string, (t: (typeof tools)[number]) => string][] = [
       <table class="compare cmp-table">
         <caption class="sr">AI tools compared</caption>
         <thead><tr><th scope="col">Fact</th>{tools.map((t) => <th scope="col" data-col={t.slug}><a href={`/ai-tools/${t.slug}/`}>{t.name}</a></th>)}</tr></thead>
-        <tbody>{rows.map(([label, fn]) => <tr><th scope="row">{label}</th>{tools.map((t) => <td data-col={t.slug} class="small">{fn(t)}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map(([label, fn]) => <tr><th scope="row">{label}</th>{tools.map((t) => <td data-col={t.slug} class="small">{fn(t)}</td>)}</tr>)}
+          <tr><th scope="row">Website</th>{tools.map((t) => <td data-col={t.slug} class="small"><OutboundLink href={t.website} product={t.slug} label={`Visit ${t.name}`} class="" /></td>)}</tr>
+        </tbody>
       </table>
     </div>
     <p class="small muted" style="margin-top:1rem">Looking for business software comparisons (accounting, invoicing, phones, cars)? See <a href="/comparisons/">all comparisons</a>.</p>

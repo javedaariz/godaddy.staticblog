@@ -4,14 +4,22 @@
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { site } from '../../data/site';
+import { ads } from '../../data/ads';
 const provider = site.analytics?.provider ?? null;
 ---
-<Base title="Cookie policy" description="Which cookies and device storage Suggestions Blog uses (none for tracking or advertising), why, and how to clear them.">
+<Base title="Cookie policy" description="Which cookies and device storage Suggestions Blog uses, why, and how to clear them.">
   <div class="wrap page">
     <Breadcrumbs items={[{ name: 'Cookie policy', href: '/cookie-policy/' }]} />
     <h1 class="page-title">Cookie policy</h1>
     <p class="notice small">Draft for legal review before payments, accounts or advertising are added.</p>
-    <p>This site does not set cookies. It does not use advertising, social media or cross-site tracking cookies, so there is no cookie banner.</p>
+    {ads.live ? (
+      <>
+        <p>This site sets no cookies of its own. Some guides and comparisons carry Google adverts, and Google may use cookies there if you agree. Pages without adverts use none.</p>
+        <h2>Advertising cookies</h2>
+        <p>When you first open a page with adverts, Google shows a message asking whether it and its advertising partners may use cookies or similar storage to choose, limit and measure adverts. You can accept, refuse or pick purposes. The message lists each partner and how long its cookies last.</p>
+        <p>To change your mind, use the "Change advertising cookie choices" button under any advert. Google explains its cookies on its <a href="https://policies.google.com/technologies/cookies" rel="noopener">cookies page</a>.</p>
+      </>
+    ) : <p>This site does not set cookies. It does not use advertising, social media or cross-site tracking cookies, so there is no cookie banner.</p>}
     <h2>What we store on your device</h2>
     <div class="compare-wrap">
       <table class="ai-plans">
@@ -22,7 +30,7 @@ const provider = site.analytics?.provider ?? null;
         </tbody>
       </table>
     </div>
-    <p>Both are set only at your request and are needed to do what you asked, so under PECR they do not need consent. Nothing in them identifies you or leaves this site.</p>
+    <p>The two items in the table are set only at your request and are needed to do what you asked, so under PECR they do not need consent. Nothing in them identifies you or leaves this site.</p>
     <h2>Visit statistics</h2>
     {provider ? <p>We count visits with a cookieless tool. It does not store anything on your device. Details, and how to opt out, are in the <a href="/privacy/">privacy policy</a>.</p> : <p>Visit statistics are not switched on at the moment.</p>}
     <h2>Links to other sites</h2>
@@ -30,6 +38,6 @@ const provider = site.analytics?.provider ?? null;
     <h2>Clearing storage</h2>
     <p>You can clear this site’s data at any time in your browser’s settings (usually under Privacy, then Site data).</p>
     <h2>Changes</h2>
-    <p>If we ever add cookies that need consent, such as advertising, we will ask before setting them and update this page first.</p>
+    <p>If we add {ads.live ? 'other' : 'any'} cookies that need consent, we will ask before setting them and update this page first.</p>
   </div>
 </Base>

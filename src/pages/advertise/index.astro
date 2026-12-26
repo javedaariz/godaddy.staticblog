@@ -1,0 +1,30 @@
+---
+// Advertise with us: what a company can buy, what it can't, and an enquiry form.
+// No audience figures: we only publish numbers we can show.
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import EnquiryForm from '../../components/EnquiryForm.astro';
+---
+<Base title="Advertise with us" description="Sponsor clearly labelled adverts on Suggestions Blog guides and comparisons for UK small businesses and freelancers. What you can and cannot buy.">
+  <div class="wrap page prose">
+    <Breadcrumbs items={[{ name: 'Advertise with us', href: '/advertise/' }]} />
+    <h1>Advertise with us</h1>
+    <p>Suggestions Blog helps UK freelancers, small businesses and technology professionals choose software and tools. If your product is useful to them, you can sponsor a labelled advert.</p>
+    <h2>What you can book</h2>
+    <ul>
+      <li><strong>Guide sponsor:</strong> one advert at the end of our guides.</li>
+      <li><strong>Comparison sponsor:</strong> one advert on our comparison pages, after the pros and cons. It does not appear on a page that compares your own product.</li>
+    </ul>
+    <p>Each advert has a headline, up to 200 characters of text and one link, and runs for agreed dates. Adverts are plain text with no tracking scripts or cookies. Prices are on request.</p>
+    <h2>What you cannot buy</h2>
+    <ul>
+      <li>A place in a comparison, a ranking, a score or a review.</li>
+      <li>A link without an "Ad" label, or one that search engines are told is editorial. Every paid link is marked <code>rel="sponsored nofollow"</code>.</li>
+      <li>Changes to what we write about you or your competitors.</li>
+    </ul>
+    <p>We do not carry adverts for gambling, high-risk investments, payday loans, or products making health claims. Adverts must be truthful and follow the UK advertising code (the CAP Code). We can turn down or remove any advert. See <a href="/disclosure/">how we make money</a>.</p>
+  </div>
+  <section class="block" id="enquire">
+    <div class="wrap narrow"><EnquiryForm services={[{ slug: 'advertising', title: 'Advertising and sponsorship' }]} selected="advertising" /></div>
+  </section>
+</Base>

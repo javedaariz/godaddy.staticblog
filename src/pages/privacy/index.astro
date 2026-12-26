@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { site } from '../../data/site';
+import { ads } from '../../data/ads';
 const a = site.analytics;
 const providerName = a?.provider === 'plausible' ? 'Plausible Analytics' : 'Cloudflare Web Analytics';
 const selfHosted = a?.provider === 'self';
@@ -10,14 +11,14 @@ const ownLeads = (() => { try { const u = new URL(site.enquiryAction); return u.
 <Base title="Privacy policy" description="How Suggestions Blog handles information about visitors, newsletter subscribers and people who send an enquiry, and the rights you have.">
   <div class="wrap page prose">
     <h1>Privacy policy</h1>
-    <p class="muted">Last updated 13 December 2026</p>
+    <p class="muted">Last updated 26 December 2026</p>
     <h2>What we collect</h2>
-    <p>This is a static website. We do not ask you to create an account and we do not set cookies ourselves. Fonts are served from this site, not from Google.</p>
+    <p>This is a static website. We do not ask you to create an account and we do not set cookies ourselves{ads.live && ' (Google can, on pages with adverts, if you agree)'}. Fonts are served from this site, not from Google.</p>
     <h2>Newsletter</h2>
     <p>If you subscribe, your email address is processed by our email provider{site.newsletterProvider ? <> ({site.newsletterProvider})</> : ''} so we can send the newsletter. You are only added after you click the link in a confirmation email (double opt-in). We use your address only for the newsletter and you can unsubscribe from any email.{!site.newsletterProvider && ' We will name the provider here when the sign-up is switched on.'}</p>
     <p>If you join a waiting list for a template, we use your address only to tell you when that product is ready, then remove it from the list.</p>
     <h2>Enquiries and questions</h2>
-    <p>If you send a consulting enquiry or ask for a suggestion, we receive the details you enter (such as your name, email address, company and message) {ownLeads ? ' and store them in our own enquiry database, hosted by Cloudflare (which acts as our processor). We do not store your IP address with your enquiry; to stop abuse we keep a one-way, daily-changing code derived from it, deleted within a day' : <> through our form provider{site.enquiryAction || site.askAction ? '' : ' or by email'}</>}. We use them only to reply and, if you go ahead, to provide the service. We do not use them for marketing unless you tick the separate newsletter box. Please do not include passwords, source code or other people's personal data in a form.</p>
+    <p>If you send a consulting or advertising enquiry or ask for a suggestion, we receive the details you enter (such as your name, email address, company and message) {ownLeads ? ' and store them in our own enquiry database, hosted by Cloudflare (which acts as our processor). We do not store your IP address with your enquiry; to stop abuse we keep a one-way, daily-changing code derived from it, deleted within a day' : <> through our form provider{site.enquiryAction || site.askAction ? '' : ' or by email'}</>}. We use them only to reply and, if you go ahead, to provide the service. We do not use them for marketing unless you tick the separate newsletter box. Please do not include passwords, source code or other people's personal data in a form.</p>
     <p>We keep enquiries for up to 24 months after our last contact, unless they lead to work for you, in which case we keep business records for as long as the law requires.</p>
     <h2>Calculators</h2>
     <p>The software cost calculator, Software Finder and other business tools run entirely in your browser. What you type into them is not sent to us or anyone else.</p>
@@ -38,17 +39,24 @@ const ownLeads = (() => { try { const u = new URL(site.enquiryAction); return u.
           <button type="button" class="btn" data-optout-toggle>Don't count my visits</button>
           <span class="muted" data-optout-status role="status"></span>
         </p>
-        <p>We do not use advertising cookies or display advertising.</p>
+        {!ads.live && <p>We do not use advertising cookies or display advertising.</p>}
       </>
     ) : a ? (
       <>
         <p>We use {providerName} to count visits. It does not use cookies, does not store anything on your device and does not build a profile of you; we see totals such as page views, referring sites and country.</p>
         {a.events && <p>We also count a small, fixed set of actions, such as finishing the Software Finder, clicking through to a provider or starting a checkout. These counts never include anything you type into a tool or form, your email address or your name.</p>}
-        <p>We do not use advertising cookies or display advertising.</p>
+        {!ads.live && <p>We do not use advertising cookies or display advertising.</p>}
       </>
     ) : (
-      <p>We do not currently use analytics or advertising cookies. If that changes we will update this policy and, where the law requires, ask for your consent first.</p>
+      <p>We do not currently use analytics{!ads.live && ' or advertising cookies'}. If that changes we will update this policy and, where the law requires, ask for your consent first.</p>
     )}
+    {ads.live && (
+      <>
+        <p>Some guides and comparisons show adverts from Google AdSense. On those pages your browser connects to Google, which receives your IP address and details of your browser. With your consent, Google and its advertising partners use cookies or similar technology to choose, limit and measure adverts. Google asks for that consent in a message when you first open a page with adverts, and lists the partners there.</p>
+        <p>You can change your choice with the "Change advertising cookie choices" button under any advert. Read <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses information from sites that use its services</a>.</p>
+      </>
+    )}
+    <p>Sponsored adverts we place ourselves are plain links. They set no cookies and load nothing from the advertiser.</p>
     <h2>Your rights</h2>
     <p>Under UK data protection law you can ask what personal data we hold about you and request its correction or deletion. <a href="/contact/">Contact us</a> to do so. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
   </div>

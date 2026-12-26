@@ -64,6 +64,7 @@ const ld = [
     : []),
 ];
 import Disclosure from '../components/Disclosure.astro';
+import AdSlot from '../components/AdSlot.astro';
 import { anyPaid } from '../lib/outbound.ts';
 import { programmes } from '../data/affiliate';
 import { linkFor } from '../data/product-links';
@@ -95,9 +96,9 @@ const hasPaid = d.affiliate || anyPaid(pageLinks, programmes);
 
     <div class="criteria"><span class="muted small">What we weighed:</span>{d.criteria.map((c) => <span class="chip">{c}</span>)}</div>
 
+    {hasPaid && <Disclosure kind="affiliate" />}
     <Picks s={s} />
 
-    {hasPaid && <Disclosure kind="affiliate" />}
     {evidence === 'research' && <p class="notice"><strong>Research-based, not hands-on:</strong> we compared published specs, prices and {d.niche === 'software' ? 'provider documentation' : 'expert reviews'}. We have not tested these ourselves yet. {n.notice}</p>}
     {evidence === 'partial' && <p class="notice"><strong>Partially tested:</strong> some products have been tried hands-on; see the test log for exactly what was done. {n.notice}</p>}
     {evidence === 'tested' && n.notice && <p class="notice">{n.notice}</p>}
@@ -120,6 +121,8 @@ const hasPaid = d.affiliate || anyPaid(pageLinks, programmes);
 
     {d.scoring && <ScoreMethod criteria={d.scoring.criteria} scores={d.scoring.scores} products={d.products} />}
     {d.testing && <Evidence {...d.testing} />}
+
+    <AdSlot placement="comparison" pageLinks={pageLinks.map((l) => l.url)} />
 
     <Faq faqs={d.faqs} />
 

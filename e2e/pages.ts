@@ -27,4 +27,7 @@ export const pages = [
   { name: 'AI categories', path: '/ai-tools/categories/' },
   { name: 'AI compare', path: '/compare/?tools=n8n,zapier' },
   { name: 'cookie policy', path: '/cookie-policy/' },
+  { name: 'deals', path: '/deals/' },
+  { name: 'advertise', path: '/advertise/' },
+  { name: 'disclosure', path: '/disclosure/' },
 ];
