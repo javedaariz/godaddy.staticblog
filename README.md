@@ -170,6 +170,8 @@ scripts/             redirects generator, link checker, social image generator
 
 All switched off until configured with repository variables. Step-by-step: `docs/monetisation-setup.md`. Analytics events and their allowed properties are listed in `src/lib/analytics.ts`; add a new event there (and to Plausible goals) before sending it.
 
+Display ads, sponsors and deals: `docs/monetisation-setup.md` §7 to §9. `npm run report:monetisation` shows which income streams are live.
+
 ## Testing and release (Phase 5)
 
 - `npm test`: unit tests. `npm run build`: build plus link and SEO checks.

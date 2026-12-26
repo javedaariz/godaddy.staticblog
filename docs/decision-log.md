@@ -47,3 +47,6 @@
 | D38 | 2026-12-15 | AI tool prices kept in the provider's published currency, never converted | Adopted | |
 | D39 | 2026-12-15 | AI tool records are built only when published with sources, verified date, confirmed features and a limitation | Adopted | Enforced by `validateAiTool` |
 | D40 | 2026-12-15 | robots.txt keeps allowing all crawlers until the owner decides on AI training agents | Proposed | See `AI_SEARCH_OPTIMISATION.md` |
+| D41 | 2026-12-26 | Display ads (AdSense) built but off; need publisher id, ad unit and a published consent message. Pages with an ad unit get a looser CSP because Google supports no allow-list and static pages can't send nonces | Adopted | One advert per page, never on forms or calculators |
+| D42 | 2026-12-26 | Direct sponsors: labelled, dated, text-only, never on a page comparing their own product; no paid placement in rankings | Proposed | Owner to confirm the excluded categories on `/advertise/` |
+| D43 | 2026-12-26 | Deals come from plan records and expire 30 days after they were last confirmed | Adopted | |

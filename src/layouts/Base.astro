@@ -4,6 +4,7 @@ import '../styles/shell.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../data/site';
+import { ads } from '../data/ads';
 // The body font's Latin file, preloaded so text renders in its final font sooner (LCP, CLS).
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
@@ -50,6 +51,8 @@ const orgLd = { '@context': 'https://schema.org', '@type': 'Organization', name:
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <meta name="p:domain_verify" content={site.pinterestVerify} />
+    {/* Proves site ownership to AdSense. Loads nothing and sets no cookies. */}
+    {ads.client && <meta name="google-adsense-account" content={ads.client} />}
     <meta name="theme-color" content="#F8F9FC" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#10111B" media="(prefers-color-scheme: dark)" />
     <script is:inline>

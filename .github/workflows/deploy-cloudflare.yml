@@ -61,6 +61,10 @@ jobs:
           PUBLIC_PLAUSIBLE_SRC: ${{ vars.PUBLIC_PLAUSIBLE_SRC }}
           PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
           PUBLIC_ANALYTICS_ENDPOINT: ${{ vars.PUBLIC_ANALYTICS_ENDPOINT }}
+          PUBLIC_ADSENSE_CLIENT: ${{ vars.PUBLIC_ADSENSE_CLIENT }}
+          PUBLIC_ADSENSE_SLOT_ARTICLE: ${{ vars.PUBLIC_ADSENSE_SLOT_ARTICLE }}
+          PUBLIC_ADSENSE_SLOT_COMPARISON: ${{ vars.PUBLIC_ADSENSE_SLOT_COMPARISON }}
+          PUBLIC_ADS_CONSENT_READY: ${{ vars.PUBLIC_ADS_CONSENT_READY }}
       - name: Upload to Cloudflare Pages
         if: steps.ready.outputs.go == 'true'
         env:

@@ -71,7 +71,7 @@ Provider with double opt-in and UK/EU data handling (e.g. Buttondown, MailerLite
 
 ## 6. Display advertising
 
-Not recommended until traffic justifies it and a consent management platform is in place. Would conflict with "no intrusive advertising".
+Built on 26 December 2026 and switched off (`docs/monetisation-setup.md` §7): at most one labelled advert per guide or comparison, none on the homepage, finder, calculators, services or enquiry pages. Still not worth switching on until traffic justifies it. Direct sponsors (§8) use the same position and need no cookies.
 
 ## 7. Measurement
 
